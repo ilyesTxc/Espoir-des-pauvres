@@ -108,8 +108,8 @@ ruff check . && ruff format --check .
 | Step | Content | Status |
 | --- | --- | --- |
 | 1 | UML design from the user stories | Done |
-| 2 | Generate the Python classes with AI | To do |
-| 3 | Refactoring: code smells, modularity, encapsulation | To do |
+| 2 | Generate the Python classes with AI  | Done |
+| 3 | Refactoring: code smells, modularity, encapsulation | Done |
 | 4 | Code review: functional, validation, robustness, security | To do |
 | 5 | Validation against the Gherkin scenarios | To do |
 
