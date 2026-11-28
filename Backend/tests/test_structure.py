@@ -21,6 +21,10 @@ ENUMS = {
     "BackupKind": "AUTO MANUAL",
     # Not in the reference: the Oui / Non / En cours choice of the member.
     "OfferDecision": "ACCEPT REFUSE PENDING",
+    # Not in the reference: kinds of history entries (the reference has `event_type: str`).
+    "HistoryEventType": (
+        "CONFIRMATION ENTERED_STOCK MOVED RESERVED RELEASED SENT_TO_CONSIGNMENT LEFT TAKEN_BACK"
+    ),
     # Not in the reference: the notification panel.
     "NotificationKind": "LINK_TO_DELIVER REFUSAL ORDER_CONFIRMED",
 }
@@ -67,6 +71,8 @@ CLASSES = {
     "Backup": ("id created_at file_path kind checksum", "create verify_integrity restore"),
     # Not in the reference: security infrastructure for the per-IP login lockout.
     # Not in the reference: the notification panel of a member.
+    # Not in the reference: counter that gives out unique item references.
+    "ReferenceCounter": ("id name last_value", "next_value"),
     "Notification": (
         "id recipient kind confirmation title message link created_at read_at",
         "mark_read",
@@ -122,7 +128,9 @@ def test_enums():
 
 def test_classes_match_reference():
     assert set(models.__all__) == set(CLASSES)
-    assert len(models.__all__) == 24  # the 22 of the reference + LoginThrottle + Notification
+    assert (
+        len(models.__all__) == 25
+    )  # the 22 of the reference + LoginThrottle, Notification, ReferenceCounter
     for name, (attrs, methods) in CLASSES.items():
         cls = getattr(models, name)
         assert issubclass(cls, dj.Model)

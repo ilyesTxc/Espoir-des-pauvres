@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from django.db import models
 
-from app.enums import LocationKind
+from app.enums import ItemStatus, LocationKind
 
 
 class StorageLocation(models.Model):
@@ -16,5 +16,12 @@ class StorageLocation(models.Model):
         return self.name
 
     def items_in_stock(self):
-        """Return the items currently stored here. Needs Item rules (Step 6)."""
-        raise NotImplementedError
+        """Return the items currently stored here: those that have not left (IN_STOCK, RESERVED,
+        and AT_CONSIGNMENT for a dépôt-vente), by category then reference."""
+        from app.models.item import Item
+
+        return (
+            Item.objects.filter(current_location=self)
+            .exclude(status=ItemStatus.LEFT)
+            .order_by("category__name", "reference")
+        )

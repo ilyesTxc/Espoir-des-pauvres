@@ -178,7 +178,7 @@ class Confirmation(models.Model):
         subject, body = refusal_message(
             name=self.party_name,
             party=self.get_party_type_display(),
-            order=self.order_id,
+            order=self.order.specific().label,
             reason=self.refusal_reason,
         )
         Notification.objects.create(

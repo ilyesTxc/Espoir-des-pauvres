@@ -68,3 +68,16 @@ class OfferDecision(models.TextChoices):
     ACCEPT = "ACCEPT"
     REFUSE = "REFUSE"
     PENDING = "PENDING"
+
+
+class HistoryEventType(models.TextChoices):
+    """Kinds of history entries of an item (the reference only says `event_type: str`)."""
+
+    CONFIRMATION = "CONFIRMATION"
+    ENTERED_STOCK = "ENTERED_STOCK"
+    MOVED = "MOVED"
+    RESERVED = "RESERVED"
+    RELEASED = "RELEASED"
+    SENT_TO_CONSIGNMENT = "SENT_TO_CONSIGNMENT"
+    LEFT = "LEFT"
+    TAKEN_BACK = "TAKEN_BACK"

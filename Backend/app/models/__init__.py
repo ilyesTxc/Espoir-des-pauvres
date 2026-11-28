@@ -20,6 +20,7 @@ from app.models.offer import Offer
 from app.models.offer_line import OfferLine
 from app.models.order import Order
 from app.models.redistribution import Redistribution
+from app.models.reference_counter import ReferenceCounter
 from app.models.requester import Requester
 from app.models.storage_location import StorageLocation
 from app.models.transport import Transport
@@ -50,4 +51,5 @@ __all__ = [
     "Backup",
     "LoginThrottle",
     "Notification",
+    "ReferenceCounter",
 ]

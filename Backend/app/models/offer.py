@@ -3,12 +3,13 @@ from __future__ import annotations
 from typing import Any
 
 from django.core.exceptions import PermissionDenied
-from django.db import models
+from django.db import models, transaction
 
 from app import clock
-from app.enums import OfferStatus, PartyType
+from app.enums import ConfirmationStatus, OfferStatus, PartyType
 from app.exceptions import IncompleteOffer, InvalidOrderState
 from app.models.order import Order
+from app.models.reference_counter import ReferenceCounter
 
 # What `accept(member, details)` may set.
 # TODO(question): the type of `details` is not specified in the reference.
@@ -23,6 +24,9 @@ def _require_active_member(member) -> None:
 class Offer(Order):
     """Offer received from a donor."""
 
+    # Added (not in the reference): "O-2026-015", for traceability. Given out when the offer is
+    # created (a counter per year of the reception date) and never changed.
+    reference = models.CharField(max_length=20, unique=True, editable=False)
     reception_date = models.DateField(default=clock.today)
     # `lines` is the reverse side of OfferLine.offer.
     status = models.CharField(
@@ -39,7 +43,35 @@ class Offer(Order):
     transport_needed = models.BooleanField(default=True)
 
     def __str__(self) -> str:
-        return f"Offer {self.pk} ({self.status})"
+        return f"Offer {self.reference} ({self.status})"
+
+    @property
+    def label(self) -> str:
+        """How the offer is named to people: its reference."""
+        return self.reference
+
+    @classmethod
+    def generate_reference(cls, year: int) -> str:
+        """The next reference of the year: "O-2026-001", "O-2026-002"... (a number per year).
+
+        Taken from a locked counter inside a transaction, like the item references.
+        """
+        return f"O-{year}-{ReferenceCounter.next_value(f'offer-{year}'):03d}"
+
+    def save(self, *args, **kwargs):
+        """Save the offer. A new offer gets its reference (any value given is replaced); the
+        reference of an existing offer can never change."""
+        if self._state.adding:
+            year = self._meta.get_field("reception_date").to_python(self.reception_date).year
+            with transaction.atomic():  # a failed insert gives the number back
+                self.reference = self.generate_reference(year)
+                super().save(*args, **kwargs)
+            return
+        stored = Offer.objects.filter(pk=self.pk).values_list("reference", flat=True).first()
+        if stored is not None and stored != self.reference:
+            self.reference = stored
+            raise ValueError("The reference of an offer cannot change.")
+        super().save(*args, **kwargs)
 
     def add_line(self, line) -> None:
         """Add a line to the offer (only while it is IN_PROGRESS).
@@ -144,9 +176,43 @@ class Offer(Order):
         entry per confirmation."""
         return [party_type for party_type, _, _ in self._party_details()]
 
-    def receive(self):
-        """Receive the offer and create its items."""
-        raise NotImplementedError
+    def receive(self, *, confirmation=None, member=None) -> list:
+        """Receive the offer: its items are created and the offer becomes RECEIVED.
+
+        Only a CONFIRMED offer, and only when the delivery is confirmed: by a carrier (the
+        `confirmation` of one of the carriers of this offer, already CONFIRMED) when a transport
+        is needed, or by the `member` who takes it in when the donor brings the items himself
+        (TODO(question): who confirms the delivery when there is no carrier?). One item per unit of
+        each line, in one transaction. Raises InvalidOrderState, PermissionDenied, ValueError (a
+        confirmation that is not a carrier's of this offer).
+        """
+        with transaction.atomic():
+            current = Offer.objects.select_for_update().get(pk=self.pk)
+            if current.status != OfferStatus.CONFIRMED:
+                raise InvalidOrderState("Only a confirmed offer can be received.")
+            self.status = current.status
+            if self.transport_needed:
+                self._check_delivery_confirmation(confirmation)
+            else:
+                _require_active_member(member)
+            items = []
+            for line in self.lines.order_by("pk"):
+                items += line.create_items(confirmation=confirmation, member=member)
+            self.status = OfferStatus.RECEIVED
+            self.save(update_fields=["status"])
+        return items
+
+    def _check_delivery_confirmation(self, confirmation) -> None:
+        if confirmation is None:
+            raise InvalidOrderState("A carrier must confirm the delivery.")
+        confirmation.refresh_from_db(fields=["status"])
+        if (
+            confirmation.order_id != self.pk
+            or confirmation.request_round != self.confirmation_round
+            or confirmation.party_type != PartyType.CARRIER
+            or confirmation.status != ConfirmationStatus.CONFIRMED
+        ):
+            raise ValueError("This is not the confirmation of a carrier of this offer.")
 
     # --- Order hooks ---------------------------------------------------------------------
 

@@ -11,9 +11,9 @@ _TEXTS = {
             "(valable {days} jours) : {link}"
         ),
         "refusal_subject": "Refus reçu : {name}",
-        "refusal_body": "{name} ({party}) a refusé la commande n°{order}. Motif : {reason}",
-        "confirmed_subject": "Commande n°{order} confirmée",
-        "confirmed_body": "Toutes les parties ont confirmé la commande n°{order}.",
+        "refusal_body": "{name} ({party}) a refusé la commande {order}. Motif : {reason}",
+        "confirmed_subject": "Commande {order} confirmée",
+        "confirmed_body": "Toutes les parties ont confirmé la commande {order}.",
     },
     "en": {
         "link_subject": "Please confirm your answer",
@@ -22,9 +22,9 @@ _TEXTS = {
             "(valid {days} days): {link}"
         ),
         "refusal_subject": "Refusal received: {name}",
-        "refusal_body": "{name} ({party}) refused order #{order}. Reason: {reason}",
-        "confirmed_subject": "Order #{order} confirmed",
-        "confirmed_body": "All the parties confirmed order #{order}.",
+        "refusal_body": "{name} ({party}) refused order {order}. Reason: {reason}",
+        "confirmed_subject": "Order {order} confirmed",
+        "confirmed_body": "All the parties confirmed order {order}.",
     },
 }
 
@@ -44,7 +44,7 @@ def link_message(*, name: str, link: str, days: int) -> tuple[str, str]:
     return t["link_subject"], t["link_body"].format(name=name, link=link, days=days)
 
 
-def refusal_message(*, name: str, party: str, order: int, reason: str) -> tuple[str, str]:
+def refusal_message(*, name: str, party: str, order: str, reason: str) -> tuple[str, str]:
     """(subject, body) sent to the association member when a party refuses."""
     t = _texts()
     return (
@@ -53,7 +53,7 @@ def refusal_message(*, name: str, party: str, order: int, reason: str) -> tuple[
     )
 
 
-def order_confirmed_message(*, order: int) -> tuple[str, str]:
+def order_confirmed_message(*, order: str) -> tuple[str, str]:
     """(subject, body) sent to the association member when every party confirmed an order."""
     t = _texts()
     return t["confirmed_subject"].format(order=order), t["confirmed_body"].format(order=order)

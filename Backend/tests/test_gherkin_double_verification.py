@@ -9,11 +9,15 @@ Steps that belong to a later step of the plan are kept as skipped tests so they 
     And an offer "O-2026-015" with status "En cours de traitement"
 """
 
+import re
+
 import pytest
 from freezegun import freeze_time
 
 from app.enums import (
     ConfirmationStatus,
+    HistoryEventType,
+    ItemStatus,
     NotificationKind,
     OfferDecision,
     OfferStatus,
@@ -50,6 +54,7 @@ def an_offer_in_progress(member, *, carriers=2):
     offer.lines.all().delete()
     OfferLineFactory(offer=offer, category=CategoryFactory(), nature="kitchen chair", quantity=4)
     assert offer.status == OfferStatus.IN_PROGRESS
+    assert re.fullmatch(r"O-\d{4}-\d{3}", offer.reference)  # "O-2026-015"
     return offer
 
 
@@ -101,12 +106,37 @@ def test_scenario_all_parties_confirm_the_offer_becomes_a_confirmed_order(member
     assert Item.objects.count() == 0
 
 
-@pytest.mark.skip(reason="Step 6: Offer.receive, Item.generate_reference and HistoryEvent")
-def test_scenario_all_parties_confirm_then_the_carrier_confirms_the_delivery():
+# Scenario: All parties confirm, then the items are delivered (second part)
+def test_scenario_all_parties_confirm_then_the_carrier_confirms_the_delivery(member):
+    # Given the offer with one line "4 kitchen chairs" is "En attente de confirmation"
+    offer = an_offer_in_progress(member, carriers=1)
+    with freeze_time("2026-03-02 09:00:00"):
+        offers.decide(member, offer.pk, OfferDecision.ACCEPT)
+    donor, carrier = parties(offer)
+    # When the donor and every carrier confirm through their links
+    with freeze_time("2026-03-03 10:00:00"):
+        links.confirm(donor.token)
+    with freeze_time("2026-03-04 14:30:00"):
+        links.confirm(carrier.token)
+    # Then the offer becomes a confirmed order, and no item is in the stock yet
+    assert status(offer) == OfferStatus.CONFIRMED
+    assert Item.objects.count() == 0
     # When the carrier confirms the delivery to the garde-meuble
+    with freeze_time("2026-03-05 08:00:00"):
+        items = links.confirm_delivery(carrier.token)
     # Then 4 items are created in the stock, each with its own unique reference
+    assert len(items) == 4
+    assert Item.objects.filter(status=ItemStatus.IN_STOCK).count() == 4
+    assert len({i.reference for i in items}) == 4
+    assert {i.current_location for i in items} == {offer.planned_location}
     # And each confirmation is recorded in the history with its date and time
-    raise NotImplementedError
+    for item in items:
+        confirmations = item.history().filter(event_type=HistoryEventType.CONFIRMATION)
+        assert [(e.confirmation, e.date_time.isoformat()[:16]) for e in confirmations] == [
+            (donor, "2026-03-03T10:00"),
+            (carrier, "2026-03-04T14:30"),
+        ]
+    assert status(offer) == OfferStatus.RECEIVED
 
 
 # Scenario: The donor refuses

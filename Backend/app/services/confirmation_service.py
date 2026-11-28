@@ -5,7 +5,7 @@ import logging
 from django.db import transaction
 
 from app import clock
-from app.enums import NotificationKind, OfferStatus
+from app.enums import ConfirmationStatus, NotificationKind, OfferStatus, PartyType
 from app.exceptions import InvalidToken, OrderError
 from app.messages import order_confirmed_message
 from app.models import Confirmation, Offer, Order
@@ -46,7 +46,7 @@ class ConfirmationService:
             confirmation.confirm(token)
             order.on_confirmation(confirmation)
             if order.all_confirmed():
-                title, message = order_confirmed_message(order=order.pk)
+                title, message = order_confirmed_message(order=order.label)
                 NotificationService().notify(
                     order.created_by, NotificationKind.ORDER_CONFIRMED, title, message
                 )
@@ -62,6 +62,30 @@ class ConfirmationService:
             confirmation.refuse(token, reason)
             order.on_refusal(confirmation)
         return order
+
+    def confirm_delivery(self, token: str) -> list:
+        """The carrier confirms the delivery to the storage place: the items are created.
+
+        The carrier uses the same personal link as for the order, after the order is confirmed.
+        The 7 days of the link do not apply (the delivery can be later). Returns the new items.
+        Raises InvalidToken (unknown token, or a token that is not a confirmed carrier of an offer
+        of the current request) and InvalidOrderState (the offer is not CONFIRMED: not confirmed
+        yet, or already received).
+        """
+        if not isinstance(token, str) or not token:
+            raise InvalidToken("Invalid link.")
+        confirmation = Confirmation.objects.select_related("order").filter(token=token).first()
+        if confirmation is None:
+            raise InvalidToken("Invalid link.")
+        order = confirmation.order.specific()
+        if (
+            not isinstance(order, Offer)
+            or confirmation.party_type != PartyType.CARRIER
+            or confirmation.status != ConfirmationStatus.CONFIRMED
+            or confirmation.request_round != order.confirmation_round
+        ):
+            raise InvalidToken("Invalid link.")
+        return order.receive(confirmation=confirmation)
 
     def check_expired(self) -> list[Order]:
         """Daily job: expire the orders still waiting for answers 7 days after they were sent.

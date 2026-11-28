@@ -93,11 +93,6 @@ def test_storage_location_kind():
     assert StorageLocation.objects.get(pk=place.pk).kind == "GARDE_MEUBLE"
 
 
-def test_items_in_stock_is_left_for_step_6():
-    with pytest.raises(NotImplementedError):
-        StorageLocationFactory().items_in_stock()
-
-
 def test_consignment_shop_is_also_a_storage_location():
     shop = ConsignmentShopFactory()
     place = StorageLocation.objects.get(pk=shop.pk)

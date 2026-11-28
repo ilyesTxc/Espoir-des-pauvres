@@ -28,6 +28,11 @@ class Order(models.Model):
     def __str__(self) -> str:
         return f"Order {self.pk}"
 
+    @property
+    def label(self) -> str:
+        """How the order is named to people ("#12"); an offer is named by its reference."""
+        return f"#{self.pk}"
+
     # --- what subclasses provide ---------------------------------------------------------
 
     def required_parties(self) -> list:

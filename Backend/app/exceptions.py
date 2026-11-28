@@ -59,3 +59,19 @@ class IncompleteOffer(OrderError):
 
 class LinkCancelled(ConfirmationError):
     """The link was cancelled because the order was refused by another party."""
+
+
+class StockError(Exception):
+    """Base class of the errors raised by items and the stock."""
+
+
+class InvalidItemState(StockError):
+    """The action is not allowed in the current state of the item."""
+
+
+class LocationRequired(StockError):
+    """The place cannot be guessed: say which one."""
+
+
+class HistoryIsAppendOnly(ValueError):
+    """A history entry can only be added: never changed or deleted."""

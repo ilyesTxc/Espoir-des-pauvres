@@ -62,11 +62,6 @@ def test_an_offer_line_is_saved_and_read_back():
     assert str(saved) == "3 x table"
 
 
-def test_create_items_is_left_for_step_6():
-    with pytest.raises(NotImplementedError):
-        OfferLineFactory().create_items()
-
-
 # ================================ Offer.add_line ============================================
 
 

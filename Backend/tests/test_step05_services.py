@@ -373,7 +373,7 @@ def test_when_the_last_party_confirms_the_order_is_confirmed_and_the_member_is_t
     assert order.status == OfferStatus.CONFIRMED
     assert reload(offer).status == OfferStatus.CONFIRMED
     notice = Notification.objects.get(recipient=creator, kind=NotificationKind.ORDER_CONFIRMED)
-    assert str(offer.pk) in notice.title
+    assert offer.reference in notice.title
     assert [to for to, _, _ in gateway.sent] == ["boss@example.tn"]
 
 

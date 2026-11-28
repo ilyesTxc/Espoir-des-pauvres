@@ -5,6 +5,7 @@ from django.core.validators import validate_email
 from django.db import transaction
 
 from app.enums import OfferDecision, OfferStatus
+from app.exceptions import InvalidOrderState
 from app.models import Donor, Offer, OfferLine
 
 DONOR_KEYS = {"name", "phone", "address", "email"}
@@ -72,6 +73,21 @@ class OfferService:
         elif member is None or not member.is_active:
             raise PermissionDenied("An active member is required.")
         return offer
+
+    def get_offer(self, reference: str) -> Offer:
+        """The offer with this reference ("O-2026-015"). Raises Offer.DoesNotExist."""
+        return Offer.objects.get(reference=reference)
+
+    def confirm_receipt(self, member, offer_id: int) -> list:
+        """The member confirms that the items of an offer without transport arrived (the donor
+        brought them). For an offer with a transport the carrier confirms the delivery instead
+        (ConfirmationService.confirm_delivery). Returns the new items.
+        TODO(question): who confirms the delivery when there is no carrier?
+        """
+        offer = Offer.objects.get(pk=offer_id)
+        if offer.transport_needed:
+            raise InvalidOrderState("The carrier confirms the delivery of this offer.")
+        return offer.receive(member=member)
 
     def offers_to_process(self):
         """The list of offers to process: in progress, waiting for confirmation, or confirmed and

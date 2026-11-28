@@ -13,6 +13,7 @@ from app.models import (
     Confirmation,
     ConsignmentShop,
     Donor,
+    Item,
     Member,
     Notification,
     Offer,
@@ -179,3 +180,14 @@ def complete_offer(carriers=1, **offer_fields):
         offer.transport = transport
     offer.save()
     return offer
+
+
+class ItemFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Item
+
+    reference = factory.LazyFunction(Item.generate_reference)
+    category = factory.SubFactory(CategoryFactory)
+    description = "kitchen chair"
+    current_location = factory.SubFactory(StorageLocationFactory)
+    line = factory.SubFactory(OfferLineFactory)
