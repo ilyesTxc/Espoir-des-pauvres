@@ -25,7 +25,7 @@ from app.enums import (
 )
 from app.exceptions import IncompleteOffer, LinkExpired
 from app.models import Confirmation, Item, Notification, Offer
-from app.services import ConfirmationService, OfferService
+from app.services import ConfirmationService, OfferService, StatisticsService
 from tests.factories import (
     CategoryFactory,
     MemberFactory,
@@ -175,6 +175,8 @@ def test_scenario_nobody_confirms_within_7_days(member):
         assert offer not in offers.offers_to_process()
         # And it is still counted in the statistics (kept in the database)
         assert Offer.objects.filter(status=OfferStatus.EXPIRED).count() == 1
+        figures = StatisticsService().offers_received(2026)  # Step 12: the real statistics
+        assert (figures["received"], figures["expired"]) == (1, 1)
 
 
 # Scenario: Expired link
