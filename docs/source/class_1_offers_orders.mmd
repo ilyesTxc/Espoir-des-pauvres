@@ -1,0 +1,73 @@
+%%{init: {"fontFamily":"Arial, Helvetica, sans-serif","theme":"base","themeVariables":{"fontSize":"20px","fontFamily":"Arial, Helvetica, sans-serif","lineColor":"#455a64"}}}%%
+classDiagram
+direction TB
+class Member {
+  -username: str
+  -password_hash: str
+  -full_name: str
+  -is_active: bool
+  +log_in(password) bool
+  +log_out()
+  +deactivate()
+}
+class Donor {
+  -name: str
+  -phone: str
+  -address: str
+}
+class Order {
+  <<abstract>>
+  -expires_at: datetime
+  +request_confirmations()
+  +all_confirmed() bool
+  +on_refusal(party)
+  +expire()
+}
+class Offer {
+  -reception_date: date
+  -acceptance_date: date
+  -status: OfferStatus
+  +accept(member, details)
+  +refuse(member)
+  +is_complete() bool
+  +receive() list~Item~
+}
+class OfferLine {
+  -nature: str
+  -quantity: int
+  -description: str
+  +create_items() list~Item~
+}
+class Confirmation {
+  -party_type: PartyType
+  -party_name: str
+  -token: str
+  -status: ConfirmationStatus
+  -expires_at: datetime
+  +send()
+  +confirm(token)
+  +refuse(token, reason)
+  +is_expired() bool
+}
+class Transport {
+  -date: date
+}
+class Carrier {
+  -name: str
+  -phone: str
+}
+Order <|-- Offer
+Member "1" --> "0..*" Order : verifies
+Donor "1" -- "0..*" Offer : proposes
+Offer "1" *-- "1..*" OfferLine : contains
+Order "1" *-- "1..*" Confirmation : needs
+Offer "1" --> "0..1" Transport
+Transport "0..*" --> "1..*" Carrier
+style Member fill:#c8e6c9,stroke:#2e7d32,stroke-width:3px,color:#0f3d12
+style Donor fill:#c8e6c9,stroke:#2e7d32,stroke-width:3px,color:#0f3d12
+style Carrier fill:#c8e6c9,stroke:#2e7d32,stroke-width:3px,color:#0f3d12
+style Order fill:#bbdefb,stroke:#1565c0,stroke-width:3px,color:#0d2a4d
+style Offer fill:#bbdefb,stroke:#1565c0,stroke-width:3px,color:#0d2a4d
+style OfferLine fill:#bbdefb,stroke:#1565c0,stroke-width:3px,color:#0d2a4d
+style Transport fill:#bbdefb,stroke:#1565c0,stroke-width:3px,color:#0d2a4d
+style Confirmation fill:#fff9c4,stroke:#f9a825,stroke-width:3px,color:#4d3a00

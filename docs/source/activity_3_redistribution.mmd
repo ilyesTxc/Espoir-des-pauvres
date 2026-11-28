@@ -1,0 +1,20 @@
+flowchart TD
+    S(( )):::start --> C1["Member: select an item"]
+    C1 --> D0{"Item IN_STOCK?"}
+    D0 -- no --> C0["Show 'no longer in stock'"] --> E0(( )):::stop
+    D0 -- yes --> D1{"Destination?"}
+    D1 -- Garde-meuble --> C2["Deposit date + collector"]
+    D1 -- Bi-annual sale --> C3["Estimated / obtained amount + buyer"]
+    D1 -- Dépôt-vente --> C4["Dépôt-vente, deposit date, estimated amount"]
+    D1 -- Direct gift --> C5["Requester, beneficiary, transport"]
+    C2 & C3 & C4 & C5 --> C6["Item RESERVED, link sent to the receiving<br/>party (valid 7 days), shuttle sheet printed"]
+    C6 --> D2{"Answer within 7 days?"}
+    D2 -- "refused or 7 days passed" --> C7["Redistribution cancelled,<br/>item back IN_STOCK"] --> E1(( )):::stop
+    D2 -- confirmed --> D3{"Dépôt-vente?"}
+    D3 -- no --> C8["Item LEFT (final departure)"] --> E2(( )):::stop
+    D3 -- yes --> C9["Item AT_CONSIGNMENT<br/>(counted as departure, still searchable)"]
+    C9 --> D4{"What happens first?"}
+    D4 -- "dépôt-vente confirms sale + amount" --> C8
+    D4 -- "a person needs it: member takes it back" --> C10["Item back IN_STOCK at the garde-meuble<br/>(move recorded in history)"] --> E3(( )):::stop
+    classDef start fill:#111,stroke:#111
+    classDef stop fill:#111,stroke:#111,stroke-width:5px

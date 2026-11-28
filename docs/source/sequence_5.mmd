@@ -1,0 +1,29 @@
+sequenceDiagram
+    title Sequence 5 – View and export the statistics
+    actor M as Association member
+    box rgb(235,242,250) Presentation layer
+        participant V as StatisticsView
+    end
+    box rgb(240,248,236) Business layer
+        participant ST as StatisticsService
+        participant PDF as PdfService
+    end
+    box rgb(250,244,232) Data layer
+        participant DB as Database (ORM)
+    end
+
+    M->>V: Choose a year
+    V->>ST: compute(year)
+    ST->>DB: offers received / accepted / expired per category
+    ST->>DB: number of donors and beneficiaries
+    ST->>DB: outflows (volume and value) by destination
+    ST->>DB: main categories in stock, stock evolution
+    DB-->>ST: aggregated data
+    ST-->>V: statistics of the year
+    V-->>M: tables and charts
+    opt Print / Export
+        M->>V: select all or part of the statistics, click "Print / Export"
+        V->>PDF: statistics_report(year, sections)
+        PDF-->>V: A4 PDF
+        V-->>M: download / print the PDF
+    end

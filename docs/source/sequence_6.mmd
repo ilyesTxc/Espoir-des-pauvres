@@ -1,0 +1,39 @@
+sequenceDiagram
+    title Sequence 6 – Back up the data (server)
+    participant T as Scheduler (nightly job)
+    actor M as Association member
+    box rgb(235,242,250) Presentation layer
+        participant V as AdministrationView
+    end
+    box rgb(240,248,236) Business layer
+        participant BS as BackupService
+    end
+    box rgb(250,244,232) Data layer
+        participant DB as Database
+        participant FS as Backup storage (server)
+    end
+
+    T->>BS: create(kind = AUTO)
+    BS->>DB: export (dump) the database
+    BS->>FS: write backup file
+    BS->>BS: verify_integrity() (checksum)
+    alt backup valid
+        BS->>DB: save Backup record (date, file, checksum)
+    else backup failed
+        BS->>BS: log the error and retry once
+        BS-->>M: alert e-mail to the members
+    end
+
+    M->>V: "Download a backup" (Administration)
+    V->>BS: create(kind = MANUAL)
+    BS->>DB: export the database
+    BS->>FS: write backup file
+    BS->>BS: verify_integrity()
+    alt valid
+        BS->>DB: save Backup record
+        BS-->>V: file ready
+        V-->>M: download the backup file + "Backup completed" with date
+    else error
+        BS-->>V: error
+        V-->>M: "Backup failed, please try again"
+    end

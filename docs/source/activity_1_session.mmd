@@ -1,0 +1,17 @@
+flowchart TD
+    S(( )):::start --> A1["Open the web application in a browser"]
+    A1 --> A2["Enter username and password"]
+    A2 --> D1{"Valid credentials?"}
+    D1 -- no --> A3["Show 'Invalid username or password'"] --> A2
+    D1 -- yes --> A4["Open session, show main menu"]
+    A4 --> D2{"Module?"}
+    D2 -- Offers --> M1["Manage offers (see activity 2)"]
+    D2 -- Stock --> M2["View stock, change place,<br/>redistribute, take back (see activity 3)"]
+    D2 -- Search --> M3["Search by category, keywords, properties<br/>(stock + dépôt-ventes)"]
+    D2 -- Statistics --> M4["Choose a year, view,<br/>print / export PDF"]
+    D2 -- Administration --> M5["Backup / restore, annual report,<br/>settings and accounts"]
+    M1 & M2 & M3 & M4 & M5 --> J{"Log out, or session<br/>inactive too long?"}
+    J -- no --> D2
+    J -- yes --> E1["Close the session"] --> E(( )):::stop
+    classDef start fill:#111,stroke:#111
+    classDef stop fill:#111,stroke:#111,stroke-width:5px

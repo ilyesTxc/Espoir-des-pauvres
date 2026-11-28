@@ -1,0 +1,20 @@
+flowchart TD
+    S(( )):::start --> B1["Member: record the offer<br/>(donor + 1..n offer lines)"]
+    B1 --> B2["Status: En cours de traitement"]
+    B2 --> D1{"Member: acceptance?"}
+    D1 -- Non --> B3["Status: refused<br/>(kept for the statistics)"] --> E1(( )):::stop
+    D1 -- En cours --> B4["Wait for a later decision"] --> D1
+    D1 -- Oui --> B5["Member: enter acceptance details<br/>(dates, carriers, vehicles, place)"]
+    B5 --> D2{"Details complete?"}
+    D2 -- no --> B4
+    D2 -- yes --> B6["System: send personal links to the donor<br/>and the carriers (valid 7 days)"]
+    B6 --> B7["Status: En attente de confirmation"]
+    B7 --> D3{"Answers within 7 days?"}
+    D3 -- a party refuses --> B8["Member is notified"] --> B2
+    D3 -- "7 days, not all confirmed" --> B9["Status: expired<br/>(hidden from the lists, kept for statistics)"] --> E2(( )):::stop
+    D3 -- all parties confirm --> B10["Confirmed order"]
+    B10 --> B11["Carrier: confirm delivery<br/>to the storage place"]
+    B11 --> B12["System: create one item per unit,<br/>each with a unique reference (IN_STOCK)"]
+    B12 --> B13["Print the A4 item sheets"] --> E3(( )):::stop
+    classDef start fill:#111,stroke:#111
+    classDef stop fill:#111,stroke:#111,stroke-width:5px

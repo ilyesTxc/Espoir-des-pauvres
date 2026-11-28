@@ -1,0 +1,55 @@
+sequenceDiagram
+    title Sequence 2 – Double verification of an order (offer or redistribution)
+    actor P as Secondary actor (donor, carrier, beneficiary, dépôt-vente, buyer)
+    box rgb(235,242,250) Presentation layer
+        participant CP as ConfirmationPage
+    end
+    box rgb(240,248,236) Business layer
+        participant CS as ConfirmationService
+        participant OS as OfferService / RedistributionService
+    end
+    box rgb(250,244,232) Data layer
+        participant DB as Database (ORM)
+    end
+    actor M as Association member
+    participant T as Scheduler (daily job)
+
+    P->>CP: Open personal link (token)
+    CP->>CS: load(token)
+    CS->>DB: find Confirmation by token
+    alt invalid token or expires_at passed
+        CS-->>CP: link not valid
+        CP-->>P: "This link has expired"
+    else link valid
+        CP-->>P: show order summary
+        P->>CP: Confirm or refuse
+        alt refuse
+            CS->>DB: confirmation REFUSED + HistoryEvent
+            CS->>OS: order.on_refusal(party)
+            OS->>DB: offer → IN_PROGRESS / redistribution cancelled, item released
+            OS-->>M: notify: party refused
+        else confirm
+            CS->>DB: confirmation CONFIRMED (answered_at) + HistoryEvent
+            CS->>OS: order.all_confirmed()?
+            opt all parties confirmed
+                OS->>DB: order → confirmed order (offer CONFIRMED / redistribution DONE)
+                OS-->>M: notify: order confirmed
+            end
+        end
+    end
+
+    Note over P,DB: Offer only – the carrier later confirms the delivery to the storage place
+    P->>CP: Confirm delivery (carrier link)
+    CP->>OS: receive(offer)
+    loop for each OfferLine, for each unit (quantity)
+        OS->>DB: Item.generate_reference() (inside a transaction)
+        OS->>DB: save Item (IN_STOCK) + HistoryEvent "entered stock"
+    end
+    OS->>DB: offer → RECEIVED
+
+    T->>CS: check_expired() (every day)
+    CS->>DB: find orders still waiting after 7 days
+    loop for each expired order
+        CS->>DB: pending confirmations → EXPIRED, order.expire() + HistoryEvent
+        Note right of DB: hidden from the lists to process, kept for statistics, a reserved item becomes available again
+    end

@@ -1,0 +1,88 @@
+%%{init: {"fontFamily":"Arial, Helvetica, sans-serif","theme":"base","themeVariables":{"fontSize":"20px","fontFamily":"Arial, Helvetica, sans-serif","lineColor":"#455a64"}}}%%
+classDiagram
+direction TB
+class Order {
+  <<abstract>>
+  -expires_at: datetime
+}
+class Redistribution {
+  <<abstract>>
+  -date: date
+  -status: RedistributionStatus
+  +record()
+  +complete()
+}
+class GardeMeubleDeparture {
+  -deposit_date: date
+  +required_parties() list
+}
+class BiannualSale {
+  -estimated_amount: float
+  -obtained_amount: float
+  -buyer_name: str
+  -buyer_phone: str
+  +required_parties() list
+}
+class ConsignmentDeposit {
+  -deposit_date: date
+  -estimated_amount: float
+  -sale_date: date
+  -paid_amount: float
+  +record_sale(date, amount)
+  +take_back(member)
+}
+class DirectGift {
+  -request_date: date
+  +required_parties() list
+}
+class Requester {
+  -name: str
+  -kind: RequesterKind
+}
+class Beneficiary {
+  -name: str
+  -phone: str
+  -address: str
+}
+class ConsignmentShop {
+  -phone: str
+  -email: str
+  +pending_sales() list
+}
+class StorageLocation {
+  -name: str
+  -address: str
+  -kind: LocationKind
+  +items_in_stock() list~Item~
+}
+class Transport {
+  -date: date
+}
+class Item {
+  -reference: str
+  -status: ItemStatus
+}
+Order <|-- Redistribution
+Redistribution <|-- GardeMeubleDeparture
+Redistribution <|-- BiannualSale
+Redistribution <|-- ConsignmentDeposit
+Redistribution <|-- DirectGift
+StorageLocation <|-- ConsignmentShop
+Redistribution "0..*" --> "1" Item : moves
+ConsignmentDeposit "0..*" --> "1" ConsignmentShop
+DirectGift "0..*" --> "1" Requester
+DirectGift "0..*" --> "1" Beneficiary
+DirectGift "1" --> "0..1" Transport
+GardeMeubleDeparture "0..*" --> "1" Beneficiary : collector
+style Order fill:#bbdefb,stroke:#1565c0,stroke-width:3px,color:#0d2a4d
+style Redistribution fill:#e1bee7,stroke:#8e24aa,stroke-width:3px,color:#3b0d47
+style GardeMeubleDeparture fill:#e1bee7,stroke:#8e24aa,stroke-width:3px,color:#3b0d47
+style BiannualSale fill:#e1bee7,stroke:#8e24aa,stroke-width:3px,color:#3b0d47
+style ConsignmentDeposit fill:#e1bee7,stroke:#8e24aa,stroke-width:3px,color:#3b0d47
+style DirectGift fill:#e1bee7,stroke:#8e24aa,stroke-width:3px,color:#3b0d47
+style Requester fill:#c8e6c9,stroke:#2e7d32,stroke-width:3px,color:#0f3d12
+style Beneficiary fill:#c8e6c9,stroke:#2e7d32,stroke-width:3px,color:#0f3d12
+style ConsignmentShop fill:#ffe0b2,stroke:#ef6c00,stroke-width:3px,color:#5a2d00
+style StorageLocation fill:#ffe0b2,stroke:#ef6c00,stroke-width:3px,color:#5a2d00
+style Item fill:#ffe0b2,stroke:#ef6c00,stroke-width:3px,color:#5a2d00
+style Transport fill:#bbdefb,stroke:#1565c0,stroke-width:3px,color:#0d2a4d

@@ -1,0 +1,63 @@
+%%{init: {"fontFamily":"Arial, Helvetica, sans-serif","theme":"base","themeVariables":{"fontSize":"20px","fontFamily":"Arial, Helvetica, sans-serif","lineColor":"#455a64"}}}%%
+classDiagram
+direction TB
+class OfferLine {
+  -nature: str
+  -quantity: int
+  +create_items() list~Item~
+}
+class Item {
+  -reference: str
+  -description: str
+  -properties: dict
+  -entry_date: date
+  -status: ItemStatus
+  +generate_reference()$ str
+  +move_to(location, member)
+  +reserve()
+  +release()
+  +leave()
+  +take_back(member)
+  +history() list~HistoryEvent~
+}
+class Category {
+  -name: str
+  +subcategories() list
+}
+class StorageLocation {
+  -name: str
+  -address: str
+  -kind: LocationKind
+  +items_in_stock() list~Item~
+}
+class ConsignmentShop {
+  -phone: str
+  -email: str
+}
+class HistoryEvent {
+  -date_time: datetime
+  -event_type: str
+  -description: str
+}
+class Member {
+  -username: str
+}
+class Confirmation {
+  -status: ConfirmationStatus
+}
+OfferLine "1" --> "0..*" Item : creates at delivery
+OfferLine "0..*" --> "1" Category
+Item "0..*" --> "1" Category
+Item "0..*" --> "1" StorageLocation : current place
+StorageLocation <|-- ConsignmentShop
+Item "1" *-- "0..*" HistoryEvent : history
+HistoryEvent "0..*" --> "1" Member : done by
+HistoryEvent "0..*" --> "0..1" Confirmation
+style OfferLine fill:#bbdefb,stroke:#1565c0,stroke-width:3px,color:#0d2a4d
+style Item fill:#ffe0b2,stroke:#ef6c00,stroke-width:3px,color:#5a2d00
+style Category fill:#ffe0b2,stroke:#ef6c00,stroke-width:3px,color:#5a2d00
+style StorageLocation fill:#ffe0b2,stroke:#ef6c00,stroke-width:3px,color:#5a2d00
+style ConsignmentShop fill:#ffe0b2,stroke:#ef6c00,stroke-width:3px,color:#5a2d00
+style HistoryEvent fill:#ffcdd2,stroke:#c62828,stroke-width:3px,color:#5a0d0d
+style Member fill:#c8e6c9,stroke:#2e7d32,stroke-width:3px,color:#0f3d12
+style Confirmation fill:#fff9c4,stroke:#f9a825,stroke-width:3px,color:#4d3a00

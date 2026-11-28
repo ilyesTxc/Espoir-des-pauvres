@@ -1,0 +1,150 @@
+%%{init: {"fontFamily":"Arial, Helvetica, sans-serif","theme":"base","themeVariables":{"fontSize":"20px","fontFamily":"Arial, Helvetica, sans-serif","lineColor":"#455a64"}}}%%
+classDiagram
+direction TB
+class Member {
+  -username: str
+  -password_hash: str
+  -full_name: str
+  -is_active: bool
+}
+class Donor {
+  -name: str
+  -phone: str
+  -address: str
+}
+class Order {
+  <<abstract>>
+  -expires_at: datetime
+}
+class Offer {
+  -reception_date: date
+  -acceptance_date: date
+  -status: OfferStatus
+}
+class OfferLine {
+  -nature: str
+  -quantity: int
+  -description: str
+  -properties: dict
+}
+class Confirmation {
+  -party_type: PartyType
+  -party_name: str
+  -token: str
+  -status: ConfirmationStatus
+  -sent_at: datetime
+  -answered_at: datetime
+  -expires_at: datetime
+}
+class Transport {
+  -date: date
+}
+class Carrier {
+  -name: str
+  -phone: str
+}
+class Vehicle {
+  -plate_number: str
+  -type: str
+}
+class Redistribution {
+  <<abstract>>
+  -date: date
+  -status: RedistributionStatus
+}
+class GardeMeubleDeparture {
+  -deposit_date: date
+}
+class BiannualSale {
+  -estimated_amount: float
+  -obtained_amount: float
+  -buyer_name: str
+  -buyer_phone: str
+}
+class ConsignmentDeposit {
+  -deposit_date: date
+  -estimated_amount: float
+  -sale_date: date
+  -paid_amount: float
+}
+class DirectGift {
+  -request_date: date
+}
+class Requester {
+  -name: str
+  -kind: RequesterKind
+}
+class Beneficiary {
+  -name: str
+  -phone: str
+  -address: str
+}
+class Item {
+  -reference: str
+  -description: str
+  -properties: dict
+  -entry_date: date
+  -status: ItemStatus
+}
+class Category {
+  -name: str
+}
+class StorageLocation {
+  -name: str
+  -address: str
+  -kind: LocationKind
+}
+class ConsignmentShop {
+  -phone: str
+  -email: str
+}
+class HistoryEvent {
+  -date_time: datetime
+  -event_type: str
+  -description: str
+}
+Order <|-- Offer
+Order <|-- Redistribution
+Redistribution <|-- GardeMeubleDeparture
+Redistribution <|-- BiannualSale
+Redistribution <|-- ConsignmentDeposit
+Redistribution <|-- DirectGift
+StorageLocation <|-- ConsignmentShop
+Member "1" --> "0..*" Order : verifies
+Donor "1" -- "0..*" Offer : proposes
+Order "1" *-- "1..*" Confirmation : needs
+Offer "1" *-- "1..*" OfferLine : contains
+OfferLine "1" --> "0..*" Item : creates at delivery
+Item "0..*" --> "1" Category
+Item "0..*" --> "1" StorageLocation : current place
+Item "1" *-- "0..*" HistoryEvent : history
+Redistribution "0..*" --> "1" Item : moves
+Offer "1" --> "0..1" Transport
+Transport "0..*" --> "1..*" Carrier
+Transport "0..*" --> "0..*" Vehicle
+DirectGift "0..*" --> "1" Beneficiary
+DirectGift "0..*" --> "1" Requester
+GardeMeubleDeparture "0..*" --> "1" Beneficiary : collector
+ConsignmentDeposit "0..*" --> "1" ConsignmentShop
+HistoryEvent "0..*" --> "1" Member : done by
+style Order fill:#bbdefb,stroke:#1565c0,stroke-width:3px,color:#0d2a4d
+style Offer fill:#bbdefb,stroke:#1565c0,stroke-width:3px,color:#0d2a4d
+style OfferLine fill:#bbdefb,stroke:#1565c0,stroke-width:3px,color:#0d2a4d
+style Transport fill:#bbdefb,stroke:#1565c0,stroke-width:3px,color:#0d2a4d
+style Member fill:#c8e6c9,stroke:#2e7d32,stroke-width:3px,color:#0f3d12
+style Donor fill:#c8e6c9,stroke:#2e7d32,stroke-width:3px,color:#0f3d12
+style Carrier fill:#c8e6c9,stroke:#2e7d32,stroke-width:3px,color:#0f3d12
+style Vehicle fill:#c8e6c9,stroke:#2e7d32,stroke-width:3px,color:#0f3d12
+style Requester fill:#c8e6c9,stroke:#2e7d32,stroke-width:3px,color:#0f3d12
+style Beneficiary fill:#c8e6c9,stroke:#2e7d32,stroke-width:3px,color:#0f3d12
+style Item fill:#ffe0b2,stroke:#ef6c00,stroke-width:3px,color:#5a2d00
+style Category fill:#ffe0b2,stroke:#ef6c00,stroke-width:3px,color:#5a2d00
+style StorageLocation fill:#ffe0b2,stroke:#ef6c00,stroke-width:3px,color:#5a2d00
+style ConsignmentShop fill:#ffe0b2,stroke:#ef6c00,stroke-width:3px,color:#5a2d00
+style Redistribution fill:#e1bee7,stroke:#8e24aa,stroke-width:3px,color:#3b0d47
+style GardeMeubleDeparture fill:#e1bee7,stroke:#8e24aa,stroke-width:3px,color:#3b0d47
+style BiannualSale fill:#e1bee7,stroke:#8e24aa,stroke-width:3px,color:#3b0d47
+style ConsignmentDeposit fill:#e1bee7,stroke:#8e24aa,stroke-width:3px,color:#3b0d47
+style DirectGift fill:#e1bee7,stroke:#8e24aa,stroke-width:3px,color:#3b0d47
+style Confirmation fill:#fff9c4,stroke:#f9a825,stroke-width:3px,color:#4d3a00
+style HistoryEvent fill:#ffcdd2,stroke:#c62828,stroke-width:3px,color:#5a0d0d

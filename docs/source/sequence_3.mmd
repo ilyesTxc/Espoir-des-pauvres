@@ -1,0 +1,55 @@
+sequenceDiagram
+    title Sequence 3 – Redistribute an item / take it back from a dépôt-vente
+    actor M as Association member
+    box rgb(235,242,250) Presentation layer
+        participant V as StockView
+    end
+    box rgb(240,248,236) Business layer
+        participant RS as RedistributionService
+        participant CS as ConfirmationService
+        participant PDF as PdfService
+    end
+    box rgb(250,244,232) Data layer
+        participant DB as Database (ORM)
+    end
+
+    M->>V: Select an item and choose "Redistribution d'un don"
+    V->>RS: start(item_ref)
+    RS->>DB: load Item
+    alt item not IN_STOCK
+        RS-->>V: error
+        V-->>M: "This item is no longer in stock"
+    else item in stock
+        V-->>M: choose the destination
+        M->>V: destination + its data
+        alt Garde-meuble (hand over to a collector)
+            V->>RS: record GardeMeubleDeparture(deposit_date, collector)
+        else Bi-annual sale
+            V->>RS: record BiannualSale(estimated, obtained, buyer)
+        else Dépôt-vente
+            V->>RS: record ConsignmentDeposit(shop, deposit_date, estimated)
+        else Direct gift
+            V->>RS: record DirectGift(requester, beneficiary, transport)
+        end
+        RS->>DB: save redistribution (AWAITING_CONFIRMATION)
+        RS->>DB: item.reserve() → RESERVED + HistoryEvent
+        RS->>CS: request_confirmations(redistribution)
+        Note over CS: same confirmation flow as Sequence 2 (links valid 7 days)
+        RS->>PDF: shuttle_sheet(redistribution)
+        PDF-->>V: redistribution shuttle sheet (A4 PDF)
+        V-->>M: "Waiting for confirmation"
+    end
+    Note over M,DB: When confirmed – dépôt-vente: item → AT_CONSIGNMENT (departure, still searchable) – other destinations: item → LEFT
+
+    opt Take back an unsold item from a dépôt-vente
+        M->>V: "Take back" on an item at a dépôt-vente
+        V->>RS: take_back(item_ref)
+        RS->>DB: load Item and its ConsignmentDeposit
+        alt item already sold
+            RS-->>V: error
+            V-->>M: "This item has been sold"
+        else not sold
+            RS->>DB: item.take_back(member) → IN_STOCK at the garde-meuble + HistoryEvent
+            V-->>M: "Item back in stock"
+        end
+    end

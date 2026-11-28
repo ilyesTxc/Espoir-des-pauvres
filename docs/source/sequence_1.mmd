@@ -1,0 +1,49 @@
+sequenceDiagram
+    title Sequence 1 – Record and decide on an offer
+    actor M as Association member
+    box rgb(235,242,250) Presentation layer
+        participant V as OfferView
+    end
+    box rgb(240,248,236) Business layer
+        participant OS as OfferService
+        participant CS as ConfirmationService
+    end
+    box rgb(250,244,232) Data layer
+        participant DB as Database (ORM)
+    end
+    participant N as SMS / email gateway
+
+    M->>V: Fill in the offer form (donor + 1..n offer lines)
+    V->>OS: create_offer(donor_data, lines)
+    OS->>DB: find Donor by phone
+    alt donor not found
+        OS->>DB: save new Donor
+    end
+    OS->>DB: save Offer (IN_PROGRESS) + OfferLines + HistoryEvent
+    OS-->>V: offer created
+    V-->>M: "Offer recorded (in progress)"
+
+    M->>V: Set acceptance (Oui / Non / En cours) + details
+    V->>OS: decide(offer_id, decision, details)
+    alt Non
+        OS->>DB: offer.refuse(member) → REFUSED (kept for statistics)
+        OS-->>V: offer refused
+    else En cours de traitement
+        OS-->>V: offer kept for a later decision
+    else Oui
+        OS->>OS: offer.is_complete()
+        alt details incomplete
+            OS-->>V: missing fields
+            V-->>M: highlight missing fields (offer stays IN_PROGRESS)
+        else details complete
+            OS->>DB: offer.accept(member, details)
+            OS->>CS: request_confirmations(offer)
+            loop for each required party (donor, each carrier)
+                CS->>DB: save Confirmation (PENDING, token, expires_at = now + 7 days)
+                CS->>N: send personal link
+            end
+            CS->>DB: offer status → AWAITING_CONFIRMATION
+            OS-->>V: waiting for confirmations
+            V-->>M: "Waiting for the donor and the carriers (7 days)"
+        end
+    end

@@ -1,0 +1,31 @@
+sequenceDiagram
+    title Sequence 4 – Search for an item
+    actor M as Association member
+    box rgb(235,242,250) Presentation layer
+        participant V as SearchView
+    end
+    box rgb(240,248,236) Business layer
+        participant SS as SearchService
+    end
+    box rgb(250,244,232) Data layer
+        participant DB as Database (ORM)
+    end
+
+    M->>V: Enter criteria (category, keywords, properties e.g. width > 1 m)
+    V->>SS: search(criteria)
+    SS->>SS: validate criteria
+    SS->>DB: query Items with status IN_STOCK, RESERVED or AT_CONSIGNMENT matching the criteria
+    DB-->>SS: matching items
+    SS->>SS: sort by category then reference
+    SS-->>V: results (reference, description, location, status)
+    alt no result
+        V-->>M: "No item found"
+    else results found
+        V-->>M: sorted list (dépôt-vente items marked "can be taken back", reserved items marked)
+        opt member opens an item
+            M->>V: select item
+            V->>SS: details(item_ref)
+            SS->>DB: load Item + HistoryEvents
+            V-->>M: item details and full history
+        end
+    end
