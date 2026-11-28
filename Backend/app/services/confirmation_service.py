@@ -1,9 +1,97 @@
 from __future__ import annotations
 
+import logging
+
+from django.db import transaction
+
+from app import clock
+from app.enums import NotificationKind, OfferStatus
+from app.exceptions import InvalidToken, OrderError
+from app.messages import order_confirmed_message
+from app.models import Confirmation, Offer, Order
+from app.services.notification_service import NotificationService
+
+logger = logging.getLogger(__name__)
+
 
 class ConfirmationService:
-    """Business service: create confirmations, handle links, daily expiry check."""
+    """Business service: create confirmations, handle links, daily expiry check
+    (sequence diagram 2)."""
 
-    # TODO(question): the reference gives only a responsibility for this service,
-    # no method names; none declared.
-    pass
+    def request_confirmations(self, order: Order) -> None:
+        """Ask every required party of the order to confirm (see Order.request_confirmations)."""
+        order.specific().request_confirmations()
+
+    def load(self, token: str) -> Confirmation:
+        """Open a personal link: return the confirmation while it can still be answered.
+
+        Raises InvalidToken (unknown or empty token), LinkExpired (more than 7 days old; the
+        confirmation then becomes EXPIRED), LinkCancelled or AlreadyAnswered. Use
+        `confirmation.order.specific()` to show the order summary.
+        """
+        if not isinstance(token, str) or not token:
+            raise InvalidToken("Invalid link.")
+        confirmation = Confirmation.objects.select_related("order").filter(token=token).first()
+        if confirmation is None:
+            raise InvalidToken("Invalid link.")
+        confirmation.require_open()
+        return confirmation
+
+    def confirm(self, token: str) -> Order:
+        """The party confirms. When every party has confirmed, the order is confirmed and the
+        association member is notified. Returns the order."""
+        confirmation = self.load(token)
+        with transaction.atomic():
+            order = self._lock_order(confirmation)
+            confirmation.confirm(token)
+            order.on_confirmation(confirmation)
+            if order.all_confirmed():
+                title, message = order_confirmed_message(order=order.pk)
+                NotificationService().notify(
+                    order.created_by, NotificationKind.ORDER_CONFIRMED, title, message
+                )
+        return order
+
+    def refuse(self, token: str, reason: str) -> Order:
+        """The party refuses with a reason. The order goes back to its starting state, the other
+        pending links are cancelled and the member is told (by Confirmation.refuse).
+        Returns the order."""
+        confirmation = self.load(token)
+        with transaction.atomic():
+            order = self._lock_order(confirmation)
+            confirmation.refuse(token, reason)
+            order.on_refusal(confirmation)
+        return order
+
+    def check_expired(self) -> list[Order]:
+        """Daily job: expire the orders still waiting for answers 7 days after they were sent.
+
+        The pending links become EXPIRED, the answers already given are kept, the order is
+        hidden from the lists to process but kept for the statistics. Returns the orders expired.
+        One order failing does not stop the others.
+        """
+        expired = []
+        for order in self._waiting_orders():
+            try:
+                with transaction.atomic():
+                    order.expire()
+            except OrderError:
+                logger.exception("Order %s could not be expired.", order.pk)
+                continue
+            expired.append(order)
+        return expired
+
+    @staticmethod
+    def _waiting_orders() -> list[Order]:
+        # Redistributions join the offers in Step 7.
+        return list(
+            Offer.objects.filter(
+                status=OfferStatus.AWAITING_CONFIRMATION, expires_at__lte=clock.now()
+            ).order_by("expires_at", "pk")
+        )
+
+    @staticmethod
+    def _lock_order(confirmation: Confirmation) -> Order:
+        """The order of the confirmation, locked so that two answers at once cannot both miss
+        the other one (no effect on SQLite)."""
+        return Order.objects.select_for_update().get(pk=confirmation.order_id).specific()

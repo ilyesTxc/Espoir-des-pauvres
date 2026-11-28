@@ -52,7 +52,7 @@ class AuthService:
         member = Member.objects.filter(username=username).first()
         if member is None or not member.log_in(password):
             throttle.register_failure()
-            raise InvalidCredentials("Invalid username or password.")
+            raise InvalidCredentials("Invalid username or password")
         throttle.register_success()
         login(request, member, backend=_BACKEND)
         return member

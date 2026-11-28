@@ -76,9 +76,14 @@ class Confirmation(models.Model):
             token.encode(), self.token.encode()
         ):
             raise InvalidToken("Invalid link.")
-        self._require_pending()
+        self.require_open()
 
-    def _require_pending(self) -> None:
+    def require_open(self) -> None:
+        """Check that the link can still be used.
+
+        Raises AlreadyAnswered, LinkCancelled or LinkExpired (an overdue link then becomes
+        EXPIRED). The status is re-read from the database first.
+        """
         # Re-read the status: the order may have cancelled or expired this link meanwhile.
         if self.pk is not None:
             self.refresh_from_db(fields=["status"])
@@ -90,7 +95,7 @@ class Confirmation(models.Model):
             if self.status != ConfirmationStatus.EXPIRED:
                 self.status = ConfirmationStatus.EXPIRED
                 self.save(update_fields=["status"])
-            raise LinkExpired("This link has expired.")
+            raise LinkExpired("This link has expired")
 
     def send(self) -> None:
         """Email the personal link to `contact`.
@@ -101,7 +106,7 @@ class Confirmation(models.Model):
         the provider; DeliveryFailed is raised if it could not be sent. Raises AlreadyAnswered /
         LinkExpired if the link is no longer usable.
         """
-        self._require_pending()
+        self.require_open()
         subject, body = link_message(
             name=self.party_name, link=self.link, days=clock.LINK_VALIDITY.days
         )

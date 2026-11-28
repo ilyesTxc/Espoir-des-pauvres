@@ -1,9 +1,118 @@
 from __future__ import annotations
 
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.validators import validate_email
+from django.db import transaction
+
+from app.enums import OfferDecision, OfferStatus
+from app.models import Donor, Offer, OfferLine
+
+DONOR_KEYS = {"name", "phone", "address", "email"}
+LINE_KEYS = {"category", "nature", "quantity", "description", "properties"}
+# The offers a member still has something to do with. Refused and expired offers disappear from the
+# lists but stay in the database for the statistics. TODO(question): is CONFIRMED (waiting for the
+# delivery) still "to process", and RECEIVED no longer?
+TO_PROCESS = (
+    OfferStatus.IN_PROGRESS,
+    OfferStatus.AWAITING_CONFIRMATION,
+    OfferStatus.CONFIRMED,
+)
+
 
 class OfferService:
-    """Business service: create offers, decide on offers."""
+    """Business service: create offers, decide on offers (sequence diagram 1)."""
 
-    # TODO(question): the reference gives only a responsibility for this service,
-    # no method names; none declared.
-    pass
+    def create_offer(
+        self, member, donor_data: dict, lines: list[dict], *, transport_needed: bool = True
+    ) -> Offer:
+        """Record an offer (status IN_PROGRESS) with its donor and its 1 to n lines.
+
+        `donor_data`: name and phone (required), address and email (optional). The donor is
+        looked up by phone; an existing donor is reused (its blank address or email is filled in,
+        nothing is overwritten), otherwise a new donor is saved.
+        `lines`: dictionaries with `category` (a Category), `nature` (required), `quantity`
+        (default 1), `description`, `properties`.
+        Everything is saved together or nothing is. Raises PermissionDenied (no active member),
+        ValueError (unknown key) and Django's ValidationError (missing or invalid data).
+        """
+        if member is None or not member.is_active:
+            raise PermissionDenied("An active member is required.")
+        self._check_keys(donor_data, DONOR_KEYS, "donor")
+        for line in lines:
+            self._check_keys(line, LINE_KEYS, "line")
+        if not lines:
+            raise ValidationError({"lines": "An offer needs at least one line."})
+        with transaction.atomic():
+            donor = self._find_or_create_donor(donor_data)
+            offer = Offer.objects.create(
+                created_by=member, donor=donor, transport_needed=transport_needed
+            )
+            for fields in lines:
+                offer.add_line(OfferLine(**fields))
+        return offer
+
+    def decide(self, member, offer_id: int, decision: str, details=None) -> Offer:
+        """Record the acceptance choice of the member: Oui, Non or En cours de traitement.
+
+        - REFUSE: the offer is refused and kept for the statistics.
+        - PENDING: nothing changes, the decision comes later.
+        - ACCEPT: `details` (see Offer.accept) completes the offer; if it is complete it is sent
+          for confirmation (donor and each carrier, valid 7 days); otherwise IncompleteOffer
+          lists the missing fields and the offer stays IN_PROGRESS.
+        Raises ValueError (unknown decision), Offer.DoesNotExist, PermissionDenied and
+        InvalidOrderState (the offer is not IN_PROGRESS).
+        """
+        if decision not in OfferDecision.values:
+            raise ValueError(f"Unknown decision: {decision!r}")
+        offer = Offer.objects.get(pk=offer_id)
+        if decision == OfferDecision.REFUSE:
+            offer.refuse(member)
+        elif decision == OfferDecision.ACCEPT:
+            offer.accept(member, details)
+        elif member is None or not member.is_active:
+            raise PermissionDenied("An active member is required.")
+        return offer
+
+    def offers_to_process(self):
+        """The list of offers to process: in progress, waiting for confirmation, or confirmed and
+        waiting for the delivery. Refused, expired and received offers are not in it (they stay in
+        the database for the statistics). Oldest first."""
+        return Offer.objects.filter(status__in=TO_PROCESS).order_by("reception_date", "pk")
+
+    @staticmethod
+    def _check_keys(data: dict, allowed: set, what: str) -> None:
+        unknown = set(data) - allowed
+        if unknown:
+            raise ValueError(f"Unknown {what} fields: {sorted(unknown)}")
+
+    @staticmethod
+    def _find_or_create_donor(data: dict) -> Donor:
+        name = (data.get("name") or "").strip()
+        phone = (data.get("phone") or "").strip()
+        email = (data.get("email") or "").strip()
+        errors = {}
+        if not name:
+            errors["name"] = "The name of the donor is required."
+        if not phone:
+            errors["phone"] = "The phone number of the donor is required."
+        if email:
+            try:
+                validate_email(email)
+            except ValidationError:
+                errors["email"] = "Enter a valid email address."
+        if errors:
+            raise ValidationError(errors)
+        address = (data.get("address") or "").strip()
+        donor = Donor.objects.filter(phone=phone).order_by("pk").first()
+        if donor is None:
+            return Donor.objects.create(name=name, phone=phone, address=address, email=email)
+        changed = []
+        if address and not donor.address:
+            donor.address = address
+            changed.append("address")
+        if email and not donor.email:
+            donor.email = email
+            changed.append("email")
+        if changed:
+            donor.save(update_fields=changed)
+        return donor

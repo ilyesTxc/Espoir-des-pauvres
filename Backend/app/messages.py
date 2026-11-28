@@ -12,6 +12,8 @@ _TEXTS = {
         ),
         "refusal_subject": "Refus reçu : {name}",
         "refusal_body": "{name} ({party}) a refusé la commande n°{order}. Motif : {reason}",
+        "confirmed_subject": "Commande n°{order} confirmée",
+        "confirmed_body": "Toutes les parties ont confirmé la commande n°{order}.",
     },
     "en": {
         "link_subject": "Please confirm your answer",
@@ -21,6 +23,8 @@ _TEXTS = {
         ),
         "refusal_subject": "Refusal received: {name}",
         "refusal_body": "{name} ({party}) refused order #{order}. Reason: {reason}",
+        "confirmed_subject": "Order #{order} confirmed",
+        "confirmed_body": "All the parties confirmed order #{order}.",
     },
 }
 
@@ -47,3 +51,9 @@ def refusal_message(*, name: str, party: str, order: int, reason: str) -> tuple[
         t["refusal_subject"].format(name=name),
         t["refusal_body"].format(name=name, party=party, order=order, reason=reason),
     )
+
+
+def order_confirmed_message(*, order: int) -> tuple[str, str]:
+    """(subject, body) sent to the association member when every party confirmed an order."""
+    t = _texts()
+    return t["confirmed_subject"].format(order=order), t["confirmed_body"].format(order=order)

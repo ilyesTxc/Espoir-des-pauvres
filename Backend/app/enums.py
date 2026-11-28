@@ -59,3 +59,12 @@ class BackupKind(models.TextChoices):
 class NotificationKind(models.TextChoices):
     LINK_TO_DELIVER = "LINK_TO_DELIVER"
     REFUSAL = "REFUSAL"
+    ORDER_CONFIRMED = "ORDER_CONFIRMED"
+
+
+class OfferDecision(models.TextChoices):
+    """The acceptance choice of the member: Oui / Non / En cours de traitement."""
+
+    ACCEPT = "ACCEPT"
+    REFUSE = "REFUSE"
+    PENDING = "PENDING"

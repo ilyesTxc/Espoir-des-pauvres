@@ -19,7 +19,10 @@ ENUMS = {
     "LocationKind": "GARDE_MEUBLE DEPOT_VENTE",
     "RequesterKind": "ORGANISATION INDIVIDUAL",
     "BackupKind": "AUTO MANUAL",
-    "NotificationKind": "LINK_TO_DELIVER REFUSAL",  # not in the reference (notification panel)
+    # Not in the reference: the Oui / Non / En cours choice of the member.
+    "OfferDecision": "ACCEPT REFUSE PENDING",
+    # Not in the reference: the notification panel.
+    "NotificationKind": "LINK_TO_DELIVER REFUSAL ORDER_CONFIRMED",
 }
 CLASSES = {
     "Member": (

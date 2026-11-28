@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import logging
+
 from app import clock
 from app.enums import ConfirmationStatus, NotificationKind
+from app.gateways import get_gateway
 from app.models import Member, Notification
+
+logger = logging.getLogger(__name__)
 
 
 class NotificationService:
@@ -43,3 +48,20 @@ class NotificationService:
     def mark_all_read(self, member: Member) -> int:
         """Mark all the member's unread notifications as read. Returns how many changed."""
         return self.for_member(member, unread_only=True).update(read_at=clock.now())
+
+    def notify(
+        self, member: Member, kind: str, title: str, message: str, *, confirmation=None
+    ) -> Notification:
+        """Put a notice in the member's panel and email it when the member has an address.
+
+        The notice is saved first; a failing email is logged and never raised.
+        """
+        notice = Notification.objects.create(
+            recipient=member, kind=kind, confirmation=confirmation, title=title, message=message
+        )
+        if member.email:
+            try:
+                get_gateway().send_email(member.email, title, message)
+            except Exception:
+                logger.exception("The notice %s could not be emailed.", notice.pk)
+        return notice

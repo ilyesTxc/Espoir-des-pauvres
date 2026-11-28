@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import models, transaction
 
 from app import clock
@@ -60,6 +61,21 @@ class Order(models.Model):
         raise NotImplementedError
 
     # --- rules shared by every order -----------------------------------------------------
+
+    def specific(self) -> Order:
+        """This order as its most specific class (an Offer, a redistribution...).
+
+        A Confirmation only knows its order as a plain Order; the rules live in the subclasses.
+        """
+        if type(self) is not Order:
+            return self
+        for name in ("offer", "redistribution"):
+            try:
+                child = getattr(self, name)
+            except ObjectDoesNotExist:
+                continue
+            return child.specific()
+        return self
 
     def current_confirmations(self):
         """The confirmations of the latest request."""
