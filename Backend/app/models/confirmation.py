@@ -13,6 +13,7 @@ from app.exceptions import (
     DeliveryFailed,
     InvalidReason,
     InvalidToken,
+    LinkCancelled,
     LinkExpired,
 )
 from app.gateways import get_gateway
@@ -54,6 +55,9 @@ class Confirmation(models.Model):
     expires_at = models.DateTimeField(default=_default_expiry)
     # Added (not in the reference): the reason given when the party refuses.
     refusal_reason = models.TextField(blank=True)
+    # Added (not in the reference): which request of the order this confirmation belongs to.
+    # An order asked again after a refusal starts a new round; old answers do not count.
+    request_round = models.PositiveSmallIntegerField(default=0)
 
     def __str__(self) -> str:
         return f"{self.party_type} {self.party_name} ({self.status})"
@@ -75,8 +79,13 @@ class Confirmation(models.Model):
         self._require_pending()
 
     def _require_pending(self) -> None:
+        # Re-read the status: the order may have cancelled or expired this link meanwhile.
+        if self.pk is not None:
+            self.refresh_from_db(fields=["status"])
         if self.status in (ConfirmationStatus.CONFIRMED, ConfirmationStatus.REFUSED):
             raise AlreadyAnswered("This confirmation has already been answered.")
+        if self.status == ConfirmationStatus.CANCELLED:
+            raise LinkCancelled("This link was cancelled: the order was refused by another party.")
         if self.status == ConfirmationStatus.EXPIRED or self.is_expired():
             if self.status != ConfirmationStatus.EXPIRED:
                 self.status = ConfirmationStatus.EXPIRED
@@ -107,6 +116,13 @@ class Confirmation(models.Model):
         self.sent_at = clock.now()
         self.save(update_fields=["sent_at"])
 
+    def send_to_panel(self) -> None:
+        """Put the link in the member's notification panel (used when the email cannot be sent)."""
+        subject, body = link_message(
+            name=self.party_name, link=self.link, days=clock.LINK_VALIDITY.days
+        )
+        self._put_link_in_the_panel(subject, body)
+
     def _put_link_in_the_panel(self, subject: str, body: str) -> None:
         # One entry per confirmation: sending again does not pile up duplicates.
         Notification.objects.get_or_create(
@@ -124,7 +140,8 @@ class Confirmation(models.Model):
         """Confirm with the token.
 
         Raises InvalidToken (wrong token), AlreadyAnswered (first answer is final) or
-        LinkExpired (older than 7 days; the status then becomes EXPIRED).
+        LinkExpired (older than 7 days; the status then becomes EXPIRED) or
+        LinkCancelled (the order was refused by another party).
         """
         self._open_for_answer(token)
         self.status = ConfirmationStatus.CONFIRMED

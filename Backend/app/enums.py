@@ -24,6 +24,7 @@ class ConfirmationStatus(models.TextChoices):
     CONFIRMED = "CONFIRMED"
     REFUSED = "REFUSED"
     EXPIRED = "EXPIRED"
+    CANCELLED = "CANCELLED"
 
 
 class PartyType(models.TextChoices):

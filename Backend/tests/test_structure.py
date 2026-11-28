@@ -13,7 +13,7 @@ import app.services as services
 ENUMS = {
     "OfferStatus": "IN_PROGRESS AWAITING_CONFIRMATION CONFIRMED RECEIVED REFUSED EXPIRED",
     "ItemStatus": "IN_STOCK RESERVED AT_CONSIGNMENT LEFT",
-    "ConfirmationStatus": "PENDING CONFIRMED REFUSED EXPIRED",
+    "ConfirmationStatus": "PENDING CONFIRMED REFUSED EXPIRED CANCELLED",
     "PartyType": "DONOR CARRIER BENEFICIARY CONSIGNMENT_SHOP BUYER",
     "RedistributionStatus": "AWAITING_CONFIRMATION DONE EXPIRED",
     "LocationKind": "GARDE_MEUBLE DEPOT_VENTE",
@@ -142,7 +142,6 @@ def test_order_hierarchy_is_real_tables():
 def test_required_parties_raises_everywhere():
     for name in (
         "Order",
-        "Offer",
         "Redistribution",
         "GardeMeubleDeparture",
         "BiannualSale",

@@ -15,6 +15,7 @@ from app.exceptions import (
     DeliveryFailed,
     InvalidReason,
     InvalidToken,
+    LinkCancelled,
     LinkExpired,
 )
 from app.models import Confirmation
@@ -264,6 +265,7 @@ def test_all_answer_errors_share_one_base_class():
         LinkExpired,
         InvalidReason,
         DeliveryFailed,
+        LinkCancelled,
     ):
         assert issubclass(error, ConfirmationError)
 
@@ -458,3 +460,64 @@ def test_confirmations_are_deleted_with_their_order():
     conf = ConfirmationFactory()
     conf.order.delete()
     assert not Confirmation.objects.filter(pk=conf.pk).exists()
+
+
+# --- A stale copy cannot answer -------------------------------------------------------------
+
+
+def test_a_stale_copy_cannot_answer_after_the_link_was_cancelled():
+    conf = ConfirmationFactory()
+    stale = reload(conf)
+    Confirmation.objects.filter(pk=conf.pk).update(status=ConfirmationStatus.EXPIRED)
+    with pytest.raises(LinkExpired):
+        stale.confirm(stale.token)
+    assert reload(conf).status == ConfirmationStatus.EXPIRED
+
+
+def test_a_stale_copy_cannot_answer_twice():
+    conf = ConfirmationFactory()
+    stale = reload(conf)
+    conf.confirm(conf.token)
+    with pytest.raises(AlreadyAnswered):
+        stale.refuse(stale.token, "too late")
+    assert reload(conf).status == ConfirmationStatus.CONFIRMED
+
+
+# --- A cancelled link ---------------------------------------------------------------------
+
+
+def cancelled():
+    conf = ConfirmationFactory()
+    Confirmation.objects.filter(pk=conf.pk).update(status=ConfirmationStatus.CANCELLED)
+    return conf
+
+
+def test_a_cancelled_link_cannot_confirm_or_refuse(gateway):
+    conf = cancelled()
+    with pytest.raises(LinkCancelled):
+        conf.confirm(conf.token)
+    with pytest.raises(LinkCancelled):
+        conf.refuse(conf.token, "reason")
+    assert reload(conf).status == ConfirmationStatus.CANCELLED
+    assert reload(conf).refusal_reason == ""
+    assert gateway.sent == []
+
+
+def test_no_link_is_sent_for_a_cancelled_confirmation(gateway):
+    conf = cancelled()
+    with pytest.raises(LinkCancelled):
+        conf.send()
+    assert gateway.sent == []
+
+
+def test_a_wrong_token_on_a_cancelled_link_still_says_invalid_token():
+    conf = cancelled()
+    with pytest.raises(InvalidToken):
+        conf.confirm("guess")
+
+
+def test_a_cancelled_link_is_not_the_same_as_an_expired_one():
+    conf = cancelled()
+    with pytest.raises(LinkCancelled):
+        conf.confirm(conf.token)
+    assert not issubclass(LinkCancelled, LinkExpired)

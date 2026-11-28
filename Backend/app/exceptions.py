@@ -39,3 +39,23 @@ class InvalidReason(ConfirmationError):
 
 class DeliveryFailed(ConfirmationError):
     """The email could not be sent (the provider refused it or could not be reached)."""
+
+
+class OrderError(Exception):
+    """Base class of the errors raised by orders (offers and redistributions)."""
+
+
+class InvalidOrderState(OrderError):
+    """The action is not allowed in the current state of the order."""
+
+
+class IncompleteOffer(OrderError):
+    """The offer lacks required information. `missing` lists the fields to fill in."""
+
+    def __init__(self, missing):
+        self.missing = list(missing)
+        super().__init__("Missing: " + ", ".join(self.missing))
+
+
+class LinkCancelled(ConfirmationError):
+    """The link was cancelled because the order was refused by another party."""

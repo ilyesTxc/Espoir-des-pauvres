@@ -15,6 +15,8 @@ from app.models import (
     Donor,
     Member,
     Notification,
+    Offer,
+    OfferLine,
     Order,
     Requester,
     StorageLocation,
@@ -143,3 +145,37 @@ class NotificationFactory(factory.django.DjangoModelFactory):
     kind = NotificationKind.REFUSAL
     title = factory.Sequence(lambda n: f"Notice {n}")
     message = "Something happened."
+
+
+class OfferFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Offer
+
+    created_by = factory.SubFactory(MemberFactory)
+    donor = factory.SubFactory(DonorFactory)
+
+
+class OfferLineFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = OfferLine
+
+    offer = factory.SubFactory(OfferFactory)
+    category = factory.SubFactory(CategoryFactory)
+    nature = "chair"
+    quantity = 1
+
+
+def complete_offer(carriers=1, **offer_fields):
+    """An IN_PROGRESS offer that has everything needed to be accepted:
+    a line, a planned storage place, and a transport with `carriers` carriers
+    (`transport_needed=False` gives an offer without transport instead)."""
+    offer = OfferFactory(**offer_fields)
+    OfferLineFactory(offer=offer)
+    offer.planned_location = StorageLocationFactory()
+    if offer.transport_needed:
+        transport = TransportFactory()
+        for _ in range(carriers):
+            transport.add_carrier(CarrierFactory())
+        offer.transport = transport
+    offer.save()
+    return offer
