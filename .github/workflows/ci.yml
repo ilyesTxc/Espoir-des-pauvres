@@ -15,6 +15,8 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: Backend/requirements-dev.txt
+      # mysqlclient (requirements.txt) is compiled at install: it needs pkg-config and the MySQL headers.
+      - run: sudo apt-get update && sudo apt-get install -y pkg-config libmysqlclient-dev
       - run: pip install -r requirements-dev.txt
       # Production settings need a secret key: a throwaway one, made for this run only.
       - name: Throwaway production variables
@@ -27,3 +29,51 @@ jobs:
       - run: python manage.py check --deploy --fail-level WARNING
       - run: pytest
       - run: bandit -q -r app -x app/migrations
+
+  # The same tests on MySQL 8, the production database: the two concurrency tests on the unique
+  # references need row locks (SELECT ... FOR UPDATE) and are skipped on SQLite. Here none may be skipped.
+  backend-mysql:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-root-password  # throwaway container of this job
+          MYSQL_DATABASE: projet_gl
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-only-root-password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      DB_ENGINE: mysql
+      DB_NAME: projet_gl
+      DB_USER: root  # pytest creates and drops its own test database: it needs that right
+      DB_PASSWORD: ci-only-root-password
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: Backend/requirements-dev.txt
+      - run: sudo apt-get update && sudo apt-get install -y pkg-config libmysqlclient-dev
+      - run: pip install -r requirements-dev.txt
+      - name: The driver is mysqlclient (not the PyMySQL fallback)
+        run: python -c "import MySQLdb; print('mysqlclient', MySQLdb.version_info)"
+      - name: Tests on MySQL (no test may be skipped)
+        shell: bash
+        run: |
+          set -o pipefail
+          pytest -rs | tee pytest.log
+          if grep -q "SKIPPED" pytest.log; then
+            echo "::error::A test was skipped on MySQL: the concurrency tests must run here."
+            exit 1
+          fi
