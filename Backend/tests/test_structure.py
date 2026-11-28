@@ -1,8 +1,9 @@
-"""Checks that every class, enumeration and method of the class reference exists."""
-import dataclasses
+"""Checks that every class, enumeration and method of the class reference exists (Django models)."""
+
 import inspect
 
 import pytest
+from django.db import models as dj
 
 import app.enums as enums
 import app.models as models
@@ -20,13 +21,28 @@ ENUMS = {
     "BackupKind": "AUTO MANUAL",
 }
 CLASSES = {
-    "Member": ("id username password_hash full_name phone is_active last_login", "log_in log_out change_password deactivate"),
+    "Member": (
+        "id username password_hash full_name phone is_active last_login",
+        "log_in log_out change_password deactivate",
+    ),
     "Donor": ("id name phone address", "offers"),
-    "Order": ("id created_by confirmations expires_at", "request_confirmations all_confirmed on_refusal expire required_parties"),
+    "Order": (
+        "id created_by confirmations expires_at",
+        "request_confirmations all_confirmed on_refusal expire required_parties",
+    ),
     "OfferLine": ("id category nature quantity description properties", "create_items"),
-    "Offer": ("reception_date lines status acceptance_date donor planned_location transport", "add_line accept refuse is_complete required_parties receive"),
-    "Confirmation": ("id party_type party_name contact token status sent_at answered_at expires_at", "send confirm refuse is_expired"),
-    "Item": ("reference category description properties entry_date status current_location line", "generate_reference move_to reserve release leave take_back history"),
+    "Offer": (
+        "reception_date lines status acceptance_date donor planned_location transport",
+        "add_line accept refuse is_complete required_parties receive",
+    ),
+    "Confirmation": (
+        "id party_type party_name contact token status sent_at answered_at expires_at",
+        "send confirm refuse is_expired",
+    ),
+    "Item": (
+        "reference category description properties entry_date status current_location line",
+        "generate_reference move_to reserve release leave take_back history",
+    ),
     "Category": ("id name parent", "subcategories"),
     "StorageLocation": ("id name address kind", "items_in_stock"),
     "ConsignmentShop": ("phone email", "pending_sales"),
@@ -36,7 +52,10 @@ CLASSES = {
     "Redistribution": ("date item status", "record complete"),
     "GardeMeubleDeparture": ("deposit_date collector", "required_parties"),
     "BiannualSale": ("estimated_amount obtained_amount buyer_name buyer_phone", "required_parties"),
-    "ConsignmentDeposit": ("shop deposit_date estimated_amount sale_date paid_amount", "record_sale take_back required_parties"),
+    "ConsignmentDeposit": (
+        "shop deposit_date estimated_amount sale_date paid_amount",
+        "record_sale take_back required_parties",
+    ),
     "DirectGift": ("requester beneficiary request_date transport", "required_parties"),
     "Requester": ("id name kind", ""),
     "Beneficiary": ("id name phone address", ""),
@@ -44,19 +63,45 @@ CLASSES = {
     "Backup": ("id created_at file_path kind checksum", "create verify_integrity restore"),
 }
 SERVICES = {
-    "AuthService": [], "OfferService": [], "ConfirmationService": [],
-    "StockService": [], "RedistributionService": [], "SearchService": [],
-    "StatisticsService": "offers_received donors_count beneficiaries_count acceptance_ratio_by_category outflows_by_destination main_categories_in_stock stock_evolution".split(),
-    "PdfService": "tracking_sheet referencing_sheet shuttle_sheet item_sheet stock_sheet statistics_report annual_report".split(),
+    "AuthService": [],
+    "OfferService": [],
+    "ConfirmationService": [],
+    "StockService": [],
+    "RedistributionService": [],
+    "SearchService": [],
+    "StatisticsService": [
+        "offers_received",
+        "donors_count",
+        "beneficiaries_count",
+        "acceptance_ratio_by_category",
+        "outflows_by_destination",
+        "main_categories_in_stock",
+        "stock_evolution",
+    ],
+    "PdfService": [
+        "tracking_sheet",
+        "referencing_sheet",
+        "shuttle_sheet",
+        "item_sheet",
+        "stock_sheet",
+        "statistics_report",
+        "annual_report",
+    ],
     "BackupService": ["create", "verify_integrity", "restore"],
 }
 
 
 def test_enums():
     for name, values in ENUMS.items():
-        assert [m.name for m in getattr(enums, name)] == values.split()
-    found = {n for n, o in vars(enums).items()
-             if inspect.isclass(o) and issubclass(o, enums.Enum) and o is not enums.Enum}
+        enum = getattr(enums, name)
+        assert issubclass(enum, dj.TextChoices)
+        assert [m.name for m in enum] == values.split()
+        assert all(m.value == m.name for m in enum)
+    found = {
+        n
+        for n, o in vars(enums).items()
+        if inspect.isclass(o) and issubclass(o, dj.TextChoices) and o is not dj.TextChoices
+    }
     assert found == set(ENUMS)
 
 
@@ -65,16 +110,34 @@ def test_classes_match_reference():
     assert len(models.__all__) == 22
     for name, (attrs, methods) in CLASSES.items():
         cls = getattr(models, name)
-        assert dataclasses.is_dataclass(cls)
-        own = {f.name for f in dataclasses.fields(cls)}
+        assert issubclass(cls, dj.Model)
+        own = {f.name for f in cls._meta.get_fields()}
         assert set(attrs.split()) <= own, (name, set(attrs.split()) - own)
         for m in methods.split():
             assert callable(getattr(cls, m)), (name, m)
 
 
-def test_abstract_classes():
-    for name in ("Order", "Redistribution"):
-        assert inspect.isabstract(getattr(models, name))
+def test_order_hierarchy_is_real_tables():
+    Order, Offer, Redistribution = models.Order, models.Offer, models.Redistribution
+    assert not Order._meta.abstract
+    assert issubclass(Offer, Order) and issubclass(Redistribution, Order)
+    for name in ("GardeMeubleDeparture", "BiannualSale", "ConsignmentDeposit", "DirectGift"):
+        assert issubclass(getattr(models, name), Redistribution)
+    assert issubclass(models.ConsignmentShop, models.StorageLocation)
+
+
+def test_required_parties_raises_everywhere():
+    for name in (
+        "Order",
+        "Offer",
+        "Redistribution",
+        "GardeMeubleDeparture",
+        "BiannualSale",
+        "ConsignmentDeposit",
+        "DirectGift",
+    ):
+        with pytest.raises(NotImplementedError):
+            getattr(models, name)().required_parties()
 
 
 def test_services():

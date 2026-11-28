@@ -6,7 +6,8 @@ from typing import Any
 class PdfService:
     """Business service: PDF documents."""
 
-    # TODO(question): parameters and return types are not specified in the reference; (*args, **kwargs) -> Any used.
+    # TODO(question): parameters and return types are not specified in the reference;
+    # (*args, **kwargs) -> Any used.
 
     def tracking_sheet(self, *args: Any, **kwargs: Any) -> Any:
         """Tracking sheet."""

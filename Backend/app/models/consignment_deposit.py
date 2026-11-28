@@ -1,35 +1,29 @@
 from __future__ import annotations
 
 import datetime as dt
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
-from app.enums import PartyType
+from django.db import models
+
 from app.models.redistribution import Redistribution
 
-if TYPE_CHECKING:
-    from app.models.consignment_shop import ConsignmentShop
-    from app.models.member import Member
 
-
-@dataclass(kw_only=True)
 class ConsignmentDeposit(Redistribution):
     """Deposit of an item at a dépôt-vente."""
 
-    shop: ConsignmentShop
-    deposit_date: dt.date
-    estimated_amount: float
-    sale_date: dt.date | None = None
-    paid_amount: float | None = None
+    shop = models.ForeignKey("app.ConsignmentShop", on_delete=models.PROTECT)
+    deposit_date = models.DateField()
+    estimated_amount = models.DecimalField(max_digits=10, decimal_places=3, default=0)
+    sale_date = models.DateField(null=True, blank=True)
+    paid_amount = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
 
-    def record_sale(self, date: dt.date, amount: float) -> None:
+    def record_sale(self, date: dt.date, amount) -> None:
         """Record the sale of the item."""
         raise NotImplementedError
 
-    def take_back(self, member: Member) -> None:
+    def take_back(self, member) -> None:
         """Take the item back before the sale is confirmed."""
         raise NotImplementedError
 
-    def required_parties(self) -> list[PartyType]:
+    def required_parties(self) -> list:
         """Return the required secondary parties."""
         raise NotImplementedError

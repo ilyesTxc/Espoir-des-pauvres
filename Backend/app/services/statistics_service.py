@@ -6,7 +6,8 @@ from typing import Any
 class StatisticsService:
     """Business service: yearly statistics."""
 
-    # TODO(question): parameters and return types are not specified in the reference; (*args, **kwargs) -> Any used.
+    # TODO(question): parameters and return types are not specified in the reference;
+    # (*args, **kwargs) -> Any used.
 
     def offers_received(self, *args: Any, **kwargs: Any) -> Any:
         """Offers received."""

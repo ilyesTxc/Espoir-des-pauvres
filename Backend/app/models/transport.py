@@ -1,28 +1,22 @@
 from __future__ import annotations
 
-import datetime as dt
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from django.db import models
 
 
-if TYPE_CHECKING:
-    from app.models.carrier import Carrier
-    from app.models.vehicle import Vehicle
-
-
-@dataclass(kw_only=True)
-class Transport:
+class Transport(models.Model):
     """Transport of goods."""
 
-    id: int
-    date: dt.date
-    carriers: list[Carrier]
-    vehicles: list[Vehicle]
+    date = models.DateField()
+    carriers = models.ManyToManyField("app.Carrier", blank=True)
+    vehicles = models.ManyToManyField("app.Vehicle", blank=True)
 
-    def add_carrier(self, carrier: Carrier) -> None:
+    def __str__(self) -> str:
+        return f"Transport {self.date}"
+
+    def add_carrier(self, carrier) -> None:
         """Add a carrier."""
         raise NotImplementedError
 
-    def add_vehicle(self, vehicle: Vehicle) -> None:
+    def add_vehicle(self, vehicle) -> None:
         """Add a vehicle."""
         raise NotImplementedError

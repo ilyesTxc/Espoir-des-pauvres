@@ -1,21 +1,20 @@
 from __future__ import annotations
 
-import datetime as dt
-from dataclasses import dataclass
+from django.db import models
 
 
-
-@dataclass(kw_only=True)
-class Member:
+class Member(models.Model):
     """Association member."""
 
-    id: int
-    username: str
-    password_hash: str
-    full_name: str
-    phone: str
-    is_active: bool
-    last_login: dt.datetime = None
+    username = models.CharField(max_length=150, unique=True)
+    password_hash = models.CharField(max_length=255)
+    full_name = models.CharField(max_length=200)
+    phone = models.CharField(max_length=30, blank=True)
+    is_active = models.BooleanField(default=True)
+    last_login = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self) -> str:
+        return self.full_name
 
     def log_in(self, password: str) -> bool:
         """Check the password and open a session."""

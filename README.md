@@ -95,11 +95,12 @@ Python with Django or Flask (to be decided), PostgreSQL or MySQL, HTML and CSS i
 
 ```
 git clone <repository-url>
-cd <repository-folder>
+cd <repository-folder>/Backend
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 pytest
+ruff check . && ruff format --check .
 ```
 
 ## Work plan

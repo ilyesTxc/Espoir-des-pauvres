@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-import datetime as dt
-from dataclasses import dataclass
+from django.db import models
 
 
-
-@dataclass(kw_only=True)
-class Carrier:
+class Carrier(models.Model):
     """Carrier."""
 
-    id: int
-    name: str
-    phone: str
+    name = models.CharField(max_length=200)
+    phone = models.CharField(max_length=30, blank=True)
+
+    def __str__(self) -> str:
+        return self.name

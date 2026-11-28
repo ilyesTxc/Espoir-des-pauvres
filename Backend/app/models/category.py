@@ -1,18 +1,22 @@
 from __future__ import annotations
 
-import datetime as dt
-from dataclasses import dataclass
+from django.db import models
 
 
-
-@dataclass(kw_only=True)
-class Category:
+class Category(models.Model):
     """Item category."""
 
-    id: int
-    name: str
-    parent: Category | None = None
+    name = models.CharField(max_length=200)
+    parent = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="children"
+    )
 
-    def subcategories(self) -> list[Category]:
+    class Meta:
+        verbose_name_plural = "categories"
+
+    def __str__(self) -> str:
+        return self.name
+
+    def subcategories(self):
         """Return the direct subcategories."""
         raise NotImplementedError

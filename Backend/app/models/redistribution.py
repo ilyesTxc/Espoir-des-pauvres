@@ -1,24 +1,22 @@
 from __future__ import annotations
 
-import datetime as dt
-from abc import abstractmethod
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from django.db import models
 
+from app import clock
 from app.enums import RedistributionStatus
 from app.models.order import Order
 
-if TYPE_CHECKING:
-    from app.models.item import Item
 
-
-@dataclass(kw_only=True)
 class Redistribution(Order):
-    """Abstract redistribution of an item."""
+    """Redistribution of an item (base of the four destinations)."""
 
-    date: dt.date
-    item: Item
-    status: RedistributionStatus
+    date = models.DateField(default=clock.today)
+    item = models.ForeignKey("app.Item", on_delete=models.PROTECT)
+    status = models.CharField(
+        max_length=25,
+        choices=RedistributionStatus.choices,
+        default=RedistributionStatus.AWAITING_CONFIRMATION,
+    )
 
     def record(self) -> None:
         """Record the redistribution."""
@@ -26,4 +24,8 @@ class Redistribution(Order):
 
     def complete(self) -> None:
         """Complete the redistribution."""
+        raise NotImplementedError
+
+    def required_parties(self) -> list:
+        """Return the required secondary parties. Overridden by each destination."""
         raise NotImplementedError

@@ -1,20 +1,21 @@
 from __future__ import annotations
 
-import datetime as dt
-from dataclasses import dataclass
+from django.db import models
 
+from app import clock
 from app.enums import BackupKind
 
 
-@dataclass(kw_only=True)
-class Backup:
+class Backup(models.Model):
     """Database backup."""
 
-    id: int
-    created_at: dt.datetime
-    file_path: str
-    kind: BackupKind
-    checksum: str
+    created_at = models.DateTimeField(default=clock.now)
+    file_path = models.CharField(max_length=500)
+    kind = models.CharField(max_length=10, choices=BackupKind.choices)
+    checksum = models.CharField(max_length=128, blank=True)
+
+    def __str__(self) -> str:
+        return f"Backup {self.pk} ({self.kind})"
 
     def create(self) -> None:
         """Create the backup file."""

@@ -1,23 +1,18 @@
 from __future__ import annotations
 
-import datetime as dt
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from django.db import models
 
 
-if TYPE_CHECKING:
-    from app.models.offer import Offer
-
-
-@dataclass(kw_only=True)
-class Donor:
+class Donor(models.Model):
     """Donor of an offer."""
 
-    id: int
-    name: str
-    phone: str
-    address: str
+    name = models.CharField(max_length=200)
+    phone = models.CharField(max_length=30, blank=True)
+    address = models.TextField(blank=True)
 
-    def offers(self) -> list[Offer]:
+    def __str__(self) -> str:
+        return self.name
+
+    def offers(self):
         """Return the offers proposed by this donor."""
         raise NotImplementedError

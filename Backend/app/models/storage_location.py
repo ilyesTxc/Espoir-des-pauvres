@@ -1,24 +1,20 @@
 from __future__ import annotations
 
-import datetime as dt
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from django.db import models
 
 from app.enums import LocationKind
 
-if TYPE_CHECKING:
-    from app.models.item import Item
 
-
-@dataclass(kw_only=True)
-class StorageLocation:
+class StorageLocation(models.Model):
     """Place where items are stored."""
 
-    id: int
-    name: str
-    address: str
-    kind: LocationKind
+    name = models.CharField(max_length=200)
+    address = models.TextField(blank=True)
+    kind = models.CharField(max_length=20, choices=LocationKind.choices)
 
-    def items_in_stock(self) -> list[Item]:
+    def __str__(self) -> str:
+        return self.name
+
+    def items_in_stock(self):
         """Return the items currently stored here."""
         raise NotImplementedError

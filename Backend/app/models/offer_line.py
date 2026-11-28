@@ -1,26 +1,21 @@
 from __future__ import annotations
 
-import datetime as dt
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from django.db import models
 
 
-if TYPE_CHECKING:
-    from app.models.category import Category
-    from app.models.item import Item
-
-
-@dataclass(kw_only=True)
-class OfferLine:
+class OfferLine(models.Model):
     """Line of an offer."""
 
-    id: int
-    category: Category
-    nature: str
-    quantity: int
-    description: str
-    properties: dict
+    offer = models.ForeignKey("app.Offer", on_delete=models.CASCADE, related_name="lines")
+    category = models.ForeignKey("app.Category", on_delete=models.PROTECT)
+    nature = models.CharField(max_length=200)
+    quantity = models.PositiveIntegerField(default=1)
+    description = models.TextField(blank=True)
+    properties = models.JSONField(default=dict, blank=True)
 
-    def create_items(self) -> list[Item]:
+    def __str__(self) -> str:
+        return f"{self.quantity} x {self.nature}"
+
+    def create_items(self):
         """Create one item per unit."""
         raise NotImplementedError

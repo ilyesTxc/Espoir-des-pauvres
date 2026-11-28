@@ -1,21 +1,18 @@
 from __future__ import annotations
 
-import datetime as dt
-from dataclasses import dataclass
+from django.db import models
 
-from app.enums import PartyType
 from app.models.redistribution import Redistribution
 
 
-@dataclass(kw_only=True)
 class BiannualSale(Redistribution):
     """Item sold at the bi-annual sale."""
 
-    estimated_amount: float
-    obtained_amount: float
-    buyer_name: str
-    buyer_phone: str
+    estimated_amount = models.DecimalField(max_digits=10, decimal_places=3, default=0)
+    obtained_amount = models.DecimalField(max_digits=10, decimal_places=3, default=0)
+    buyer_name = models.CharField(max_length=200, blank=True)
+    buyer_phone = models.CharField(max_length=30, blank=True)
 
-    def required_parties(self) -> list[PartyType]:
+    def required_parties(self) -> list:
         """Return the required secondary parties."""
         raise NotImplementedError

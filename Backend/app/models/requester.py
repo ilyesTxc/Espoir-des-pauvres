@@ -1,15 +1,15 @@
 from __future__ import annotations
 
-import datetime as dt
-from dataclasses import dataclass
+from django.db import models
 
 from app.enums import RequesterKind
 
 
-@dataclass(kw_only=True)
-class Requester:
+class Requester(models.Model):
     """Requester of a direct gift."""
 
-    id: int
-    name: str
-    kind: RequesterKind
+    name = models.CharField(max_length=200)
+    kind = models.CharField(max_length=20, choices=RequesterKind.choices)
+
+    def __str__(self) -> str:
+        return self.name

@@ -1,25 +1,21 @@
 from __future__ import annotations
 
-import datetime as dt
-from abc import ABC, abstractmethod
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
-
-from app.enums import PartyType
-
-if TYPE_CHECKING:
-    from app.models.confirmation import Confirmation
-    from app.models.member import Member
+from django.db import models
 
 
-@dataclass(kw_only=True)
-class Order(ABC):
-    """Abstract order needing double verification."""
+class Order(models.Model):
+    """Order needing double verification.
 
-    id: int
-    created_by: Member
-    confirmations: list[Confirmation]
-    expires_at: dt.datetime | None = None
+    A real table (multi-table inheritance): Offer and Redistribution extend it and
+    Confirmation points to any order through a normal foreign key.
+    """
+
+    created_by = models.ForeignKey("app.Member", on_delete=models.PROTECT)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    # `confirmations` is the reverse side of Confirmation.order.
+
+    def __str__(self) -> str:
+        return f"Order {self.pk}"
 
     def request_confirmations(self) -> None:
         """Create and send the confirmations."""
@@ -29,7 +25,7 @@ class Order(ABC):
         """Tell whether member and all required parties confirmed."""
         raise NotImplementedError
 
-    def on_refusal(self, party: Confirmation) -> None:
+    def on_refusal(self, party) -> None:
         """Handle a refusal by the party whose confirmation is given."""
         raise NotImplementedError
 
@@ -37,7 +33,6 @@ class Order(ABC):
         """Mark the order as expired."""
         raise NotImplementedError
 
-    @abstractmethod
-    def required_parties(self) -> list[PartyType]:
-        """Return the required secondary parties."""
+    def required_parties(self) -> list:
+        """Return the required secondary parties (PartyType). Overridden by subclasses."""
         raise NotImplementedError

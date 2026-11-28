@@ -1,10 +1,9 @@
-"""Enumerations of the backend."""
-from enum import Enum
+"""Enumerations of the backend (Django TextChoices)."""
+
+from django.db import models
 
 
-class OfferStatus(Enum):
-    """OfferStatus."""
-
+class OfferStatus(models.TextChoices):
     IN_PROGRESS = "IN_PROGRESS"
     AWAITING_CONFIRMATION = "AWAITING_CONFIRMATION"
     CONFIRMED = "CONFIRMED"
@@ -13,27 +12,21 @@ class OfferStatus(Enum):
     EXPIRED = "EXPIRED"
 
 
-class ItemStatus(Enum):
-    """ItemStatus."""
-
+class ItemStatus(models.TextChoices):
     IN_STOCK = "IN_STOCK"
     RESERVED = "RESERVED"
     AT_CONSIGNMENT = "AT_CONSIGNMENT"
     LEFT = "LEFT"
 
 
-class ConfirmationStatus(Enum):
-    """ConfirmationStatus."""
-
+class ConfirmationStatus(models.TextChoices):
     PENDING = "PENDING"
     CONFIRMED = "CONFIRMED"
     REFUSED = "REFUSED"
     EXPIRED = "EXPIRED"
 
 
-class PartyType(Enum):
-    """PartyType."""
-
+class PartyType(models.TextChoices):
     DONOR = "DONOR"
     CARRIER = "CARRIER"
     BENEFICIARY = "BENEFICIARY"
@@ -41,30 +34,22 @@ class PartyType(Enum):
     BUYER = "BUYER"
 
 
-class RedistributionStatus(Enum):
-    """RedistributionStatus."""
-
+class RedistributionStatus(models.TextChoices):
     AWAITING_CONFIRMATION = "AWAITING_CONFIRMATION"
     DONE = "DONE"
     EXPIRED = "EXPIRED"
 
 
-class LocationKind(Enum):
-    """LocationKind."""
-
+class LocationKind(models.TextChoices):
     GARDE_MEUBLE = "GARDE_MEUBLE"
     DEPOT_VENTE = "DEPOT_VENTE"
 
 
-class RequesterKind(Enum):
-    """RequesterKind."""
-
+class RequesterKind(models.TextChoices):
     ORGANISATION = "ORGANISATION"
     INDIVIDUAL = "INDIVIDUAL"
 
 
-class BackupKind(Enum):
-    """BackupKind."""
-
+class BackupKind(models.TextChoices):
     AUTO = "AUTO"
     MANUAL = "MANUAL"

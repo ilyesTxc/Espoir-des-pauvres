@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-import datetime as dt
-from dataclasses import dataclass
+from django.db import models
 
 
-
-@dataclass(kw_only=True)
-class Vehicle:
+class Vehicle(models.Model):
     """Vehicle."""
 
-    id: int
-    plate_number: str
-    type: str
+    plate_number = models.CharField(max_length=30, unique=True)
+    type = models.CharField(max_length=100, blank=True)
+
+    def __str__(self) -> str:
+        return self.plate_number
