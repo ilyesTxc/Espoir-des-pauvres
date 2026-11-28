@@ -16,8 +16,14 @@ jobs:
           cache: pip
           cache-dependency-path: Backend/requirements-dev.txt
       - run: pip install -r requirements-dev.txt
+      # Production settings need a secret key: a throwaway one, made for this run only.
+      - name: Throwaway production variables
+        run: |
+          echo "SECRET_KEY=$(python -c 'from django.core.management.utils import get_random_secret_key as k; print(k())')" >> "$GITHUB_ENV"
+          echo "ALLOWED_HOSTS=ci.example.tn" >> "$GITHUB_ENV"
       - run: ruff check .
       - run: ruff format --check .
       - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py check --deploy --fail-level WARNING
       - run: pytest
       - run: bandit -q -r app -x app/migrations
