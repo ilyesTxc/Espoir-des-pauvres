@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  <h1>Page introuvable</h1>
+  <p>Cette adresse n'existe pas.</p>
+  {% if user.is_authenticated %}<p><a href="{% url 'home' %}">Retour à l'accueil</a></p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Lien indisponible</h1>
+  <p class="error" role="alert">{{ message }}</p>
+  <p>Pour toute question, contactez l'association.</p>
+</section>
+{% endblock %}

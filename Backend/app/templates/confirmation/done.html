@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Merci</h1>
+  {% if confirmed %}
+  <p>Votre confirmation de la commande {{ label }} est enregistrée.</p>
+  {% else %}
+  <p>Votre refus de la commande {{ label }} est enregistré. L'association en est informée.</p>
+  {% endif %}
+</section>
+{% endblock %}

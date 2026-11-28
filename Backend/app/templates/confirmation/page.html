@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block title %}Confirmation {{ label }} - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Commande {{ label }}</h1>
+  <p>Bonjour {{ confirmation.party_name }}. L'association vous demande de confirmer votre part de cette commande, en tant que {{ party }}.</p>
+  <p class="note">Ce lien est valable jusqu'au {{ confirmation.expires_at|date:"d/m/Y H:i" }}. Votre première réponse est définitive.</p>
+
+  <dl class="summary">
+    {% for name, value in rows %}<dt>{{ name }}</dt><dd>{{ value }}</dd>{% endfor %}
+  </dl>
+  {% if lines %}
+  <table class="lines">
+    <thead><tr><th>Objet</th><th>Quantité</th><th>Description</th></tr></thead>
+    <tbody>
+      {% for line in lines %}<tr><td>{{ line.nature }}</td><td>{{ line.quantity }}</td><td>{{ line.description }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <div class="answers">
+    <form method="post" class="answer">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="confirm">
+      <button type="submit" class="button">Je confirme</button>
+    </form>
+    <form method="post" class="answer">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="refuse">
+      <label for="{{ form.reason.id_for_label }}">{{ form.reason.label }}</label>
+      {{ form.reason }}
+      {% for error in form.reason.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+      <button type="submit" class="button danger">Je refuse</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

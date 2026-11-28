@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Accueil</h1>
+<p>Bonjour {{ user.full_name|default:user.username }}. Choisissez un module.</p>
+<div class="tiles">
+  {% for name, section in sections.items %}
+  <a class="tile" href="{% url name %}"><strong>{{ section.0 }}</strong><span>{{ section.1 }}</span></a>
+  {% endfor %}
+  {% if user.is_admin %}
+  <a class="tile" href="{% url 'administration' %}"><strong>Administration</strong><span>Comptes, sauvegarde et restauration, rapport annuel, paramètres.</span></a>
+  {% endif %}
+</div>
+{% endblock %}
