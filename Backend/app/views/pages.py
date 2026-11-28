@@ -1,4 +1,4 @@
-"""Home page with the menu of the modules, and the pages of the modules not built yet."""
+"""Home page with the menu of the modules."""
 
 from django.shortcuts import render
 
@@ -17,10 +17,3 @@ SECTIONS = {
 @member_required
 def home(request):
     return render(request, "pages/home.html", {"sections": SECTIONS})
-
-
-@member_required
-def section(request, section: str):
-    """The page of a module whose screens come with a later step (statistics)."""
-    title, purpose = SECTIONS[section]
-    return render(request, "pages/section.html", {"title": title, "purpose": purpose})

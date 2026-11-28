@@ -16,6 +16,7 @@ from app.views import (
     pdf,
     redistributions,
     search,
+    statistics,
     stock,
 )
 
@@ -59,8 +60,9 @@ urlpatterns = [
         name="redistribution_detail",
     ),
     path("redistributions/<int:pk>/pdf/", pdf.shuttle_sheet_pdf, name="shuttle_sheet_pdf"),
-    # Statistics (a later step)
-    path("statistiques/", pages.section, {"section": "statistics"}, name="statistics"),
+    # Statistics
+    path("statistiques/", statistics.statistics, name="statistics"),
+    path("statistiques/pdf/", statistics.statistics_pdf, name="statistics_pdf"),
     # Administration (administrators only)
     path("administration/", administration.accounts, name="administration"),
     path("administration/comptes/", administration.account_create, name="account_create"),

@@ -246,6 +246,23 @@ class DirectGiftForm(RedistributionForm):
     transport_fields = ("transport_date", "carriers")
 
 
+# ====================================== statistics ============================================
+
+
+class StatisticsForm(forms.Form):
+    """The year shown, and the parts to print ("select all or part", sequence diagram 5)."""
+
+    year = forms.TypedChoiceField(label="Année", coerce=int)
+    parts = forms.MultipleChoiceField(
+        label="Parties à imprimer", required=False, widget=forms.CheckboxSelectMultiple
+    )
+
+    def __init__(self, *args, years=(), parts=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["year"].choices = [(y, y) for y in years]
+        self.fields["parts"].choices = list(parts)
+
+
 # ===================================== administration =========================================
 
 

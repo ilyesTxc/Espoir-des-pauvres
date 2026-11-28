@@ -92,15 +92,7 @@ SERVICES = {
     "StockService": [],
     "RedistributionService": [],
     "SearchService": [],
-    "StatisticsService": [
-        "offers_received",
-        "donors_count",
-        "beneficiaries_count",
-        "acceptance_ratio_by_category",
-        "outflows_by_destination",
-        "main_categories_in_stock",
-        "stock_evolution",
-    ],
+    "StatisticsService": [],  # implemented in Step 12 (test_step12_statistics.py)
     "PdfService": [],  # implemented in Step 11 (test_step11_pdf.py)
     "BackupService": ["create", "verify_integrity", "restore"],
     "TransportService": [],  # not in the reference (Step 10)

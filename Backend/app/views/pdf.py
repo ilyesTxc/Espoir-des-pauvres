@@ -17,14 +17,14 @@ from app.views.access import member_required
 @member_required
 def offer_tracking_pdf(request, reference):
     offer = _offer(reference)
-    return _pdf(PdfService().tracking_sheet(offer), f"offre-{offer.reference}")
+    return pdf_response(PdfService().tracking_sheet(offer), f"offre-{offer.reference}")
 
 
 @never_cache
 @member_required
 def offer_referencing_pdf(request, reference):
     offer = _offer(reference)
-    return _pdf(PdfService().referencing_sheet(offer), f"referencement-{offer.reference}")
+    return pdf_response(PdfService().referencing_sheet(offer), f"referencement-{offer.reference}")
 
 
 @never_cache
@@ -36,7 +36,7 @@ def offer_items_pdf(request, reference):
     if not items:
         messages.error(request, "Aucun objet : les objets sont créés à la livraison.")
         return redirect("offer_detail", reference)
-    return _pdf(PdfService().item_sheet(*items), f"objets-{offer.reference}")
+    return pdf_response(PdfService().item_sheet(*items), f"objets-{offer.reference}")
 
 
 @never_cache
@@ -46,13 +46,13 @@ def item_pdf(request, reference):
         item = StockService().get_item(reference)
     except Item.DoesNotExist:
         raise Http404("Unknown item.") from None
-    return _pdf(PdfService().item_sheet(item), f"objet-{item.reference}")
+    return pdf_response(PdfService().item_sheet(item), f"objet-{item.reference}")
 
 
 @never_cache
 @member_required
 def stock_pdf(request):
-    return _pdf(PdfService().stock_sheet(StockService().stock_by_place()), "stock")
+    return pdf_response(PdfService().stock_sheet(StockService().stock_by_place()), "stock")
 
 
 @never_cache
@@ -62,7 +62,7 @@ def shuttle_sheet_pdf(request, pk):
         redistribution = RedistributionService().get(pk)
     except Redistribution.DoesNotExist:
         raise Http404("Unknown redistribution.") from None
-    return _pdf(PdfService().shuttle_sheet(redistribution), f"navette-{pk}")
+    return pdf_response(PdfService().shuttle_sheet(redistribution), f"navette-{pk}")
 
 
 def _offer(reference) -> Offer:
@@ -72,7 +72,7 @@ def _offer(reference) -> Offer:
         raise Http404("Unknown offer.") from None
 
 
-def _pdf(content: bytes, name: str) -> HttpResponse:
+def pdf_response(content: bytes, name: str) -> HttpResponse:
     """Shown in the browser (inline); never cached (the documents hold personal data)."""
     response = HttpResponse(content, content_type="application/pdf")
     safe = re.sub(r"[^A-Za-z0-9_-]", "_", name)
