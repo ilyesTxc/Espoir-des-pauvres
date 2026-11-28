@@ -9,7 +9,31 @@ SECRET_KEY = "dev-only-change-me"
 DEBUG = True
 ALLOWED_HOSTS: list[str] = []
 
-INSTALLED_APPS = ["app"]
+INSTALLED_APPS = [
+    "django.contrib.contenttypes",
+    "django.contrib.auth",
+    "django.contrib.sessions",
+    "app",
+]
+
+AUTH_USER_MODEL = "app.Member"
+
+# Django's standard password rules.
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+# Session ends after 1 hour without activity.
+SESSION_COOKIE_AGE = 60 * 60
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_COOKIE_HTTPONLY = True
+
+# Login lockout per IP address: 5 failed logins in a row block the address for 15 minutes.
+LOGIN_MAX_FAILED_ATTEMPTS = 5
+LOGIN_LOCKOUT_MINUTES = 15
 
 
 def _load_dotenv(path: Path) -> None:

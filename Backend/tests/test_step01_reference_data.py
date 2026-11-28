@@ -13,7 +13,6 @@ from app.models import (
     Category,
     ConsignmentShop,
     Donor,
-    Member,
     Offer,
     Requester,
     StorageLocation,
@@ -26,6 +25,7 @@ from tests.factories import (
     CategoryFactory,
     ConsignmentShopFactory,
     DonorFactory,
+    MemberFactory,
     RequesterFactory,
     StorageLocationFactory,
     TransportFactory,
@@ -170,7 +170,7 @@ def test_donor_without_offer_has_no_offers():
 
 
 def test_donor_offers_lists_only_its_own_offers():
-    member = Member.objects.create(username="m", password_hash="x", full_name="M")
+    member = MemberFactory()
     donor, other = DonorFactory(), DonorFactory()
     mine = Offer.objects.create(created_by=member, donor=donor)
     Offer.objects.create(created_by=member, donor=other)

@@ -3,6 +3,7 @@
 import datetime as dt
 
 import factory
+from django.contrib.auth.hashers import make_password
 
 from app.enums import LocationKind, RequesterKind
 from app.models import (
@@ -11,6 +12,7 @@ from app.models import (
     Category,
     ConsignmentShop,
     Donor,
+    Member,
     Requester,
     StorageLocation,
     Transport,
@@ -92,3 +94,16 @@ class BeneficiaryFactory(factory.django.DjangoModelFactory):
     name = factory.Sequence(lambda n: f"Beneficiary {n}")
     phone = factory.Sequence(lambda n: f"55 000 {n:03d}")
     address = factory.Sequence(lambda n: f"{n} rue de Carthage, Sousse")
+
+
+DEFAULT_PASSWORD = "correct-horse-1"
+
+
+class MemberFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Member
+
+    username = factory.Sequence(lambda n: f"member{n}")
+    full_name = factory.Sequence(lambda n: f"Member {n}")
+    phone = factory.Sequence(lambda n: f"98 000 {n:03d}")
+    password = factory.LazyFunction(lambda: make_password(DEFAULT_PASSWORD))

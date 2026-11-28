@@ -15,19 +15,19 @@ from app.models import (
     GardeMeubleDeparture,
     HistoryEvent,
     Item,
-    Member,
     Offer,
     OfferLine,
     Order,
     StorageLocation,
 )
+from tests.factories import MemberFactory
 
 pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
 def member():
-    return Member.objects.create(username="m", password_hash="x", full_name="M")
+    return MemberFactory()
 
 
 def test_confirmation_points_to_any_order(member):

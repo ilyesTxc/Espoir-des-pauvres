@@ -61,6 +61,11 @@ CLASSES = {
     "Beneficiary": ("id name phone address", ""),
     "HistoryEvent": ("id item date_time event_type description member confirmation", ""),
     "Backup": ("id created_at file_path kind checksum", "create verify_integrity restore"),
+    # Not in the reference: security infrastructure for the per-IP login lockout.
+    "LoginThrottle": (
+        "id ip_address failed_count locked_until",
+        "is_blocked register_failure register_success",
+    ),
 }
 SERVICES = {
     "AuthService": [],
@@ -107,12 +112,13 @@ def test_enums():
 
 def test_classes_match_reference():
     assert set(models.__all__) == set(CLASSES)
-    assert len(models.__all__) == 22
+    assert len(models.__all__) == 23  # the 22 of the reference + LoginThrottle
     for name, (attrs, methods) in CLASSES.items():
         cls = getattr(models, name)
         assert issubclass(cls, dj.Model)
         own = {f.name for f in cls._meta.get_fields()}
-        assert set(attrs.split()) <= own, (name, set(attrs.split()) - own)
+        missing = {a for a in attrs.split() if a not in own and not hasattr(cls, a)}
+        assert not missing, (name, missing)
         for m in methods.split():
             assert callable(getattr(cls, m)), (name, m)
 

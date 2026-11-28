@@ -13,6 +13,7 @@ from app.models.donor import Donor
 from app.models.garde_meuble_departure import GardeMeubleDeparture
 from app.models.history_event import HistoryEvent
 from app.models.item import Item
+from app.models.login_throttle import LoginThrottle
 from app.models.member import Member
 from app.models.offer import Offer
 from app.models.offer_line import OfferLine
@@ -46,4 +47,5 @@ __all__ = [
     "ConsignmentDeposit",
     "DirectGift",
     "Backup",
+    "LoginThrottle",
 ]
