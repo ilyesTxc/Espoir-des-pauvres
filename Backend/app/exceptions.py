@@ -75,3 +75,8 @@ class LocationRequired(StockError):
 
 class HistoryIsAppendOnly(ValueError):
     """A history entry can only be added: never changed or deleted."""
+
+
+class InvalidSearchCriteria(ValueError):
+    """The search criteria are wrong: unknown criterion or category, unknown operator, a
+    property condition that is not (name, operator, value), or a comparison without a number."""
