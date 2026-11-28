@@ -111,6 +111,7 @@ SERVICES = {
         "annual_report",
     ],
     "BackupService": ["create", "verify_integrity", "restore"],
+    "TransportService": [],  # not in the reference (Step 10)
 }
 
 

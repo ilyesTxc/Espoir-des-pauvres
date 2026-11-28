@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Redistribuer {{ item.reference }} - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<p><a href="{% url 'item_detail' item.reference %}">← Objet {{ item.reference }}</a></p>
+<h1>Redistribuer {{ item.reference }}</h1>
+<p>{{ item.description }}. Choisissez la destination :</p>
+<div class="tiles">
+  <a class="tile" href="?destination=GARDE_MEUBLE"><strong>Garde-meuble</strong><span>Remise à un collecteur : date de remise, collecteur.</span></a>
+  <a class="tile" href="?destination=BIANNUAL_SALE"><strong>Vente biannuelle</strong><span>Montants estimé et obtenu, acheteur.</span></a>
+  <a class="tile" href="?destination=DEPOT_VENTE"><strong>Dépôt-vente</strong><span>Dépôt-vente, date de dépôt, montant estimé.</span></a>
+  <a class="tile" href="?destination=DIRECT_GIFT"><strong>Don direct</strong><span>Demandeur, bénéficiaire, transport.</span></a>
+</div>
+{% endblock %}

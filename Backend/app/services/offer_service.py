@@ -74,6 +74,18 @@ class OfferService:
             raise PermissionDenied("An active member is required.")
         return offer
 
+    def add_line(self, member, reference: str, line: dict) -> OfferLine:
+        """Add a line to an offer still in progress (see Offer.add_line). `line` as in
+        create_offer. Raises PermissionDenied, ValueError (unknown key), Offer.DoesNotExist,
+        InvalidOrderState and Django's ValidationError."""
+        if member is None or not member.is_active:
+            raise PermissionDenied("An active member is required.")
+        self._check_keys(line, LINE_KEYS, "line")
+        offer = self.get_offer(reference)
+        new_line = OfferLine(**line)
+        offer.add_line(new_line)
+        return new_line
+
     def get_offer(self, reference: str) -> Offer:
         """The offer with this reference ("O-2026-015"). Raises Offer.DoesNotExist."""
         return Offer.objects.get(reference=reference)

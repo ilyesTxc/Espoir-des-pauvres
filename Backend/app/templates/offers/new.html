@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Nouvelle offre - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<h1>Nouvelle offre</h1>
+<form method="post" action="{% url 'offer_new' %}" class="sheet">
+  {% csrf_token %}
+  {% include "includes/errors.html" with form=donor %}
+  <fieldset>
+    <legend>Donateur</legend>
+    <p class="note">Un donateur déjà connu est retrouvé par son téléphone.</p>
+    <div class="grid">{% include "includes/fields.html" with form=donor %}</div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Objets proposés</legend>
+    {{ lines.management_form }}
+    {% for error in lines.non_form_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+    <div class="scroll">
+    <table class="table lines-form">
+      <thead><tr><th>Catégorie</th><th>Nature</th><th>Quantité</th><th>Description</th><th>Propriétés</th></tr></thead>
+      <tbody>
+        {% for line in lines %}
+        <tr>
+          {% for field in line %}
+          <td class="{% if field.errors %}has-error{% endif %}">
+            <label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }} (ligne {{ forloop.parentloop.counter }})</label>
+            {{ field }}
+            {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="note">Les lignes vides sont ignorées. D'autres lignes peuvent être ajoutées ensuite depuis la fiche de l'offre.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Transport</legend>
+    {% include "includes/fields.html" with form=form %}
+  </fieldset>
+  <button type="submit" class="button">Enregistrer l'offre</button>
+</form>
+{% endblock %}

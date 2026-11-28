@@ -84,6 +84,28 @@ class RedistributionService:
         redistribution.record()
         return redistribution
 
+    def get(self, pk: int) -> Redistribution:
+        """The redistribution as its destination class. Raises Redistribution.DoesNotExist."""
+        return Redistribution.objects.select_related("item").get(pk=pk).specific()
+
+    def to_follow(self) -> list[Redistribution]:
+        """Every redistribution (as its destination class): the ones waiting for answers first,
+        then the newest. Refused and expired ones stay visible: their state is followed too."""
+        found = [
+            redistribution
+            for cls, _ in DESTINATIONS.values()
+            for redistribution in cls.objects.select_related("item")
+        ]
+        waiting = RedistributionStatus.AWAITING_CONFIRMATION
+        return sorted(found, key=lambda r: (r.status != waiting, -r.pk))
+
+    def destination(self, redistribution: Redistribution) -> str:
+        """The RedistributionDestination of a redistribution."""
+        for destination, (cls, _) in DESTINATIONS.items():
+            if isinstance(redistribution, cls):
+                return destination
+        raise ValueError("This redistribution has no destination.")
+
     def take_back(self, member, reference: str, location: StorageLocation | None = None) -> Item:
         """Take an item back from its dépôt-vente before it is sold: IN_STOCK at a garde-meuble
         (`location`, by default the only one). See ConsignmentDeposit.take_back.

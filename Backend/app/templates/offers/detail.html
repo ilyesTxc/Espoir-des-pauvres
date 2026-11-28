@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load labels %}
+{% block title %}Offre {{ offer.reference }} - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<p><a href="{% url 'offers' %}">← Offres à traiter</a></p>
+<h1>Offre {{ offer.reference }}</h1>
+
+<section class="card">
+  <dl class="summary">
+    <dt>Statut</dt><dd><span class="status">{{ offer.status|label:"offer" }}</span></dd>
+    <dt>Reçue le</dt><dd>{{ offer.reception_date|date:"d/m/Y" }}</dd>
+    <dt>Donateur</dt><dd>{{ offer.donor.name }} · {{ offer.donor.phone }}{% if offer.donor.email %} · {{ offer.donor.email }}{% endif %}</dd>
+    {% if offer.donor.address %}<dt>Adresse</dt><dd>{{ offer.donor.address|linebreaksbr }}</dd>{% endif %}
+    <dt>Transport</dt><dd>{% if offer.transport_needed %}{% if offer.transport %}le {{ offer.transport.date|date:"d/m/Y" }} ({{ offer.transport.carriers.all|join:", " }}){% else %}nécessaire, pas encore prévu{% endif %}{% else %}non : le donateur apporte les objets{% endif %}</dd>
+    {% if offer.acceptance_date %}<dt>Acceptée le</dt><dd>{{ offer.acceptance_date|date:"d/m/Y" }}</dd>{% endif %}
+    {% if offer.planned_location %}<dt>Lieu prévu</dt><dd>{{ offer.planned_location.name }}</dd>{% endif %}
+  </dl>
+</section>
+
+<h2>Objets proposés</h2>
+<div class="scroll">
+<table class="table">
+  <thead><tr><th>Catégorie</th><th>Nature</th><th>Quantité</th><th>Description</th><th>Propriétés</th></tr></thead>
+  <tbody>
+    {% for l in lines %}
+    <tr><td>{{ l.category.name }}</td><td>{{ l.nature }}</td><td>{{ l.quantity }}</td><td>{{ l.description }}</td>
+      <td>{% for name, value in l.properties.items %}{{ name }} : {{ value }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>
+    {% empty %}
+    <tr><td colspan="5" class="note">Aucune ligne.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if not in_progress %}
+{# a decision or a line sent for an offer no longer in progress: show why the service refused it #}
+{% include "includes/errors.html" with form=decision %}
+{% include "includes/errors.html" with form=line %}
+{% endif %}
+
+{% if in_progress %}
+<details class="card"{% if line.errors %} open{% endif %}>
+  <summary>Ajouter une ligne</summary>
+  <form method="post" action="{% url 'offer_add_line' offer.reference %}">
+    {% csrf_token %}
+    {% include "includes/errors.html" with form=line %}
+    <div class="grid">{% include "includes/fields.html" with form=line %}</div>
+    <button type="submit" class="button">Ajouter</button>
+  </form>
+</details>
+
+<section class="card">
+  <h2>Décision</h2>
+  <form method="post" action="{% url 'offer_decide' offer.reference %}">
+    {% csrf_token %}
+    {% include "includes/errors.html" with form=decision %}
+    <div class="grid">{% include "includes/fields.html" with form=decision %}</div>
+    <p class="note">« Oui » envoie les liens de confirmation au donateur et à chaque transporteur (valables 7 jours).</p>
+    <button type="submit" class="button">Enregistrer la décision</button>
+  </form>
+</section>
+{% endif %}
+
+{% if confirmations %}
+<h2>Confirmations</h2>
+<div class="scroll">
+<table class="table">
+  <thead><tr><th>Partie</th><th>Nom</th><th>État</th><th>Réponse le</th><th>Expire le</th></tr></thead>
+  <tbody>
+    {% for c in confirmations %}
+    <tr><td>{{ c.party_type|label:"party" }}</td><td>{{ c.party_name }}</td><td>{{ c.status|label:"confirmation" }}</td>
+      <td>{{ c.answered_at|date:"d/m/Y H:i"|default:"—" }}</td><td>{{ c.expires_at|date:"d/m/Y H:i" }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+{% if can_receive %}
+<form method="post" action="{% url 'offer_receive' offer.reference %}" class="card">
+  {% csrf_token %}
+  <p>Le donateur a apporté les objets : confirmer la réception les fait entrer en stock (un objet par unité).</p>
+  <button type="submit" class="button">Confirmer la réception</button>
+</form>
+{% endif %}
+
+{% if items %}
+<h2>Objets entrés en stock</h2>
+<ul>{% for item in items %}<li><a href="{% url 'item_detail' item.reference %}">{{ item.reference }}</a> - {{ item.description }}</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

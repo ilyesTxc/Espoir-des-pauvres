@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load labels %}
+{% block title %}Redistributions - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<h1>Redistributions</h1>
+<p class="note">Pour redistribuer un objet, ouvrez sa fiche depuis le <a href="{% url 'stock' %}">stock</a> ou la <a href="{% url 'search' %}">recherche</a>.</p>
+{% if rows %}
+<div class="scroll">
+<table class="table">
+  <thead><tr><th>N°</th><th>Date</th><th>Destination</th><th>Objet</th><th>État</th></tr></thead>
+  <tbody>
+    {% for r, destination in rows %}
+    <tr>
+      <td><a href="{% url 'redistribution_detail' r.pk %}">{{ r.label }}</a></td>
+      <td>{{ r.date|date:"d/m/Y" }}</td>
+      <td>{{ destination|label:"destination" }}</td>
+      <td><a href="{% url 'item_detail' r.item.reference %}">{{ r.item.reference }}</a> - {{ r.item.description }}</td>
+      <td><span class="status">{{ r.status|label:"redistribution" }}</span></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="note">Aucune redistribution.</p>
+{% endif %}
+{% endblock %}

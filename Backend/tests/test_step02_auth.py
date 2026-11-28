@@ -5,7 +5,6 @@ from django.contrib.auth import get_user_model
 from django.contrib.sessions.backends.db import SessionStore
 from django.contrib.sessions.models import Session
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError
 from django.test import RequestFactory
 from freezegun import freeze_time
 
@@ -209,8 +208,10 @@ def test_create_member_rejects_a_weak_password():
 
 def test_create_member_rejects_a_duplicate_username():
     AuthService().create_member("amel", "good-password-1", "Amel")
-    with pytest.raises(IntegrityError):
+    with pytest.raises(ValidationError) as error:  # Step 10: a readable error for the form
         AuthService().create_member("amel", "good-password-2", "Other")
+    assert "username" in error.value.message_dict
+    assert Member.objects.filter(username="amel").count() == 1
 
 
 def test_service_change_password_and_deactivate_delegate_to_the_member():

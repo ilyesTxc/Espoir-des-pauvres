@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from django.contrib.auth import BACKEND_SESSION_KEY, get_user, login, logout
 from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.validators import validate_email
 
 from app.exceptions import InvalidCredentials, TooManyAttempts
@@ -73,19 +73,26 @@ class AuthService:
     ) -> Member:
         """Create an account (open to any visitor).
 
-        The email address is optional but, if given, must be valid; the password must pass the
-        password rules. Raises Django's ValidationError otherwise.
+        The email address is optional but, if given, must be valid; the username must be free; the
+        password must pass the password rules. Raises Django's ValidationError otherwise.
 
         The new member is never an administrator: an administrator is created only with
         ``python manage.py createsuperuser``.
         """
         if email:
             validate_email(email)
+        if Member.objects.filter(username=username).exists():
+            raise ValidationError({"username": "This username is already taken."})
         candidate = Member(username=username, full_name=full_name, phone=phone, email=email)
         validate_password(password, user=candidate)
         return Member.objects.create_user(
             username=username, password=password, full_name=full_name, phone=phone, email=email
         )
+
+    def members(self, actor: Member | None):
+        """Every account, by username. Only an administrator may list them."""
+        _require_admin(actor)
+        return Member.objects.order_by("username")
 
     def change_password(self, member: Member, old: str, new: str) -> None:
         """Change the password of a member."""

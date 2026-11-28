@@ -7,16 +7,62 @@ written in the emails.
 
 from django.urls import path
 
-from app.views import auth, confirmation, pages
+from app.views import (
+    administration,
+    auth,
+    confirmation,
+    offers,
+    pages,
+    redistributions,
+    search,
+    stock,
+)
 
 urlpatterns = [
     path("connexion/", auth.login_view, name="login"),
     path("deconnexion/", auth.logout_view, name="logout"),
     path("", pages.home, name="home"),
-    path("offres/", pages.section, {"section": "offers"}, name="offers"),
-    path("stock/", pages.section, {"section": "stock"}, name="stock"),
-    path("recherche/", pages.section, {"section": "search"}, name="search"),
+    # Offers
+    path("offres/", offers.offer_list, name="offers"),
+    path("offres/nouvelle/", offers.offer_new, name="offer_new"),
+    path("offres/<str:reference>/", offers.offer_detail, name="offer_detail"),
+    path("offres/<str:reference>/decision/", offers.offer_decide, name="offer_decide"),
+    path("offres/<str:reference>/ligne/", offers.offer_add_line, name="offer_add_line"),
+    path("offres/<str:reference>/reception/", offers.offer_receive, name="offer_receive"),
+    # Stock
+    path("stock/", stock.stock_by_place, name="stock"),
+    path("stock/objets/<str:reference>/", stock.item_detail, name="item_detail"),
+    path("stock/objets/<str:reference>/lieu/", stock.item_move, name="item_move"),
+    path("stock/objets/<str:reference>/reprise/", stock.item_take_back, name="item_take_back"),
+    # Search
+    path("recherche/", search.search, name="search"),
+    # Redistributions
+    path("redistributions/", redistributions.redistribution_list, name="redistributions"),
+    path(
+        "redistributions/nouvelle/<str:reference>/",
+        redistributions.redistribution_new,
+        name="redistribution_new",
+    ),
+    path(
+        "redistributions/<int:pk>/",
+        redistributions.redistribution_detail,
+        name="redistribution_detail",
+    ),
+    # Statistics (a later step)
     path("statistiques/", pages.section, {"section": "statistics"}, name="statistics"),
-    path("administration/", pages.administration, name="administration"),
+    # Administration (administrators only)
+    path("administration/", administration.accounts, name="administration"),
+    path("administration/comptes/", administration.account_create, name="account_create"),
+    path(
+        "administration/comptes/<int:pk>/desactiver/",
+        administration.account_deactivate,
+        name="account_deactivate",
+    ),
+    path(
+        "administration/comptes/<int:pk>/reactiver/",
+        administration.account_reactivate,
+        name="account_reactivate",
+    ),
+    # Public page of a personal link
     path("confirmations/<str:token>", confirmation.confirmation_view, name="confirmation"),
 ]

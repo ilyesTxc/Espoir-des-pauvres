@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load labels %}
+{% block title %}Stock - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<h1>Stock par lieu</h1>
+<p class="note">Objets présents : en stock, réservés pour une redistribution, ou en dépôt-vente.</p>
+{% for place, items in places %}
+<section class="card place">
+  <h2>{{ place.name }} <small class="note">({{ place.kind|label:"location" }}, {{ items|length }} objet{{ items|length|pluralize }})</small></h2>
+  {% if items %}
+  <div class="scroll">
+  <table class="table">
+    <thead><tr><th>Référence</th><th>Catégorie</th><th>Description</th><th>État</th></tr></thead>
+    <tbody>
+      {% for item in items %}
+      <tr><td><a href="{% url 'item_detail' item.reference %}">{{ item.reference }}</a></td><td>{{ item.category.name }}</td>
+        <td>{{ item.description }}</td><td><span class="status">{{ item.status|label:"item" }}</span></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="note">Vide.</p>{% endif %}
+</section>
+{% empty %}
+<p class="note">Aucun lieu de stockage.</p>
+{% endfor %}
+{% endblock %}
