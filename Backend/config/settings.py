@@ -159,6 +159,10 @@ TIME_ZONE = "Africa/Tunis"
 USE_I18N = True
 USE_TZ = True
 
+# Backup files (database exports, with personal data): a private folder, outside static/,
+# git-ignored, downloaded only by an administrator through the Administration page.
+BACKUP_DIR = Path(os.environ.get("BACKUP_DIR") or BASE_DIR / "backups")
+
 # Name printed in the header of every PDF document.
 ASSOCIATION_NAME = os.environ.get("ASSOCIATION_NAME", "L'espoir des Pauvres")
 

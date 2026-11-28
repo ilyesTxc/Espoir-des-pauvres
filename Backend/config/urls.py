@@ -76,6 +76,17 @@ urlpatterns = [
         administration.account_reactivate,
         name="account_reactivate",
     ),
+    path("administration/sauvegardes/", administration.backup_create, name="backup_create"),
+    path(
+        "administration/sauvegardes/<int:pk>/telecharger/",
+        administration.backup_download,
+        name="backup_download",
+    ),
+    path(
+        "administration/sauvegardes/<int:pk>/restaurer/",
+        administration.backup_restore,
+        name="backup_restore",
+    ),
     # Public page of a personal link
     path("confirmations/<str:token>", confirmation.confirmation_view, name="confirmation"),
 ]

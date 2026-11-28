@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Restaurer une sauvegarde - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<p><a href="{% url 'administration' %}">← Administration</a></p>
+<h1>Restaurer la sauvegarde du {{ backup.created_at|date:"d/m/Y à H:i" }}</h1>
+<section class="card">
+  <p class="error" role="alert"><strong>Attention :</strong> toutes les données actuelles (offres, stock, redistributions, comptes…) seront remplacées par celles de cette sauvegarde. Ce qui a été saisi depuis le {{ backup.created_at|date:"d/m/Y à H:i" }} disparaîtra.</p>
+  <p>Avant de restaurer, une sauvegarde des données actuelles est faite automatiquement : elle permet de revenir en arrière. Tout le monde devra se reconnecter.</p>
+  <form method="post" action="{% url 'backup_restore' backup.pk %}">
+    {% csrf_token %}
+    {% include "includes/errors.html" with form=form %}
+    <div class="field{% if form.confirm.errors %} has-error{% endif %}">
+      <label>{{ form.confirm }} {{ form.confirm.label }}</label>
+      {% for error in form.confirm.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+    </div>
+    <button type="submit" class="button danger">Restaurer</button>
+    <a class="button secondary" href="{% url 'administration' %}">Annuler</a>
+  </form>
+</section>
+{% endblock %}

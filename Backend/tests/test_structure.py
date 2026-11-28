@@ -94,7 +94,7 @@ SERVICES = {
     "SearchService": [],
     "StatisticsService": [],  # implemented in Step 12 (test_step12_statistics.py)
     "PdfService": [],  # implemented in Step 11 (test_step11_pdf.py)
-    "BackupService": ["create", "verify_integrity", "restore"],
+    "BackupService": [],  # implemented in Step 13 (test_step13_backup.py)
     "TransportService": [],  # not in the reference (Step 10)
 }
 

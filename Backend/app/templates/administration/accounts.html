@@ -25,6 +25,33 @@
 </table>
 </div>
 
+<h2>Sauvegardes</h2>
+<p class="note">Une sauvegarde automatique est faite chaque nuit. Les fichiers contiennent des données personnelles : gardez-les en lieu sûr.</p>
+<form method="post" action="{% url 'backup_create' %}">
+  {% csrf_token %}
+  <button type="submit" class="button">Faire une sauvegarde maintenant</button>
+</form>
+{% if backups %}
+<div class="scroll">
+<table class="table">
+  <thead><tr><th>Date</th><th>Type</th><th>Taille</th><th></th><th></th></tr></thead>
+  <tbody>
+    {% for b in backups %}
+    <tr>
+      <td>{{ b.created_at|date:"d/m/Y H:i" }}</td>
+      <td>{% if b.kind == "AUTO" %}Automatique{% else %}Manuelle{% endif %}</td>
+      <td>{% if b.size is None %}fichier absent{% else %}{{ b.size|filesizeformat }}{% endif %}</td>
+      <td><a href="{% url 'backup_download' b.pk %}">Télécharger</a></td>
+      <td><a href="{% url 'backup_restore' b.pk %}">Restaurer…</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="note">Aucune sauvegarde pour l'instant.</p>
+{% endif %}
+
 <section class="card">
   <h2>Nouveau compte</h2>
   <p class="note">Un nouveau compte est toujours un membre : un administrateur se crée avec « python manage.py createsuperuser ».</p>

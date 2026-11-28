@@ -103,6 +103,31 @@ pytest
 ruff check . && ruff format --check .
 ```
 
+`python manage.py ...` reads its settings from `Backend/.env`: copy `.env.example` to `.env` and set
+`DEBUG=1` on a development machine. In production set `DEBUG=0`, a long random `SECRET_KEY` and
+`ALLOWED_HOSTS` (see `.env.example`). `pytest` needs no `.env`.
+
+### Scheduled jobs (cron)
+
+Two jobs run on the server, from the `Backend` folder with its virtual environment:
+
+| Job | When | What it does |
+| --- | --- | --- |
+| `python manage.py expire_orders` | every day | Expires the offers and redistributions still waiting for answers 7 days after their links were sent (a reserved item is back in stock). |
+| `python manage.py backup_database` | every night | Writes a checked backup of the database in `BACKUP_DIR` (default `Backend/backups`). On failure it tries once more, then emails the members and exits with an error. |
+
+`crontab -e` on the server (replace `/srv/espoir` with the folder of the project):
+
+```
+# Every day at 00:15: expire the orders not confirmed within 7 days
+15 0 * * * cd /srv/espoir/Backend && .venv/bin/python manage.py expire_orders >> logs/expire_orders.log 2>&1
+# Every night at 02:30: back up the database
+30 2 * * * cd /srv/espoir/Backend && .venv/bin/python manage.py backup_database >> logs/backup_database.log 2>&1
+```
+
+Create the `logs` folder once (`mkdir -p /srv/espoir/Backend/logs`). Cron uses the server's time zone.
+Backups can also be made, downloaded and restored by an administrator from the Administration page.
+
 ## Work plan
 
 | Step | Content | Status |

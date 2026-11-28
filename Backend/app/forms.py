@@ -266,6 +266,16 @@ class StatisticsForm(forms.Form):
 # ===================================== administration =========================================
 
 
+class RestoreForm(forms.Form):
+    confirm = forms.BooleanField(
+        label=(
+            "Je confirme : toutes les données actuelles seront remplacées par celles de cette "
+            "sauvegarde."
+        ),
+        error_messages={"required": "Cochez la case pour confirmer la restauration."},
+    )
+
+
 class AccountForm(forms.Form):
     username = forms.CharField(label="Nom d'utilisateur", max_length=150)
     full_name = forms.CharField(label="Nom complet", max_length=200)

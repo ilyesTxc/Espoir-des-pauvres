@@ -80,3 +80,15 @@ class HistoryIsAppendOnly(ValueError):
 class InvalidSearchCriteria(ValueError):
     """The search criteria are wrong: unknown criterion or category, unknown operator, a
     property condition that is not (name, operator, value), or a comparison without a number."""
+
+
+class BackupError(Exception):
+    """Base class of the errors raised by the backups."""
+
+
+class BackupFailed(BackupError):
+    """The backup file could not be written or checked (no backup was recorded)."""
+
+
+class BackupCorrupted(BackupError):
+    """The backup file is missing or damaged (its checksum or content is wrong)."""

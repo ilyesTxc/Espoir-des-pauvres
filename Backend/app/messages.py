@@ -14,6 +14,11 @@ _TEXTS = {
         "refusal_body": "{name} ({party}) a refusé la commande {order}. Motif : {reason}",
         "confirmed_subject": "Commande {order} confirmée",
         "confirmed_body": "Toutes les parties ont confirmé la commande {order}.",
+        "backup_failed_subject": "Échec de la sauvegarde automatique",
+        "backup_failed_body": (
+            "La sauvegarde automatique de la nuit a échoué deux fois. Erreur : {error}. "
+            "Faites une sauvegarde depuis la page Administration."
+        ),
     },
     "en": {
         "link_subject": "Please confirm your answer",
@@ -25,6 +30,11 @@ _TEXTS = {
         "refusal_body": "{name} ({party}) refused order {order}. Reason: {reason}",
         "confirmed_subject": "Order {order} confirmed",
         "confirmed_body": "All the parties confirmed order {order}.",
+        "backup_failed_subject": "Automatic backup failed",
+        "backup_failed_body": (
+            "The nightly automatic backup failed twice. Error: {error}. "
+            "Make a backup from the Administration page."
+        ),
     },
 }
 
@@ -57,3 +67,9 @@ def order_confirmed_message(*, order: str) -> tuple[str, str]:
     """(subject, body) sent to the association member when every party confirmed an order."""
     t = _texts()
     return t["confirmed_subject"].format(order=order), t["confirmed_body"].format(order=order)
+
+
+def backup_failed_message(*, error: str) -> tuple[str, str]:
+    """(subject, body) sent to the members when the nightly backup failed (sequence diagram 6)."""
+    t = _texts()
+    return t["backup_failed_subject"], t["backup_failed_body"].format(error=error)
