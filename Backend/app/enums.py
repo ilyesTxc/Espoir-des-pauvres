@@ -39,6 +39,9 @@ class RedistributionStatus(models.TextChoices):
     AWAITING_CONFIRMATION = "AWAITING_CONFIRMATION"
     DONE = "DONE"
     EXPIRED = "EXPIRED"
+    # Added (not in the reference): refused by a party; activity diagram 3 says "redistribution
+    # cancelled" (EXPIRED stays for time, as for the confirmations).
+    CANCELLED = "CANCELLED"
 
 
 class LocationKind(models.TextChoices):
@@ -68,6 +71,15 @@ class OfferDecision(models.TextChoices):
     ACCEPT = "ACCEPT"
     REFUSE = "REFUSE"
     PENDING = "PENDING"
+
+
+class RedistributionDestination(models.TextChoices):
+    """Where an item goes (sequence diagram 3). Not in the reference: the choice of the member."""
+
+    GARDE_MEUBLE = "GARDE_MEUBLE"
+    BIANNUAL_SALE = "BIANNUAL_SALE"
+    DEPOT_VENTE = "DEPOT_VENTE"
+    DIRECT_GIFT = "DIRECT_GIFT"
 
 
 class HistoryEventType(models.TextChoices):

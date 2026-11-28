@@ -105,9 +105,8 @@ def test_consignment_shop_defaults_to_depot_vente_kind():
     assert ConsignmentShopFactory().kind == LocationKind.DEPOT_VENTE
 
 
-def test_pending_sales_is_left_for_step_7():
-    with pytest.raises(NotImplementedError):
-        ConsignmentShopFactory().pending_sales()
+def test_a_new_shop_has_no_pending_sale():  # the rules are tested in Step 8
+    assert list(ConsignmentShopFactory().pending_sales()) == []
 
 
 # --- Carrier, Vehicle, Transport ----------------------------------------------------------

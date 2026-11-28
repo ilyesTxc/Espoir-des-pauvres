@@ -15,12 +15,14 @@ ENUMS = {
     "ItemStatus": "IN_STOCK RESERVED AT_CONSIGNMENT LEFT",
     "ConfirmationStatus": "PENDING CONFIRMED REFUSED EXPIRED CANCELLED",
     "PartyType": "DONOR CARRIER BENEFICIARY CONSIGNMENT_SHOP BUYER",
-    "RedistributionStatus": "AWAITING_CONFIRMATION DONE EXPIRED",
+    "RedistributionStatus": "AWAITING_CONFIRMATION DONE EXPIRED CANCELLED",
     "LocationKind": "GARDE_MEUBLE DEPOT_VENTE",
     "RequesterKind": "ORGANISATION INDIVIDUAL",
     "BackupKind": "AUTO MANUAL",
     # Not in the reference: the Oui / Non / En cours choice of the member.
     "OfferDecision": "ACCEPT REFUSE PENDING",
+    # Not in the reference: where a redistribution sends the item (choice of the member).
+    "RedistributionDestination": "GARDE_MEUBLE BIANNUAL_SALE DEPOT_VENTE DIRECT_GIFT",
     # Not in the reference: kinds of history entries (the reference has `event_type: str`).
     "HistoryEventType": (
         "CONFIRMATION ENTERED_STOCK MOVED RESERVED RELEASED SENT_TO_CONSIGNMENT LEFT TAKEN_BACK"
@@ -150,17 +152,10 @@ def test_order_hierarchy_is_real_tables():
     assert issubclass(models.ConsignmentShop, models.StorageLocation)
 
 
-def test_required_parties_raises_everywhere():
-    for name in (
-        "Order",
-        "Redistribution",
-        "GardeMeubleDeparture",
-        "BiannualSale",
-        "ConsignmentDeposit",
-        "DirectGift",
-    ):
-        with pytest.raises(NotImplementedError):
-            getattr(models, name)().required_parties()
+def test_only_the_plain_order_leaves_required_parties_to_its_subclasses():
+    with pytest.raises(NotImplementedError):
+        models.Order().required_parties()
+    assert models.Redistribution().required_parties() == []  # no destination, nobody to ask
 
 
 def test_services():
