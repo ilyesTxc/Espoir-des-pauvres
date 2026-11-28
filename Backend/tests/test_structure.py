@@ -101,15 +101,7 @@ SERVICES = {
         "main_categories_in_stock",
         "stock_evolution",
     ],
-    "PdfService": [
-        "tracking_sheet",
-        "referencing_sheet",
-        "shuttle_sheet",
-        "item_sheet",
-        "stock_sheet",
-        "statistics_report",
-        "annual_report",
-    ],
+    "PdfService": [],  # implemented in Step 11 (test_step11_pdf.py)
     "BackupService": ["create", "verify_integrity", "restore"],
     "TransportService": [],  # not in the reference (Step 10)
 }

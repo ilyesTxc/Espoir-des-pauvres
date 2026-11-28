@@ -68,8 +68,8 @@ class RedistributionService:
         Item.DoesNotExist, InvalidItemState ("This item is no longer in stock") and Django's
         ValidationError (missing or wrong data).
 
-        TODO(question): the shuttle sheet (A4 PDF) of sequence diagram 3 is not printed yet
-        (PdfService.shuttle_sheet, a later step).
+        The shuttle sheet (A4 PDF, sequence diagram 3) is PdfService.shuttle_sheet; the
+        redistribution page prints it.
         """
         if member is None or not member.is_active:
             raise PermissionDenied("An active member is required.")

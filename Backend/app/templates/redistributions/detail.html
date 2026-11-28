@@ -3,7 +3,10 @@
 {% block title %}Redistribution {{ r.label }} - L'espoir des Pauvres{% endblock %}
 {% block content %}
 <p><a href="{% url 'redistributions' %}">← Redistributions</a></p>
-<h1>Redistribution {{ r.label }}</h1>
+<div class="page-head">
+  <h1>Redistribution {{ r.label }}</h1>
+  <a class="button secondary" href="{% url 'shuttle_sheet_pdf' r.pk %}" target="_blank" rel="noopener">Imprimer la fiche navette (PDF)</a>
+</div>
 
 <section class="card">
   <dl class="summary">

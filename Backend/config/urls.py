@@ -13,6 +13,7 @@ from app.views import (
     confirmation,
     offers,
     pages,
+    pdf,
     redistributions,
     search,
     stock,
@@ -29,11 +30,20 @@ urlpatterns = [
     path("offres/<str:reference>/decision/", offers.offer_decide, name="offer_decide"),
     path("offres/<str:reference>/ligne/", offers.offer_add_line, name="offer_add_line"),
     path("offres/<str:reference>/reception/", offers.offer_receive, name="offer_receive"),
+    path("offres/<str:reference>/pdf/suivi/", pdf.offer_tracking_pdf, name="offer_tracking_pdf"),
+    path(
+        "offres/<str:reference>/pdf/referencement/",
+        pdf.offer_referencing_pdf,
+        name="offer_referencing_pdf",
+    ),
+    path("offres/<str:reference>/pdf/objets/", pdf.offer_items_pdf, name="offer_items_pdf"),
     # Stock
     path("stock/", stock.stock_by_place, name="stock"),
+    path("stock/pdf/", pdf.stock_pdf, name="stock_pdf"),
     path("stock/objets/<str:reference>/", stock.item_detail, name="item_detail"),
     path("stock/objets/<str:reference>/lieu/", stock.item_move, name="item_move"),
     path("stock/objets/<str:reference>/reprise/", stock.item_take_back, name="item_take_back"),
+    path("stock/objets/<str:reference>/pdf/", pdf.item_pdf, name="item_pdf"),
     # Search
     path("recherche/", search.search, name="search"),
     # Redistributions
@@ -48,6 +58,7 @@ urlpatterns = [
         redistributions.redistribution_detail,
         name="redistribution_detail",
     ),
+    path("redistributions/<int:pk>/pdf/", pdf.shuttle_sheet_pdf, name="shuttle_sheet_pdf"),
     # Statistics (a later step)
     path("statistiques/", pages.section, {"section": "statistics"}, name="statistics"),
     # Administration (administrators only)

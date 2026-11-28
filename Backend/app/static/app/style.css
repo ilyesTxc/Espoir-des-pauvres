@@ -136,6 +136,8 @@ h2 { font-size: 1.25rem; margin: 24px 0 12px; }
 
 .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .page-head .button { margin-top: 0; }
+.print { display: flex; flex-wrap: wrap; gap: 8px; }
+a.button { text-decoration: none; }
 
 .scroll { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; background: var(--surface); }

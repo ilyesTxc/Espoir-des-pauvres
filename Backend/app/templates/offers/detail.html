@@ -3,7 +3,16 @@
 {% block title %}Offre {{ offer.reference }} - L'espoir des Pauvres{% endblock %}
 {% block content %}
 <p><a href="{% url 'offers' %}">← Offres à traiter</a></p>
-<h1>Offre {{ offer.reference }}</h1>
+<div class="page-head">
+  <h1>Offre {{ offer.reference }}</h1>
+  <div class="print">
+    <a class="button secondary" href="{% url 'offer_tracking_pdf' offer.reference %}" target="_blank" rel="noopener">Imprimer en PDF</a>
+    {% if items %}
+    <a class="button secondary" href="{% url 'offer_referencing_pdf' offer.reference %}" target="_blank" rel="noopener">Fiche de référencement (PDF)</a>
+    <a class="button secondary" href="{% url 'offer_items_pdf' offer.reference %}" target="_blank" rel="noopener">Fiches objets A4 (PDF)</a>
+    {% endif %}
+  </div>
+</div>
 
 <section class="card">
   <dl class="summary">

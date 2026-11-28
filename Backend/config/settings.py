@@ -159,6 +159,9 @@ TIME_ZONE = "Africa/Tunis"
 USE_I18N = True
 USE_TZ = True
 
+# Name printed in the header of every PDF document.
+ASSOCIATION_NAME = os.environ.get("ASSOCIATION_NAME", "L'espoir des Pauvres")
+
 # Confirmation links and notifications (emails only).
 CONFIRMATION_LINK_BASE_URL = os.environ.get(
     "CONFIRMATION_LINK_BASE_URL", "http://localhost:8000/confirmations/"

@@ -2,7 +2,10 @@
 {% load labels %}
 {% block title %}Stock - L'espoir des Pauvres{% endblock %}
 {% block content %}
-<h1>Stock par lieu</h1>
+<div class="page-head">
+  <h1>Stock par lieu</h1>
+  <a class="button secondary" href="{% url 'stock_pdf' %}" target="_blank" rel="noopener">Imprimer en PDF</a>
+</div>
 <p class="note">Objets présents : en stock, réservés pour une redistribution, ou en dépôt-vente.</p>
 {% for place, items in places %}
 <section class="card place">

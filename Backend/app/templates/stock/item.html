@@ -3,7 +3,10 @@
 {% block title %}Objet {{ item.reference }} - L'espoir des Pauvres{% endblock %}
 {% block content %}
 <p><a href="{% url 'stock' %}">← Stock</a></p>
-<h1>Objet {{ item.reference }}</h1>
+<div class="page-head">
+  <h1>Objet {{ item.reference }}</h1>
+  <a class="button secondary" href="{% url 'item_pdf' item.reference %}" target="_blank" rel="noopener">Imprimer en PDF</a>
+</div>
 
 <section class="card">
   <dl class="summary">
