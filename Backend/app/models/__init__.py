@@ -15,6 +15,7 @@ from app.models.history_event import HistoryEvent
 from app.models.item import Item
 from app.models.login_throttle import LoginThrottle
 from app.models.member import Member
+from app.models.notification import Notification
 from app.models.offer import Offer
 from app.models.offer_line import OfferLine
 from app.models.order import Order
@@ -48,4 +49,5 @@ __all__ = [
     "DirectGift",
     "Backup",
     "LoginThrottle",
+    "Notification",
 ]

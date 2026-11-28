@@ -188,3 +188,11 @@ def test_beneficiary_keeps_its_contact_details():
     b = BeneficiaryFactory(name="Sami", phone="55 123 456", address="Sousse")
     reloaded = Beneficiary.objects.get(pk=b.pk)
     assert (reloaded.name, reloaded.phone, reloaded.address) == ("Sami", "55 123 456", "Sousse")
+
+
+@pytest.mark.parametrize(
+    "factory", [DonorFactory, BeneficiaryFactory, CarrierFactory, ConsignmentShopFactory]
+)
+def test_the_parties_that_confirm_have_an_email_address(factory):
+    obj = factory(email="someone@example.tn")
+    assert type(obj).objects.get(pk=obj.pk).email == "someone@example.tn"

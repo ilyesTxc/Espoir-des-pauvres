@@ -15,3 +15,27 @@ class TooManyAttempts(InvalidCredentials):
     The block depends on the address only, never on an account, so its message can say
     clearly what is happening without revealing anything about the accounts.
     """
+
+
+class ConfirmationError(Exception):
+    """Base class of the errors raised when a party answers (or is sent) a confirmation link."""
+
+
+class InvalidToken(ConfirmationError):
+    """The token is wrong or unknown. Same error in both cases, so a guess reveals nothing."""
+
+
+class AlreadyAnswered(ConfirmationError):
+    """The party already confirmed or refused. The first answer is final."""
+
+
+class LinkExpired(ConfirmationError):
+    """The link is older than 7 days."""
+
+
+class InvalidReason(ConfirmationError):
+    """The refusal reason is missing, blank, not text, or too long (more than 1000 characters)."""
+
+
+class DeliveryFailed(ConfirmationError):
+    """The email could not be sent (the provider refused it or could not be reached)."""

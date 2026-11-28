@@ -19,6 +19,7 @@ ENUMS = {
     "LocationKind": "GARDE_MEUBLE DEPOT_VENTE",
     "RequesterKind": "ORGANISATION INDIVIDUAL",
     "BackupKind": "AUTO MANUAL",
+    "NotificationKind": "LINK_TO_DELIVER REFUSAL",  # not in the reference (notification panel)
 }
 CLASSES = {
     "Member": (
@@ -62,6 +63,11 @@ CLASSES = {
     "HistoryEvent": ("id item date_time event_type description member confirmation", ""),
     "Backup": ("id created_at file_path kind checksum", "create verify_integrity restore"),
     # Not in the reference: security infrastructure for the per-IP login lockout.
+    # Not in the reference: the notification panel of a member.
+    "Notification": (
+        "id recipient kind confirmation title message link created_at read_at",
+        "mark_read",
+    ),
     "LoginThrottle": (
         "id ip_address failed_count locked_until",
         "is_blocked register_failure register_success",
@@ -71,6 +77,7 @@ SERVICES = {
     "AuthService": [],
     "OfferService": [],
     "ConfirmationService": [],
+    "NotificationService": [],  # not in the reference
     "StockService": [],
     "RedistributionService": [],
     "SearchService": [],
@@ -112,7 +119,7 @@ def test_enums():
 
 def test_classes_match_reference():
     assert set(models.__all__) == set(CLASSES)
-    assert len(models.__all__) == 23  # the 22 of the reference + LoginThrottle
+    assert len(models.__all__) == 24  # the 22 of the reference + LoginThrottle + Notification
     for name, (attrs, methods) in CLASSES.items():
         cls = getattr(models, name)
         assert issubclass(cls, dj.Model)

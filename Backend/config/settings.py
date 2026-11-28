@@ -75,3 +75,25 @@ LANGUAGE_CODE = "fr"
 TIME_ZONE = "Africa/Tunis"
 USE_I18N = True
 USE_TZ = True
+
+# Confirmation links and notifications (emails only).
+CONFIRMATION_LINK_BASE_URL = os.environ.get(
+    "CONFIRMATION_LINK_BASE_URL", "http://localhost:8000/confirmations/"
+)
+NOTIFICATION_GATEWAY = "app.gateways.DjangoEmailGateway"
+NOTIFICATION_LANGUAGE = os.environ.get("NOTIFICATION_LANGUAGE", "fr")  # "fr" or "en"
+
+# Email: set EMAIL_HOST (and the credentials) to send for real through any SMTP provider;
+# otherwise emails are only printed in the console.
+if os.environ.get("EMAIL_HOST"):
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = os.environ["EMAIL_HOST"]
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+    EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "1") == "1"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = os.environ.get(
+    "DEFAULT_FROM_EMAIL", "L'espoir des Pauvres <no-reply@localhost>"
+)

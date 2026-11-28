@@ -3,6 +3,7 @@
 from app.services.auth_service import AuthService
 from app.services.backup_service import BackupService
 from app.services.confirmation_service import ConfirmationService
+from app.services.notification_service import NotificationService
 from app.services.offer_service import OfferService
 from app.services.pdf_service import PdfService
 from app.services.redistribution_service import RedistributionService
@@ -14,6 +15,7 @@ __all__ = [
     "AuthService",
     "OfferService",
     "ConfirmationService",
+    "NotificationService",
     "StockService",
     "RedistributionService",
     "SearchService",

@@ -45,7 +45,7 @@ def test_confirmation_points_to_any_order(member):
     )
     for order in (offer, departure):
         Confirmation.objects.create(
-            order=order, party_type=PartyType.DONOR, party_name="p", contact="c"
+            order=order, party_type=PartyType.DONOR, party_name="p", contact="c@example.tn"
         )
     assert Order.objects.count() == 2
     assert offer.confirmations.count() == 1
@@ -57,7 +57,7 @@ def test_link_expires_after_seven_days(member):
     with freeze_time("2026-01-01 10:00:00"):
         offer = Offer.objects.create(created_by=member, donor=Donor.objects.create(name="D"))
         conf = Confirmation.objects.create(
-            order=offer, party_type=PartyType.DONOR, party_name="p", contact="c"
+            order=offer, party_type=PartyType.DONOR, party_name="p", contact="c@example.tn"
         )
         assert conf.status == ConfirmationStatus.PENDING
         assert conf.expires_at == clock.now() + dt.timedelta(days=7)

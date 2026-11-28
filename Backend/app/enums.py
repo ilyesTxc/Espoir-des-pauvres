@@ -53,3 +53,8 @@ class RequesterKind(models.TextChoices):
 class BackupKind(models.TextChoices):
     AUTO = "AUTO"
     MANUAL = "MANUAL"
+
+
+class NotificationKind(models.TextChoices):
+    LINK_TO_DELIVER = "LINK_TO_DELIVER"
+    REFUSAL = "REFUSAL"
