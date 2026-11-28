@@ -1,1 +1,94 @@
 """factory_boy factories. One factory per class is added with the step that implements it."""
+
+import datetime as dt
+
+import factory
+
+from app.enums import LocationKind, RequesterKind
+from app.models import (
+    Beneficiary,
+    Carrier,
+    Category,
+    ConsignmentShop,
+    Donor,
+    Requester,
+    StorageLocation,
+    Transport,
+    Vehicle,
+)
+
+
+class CategoryFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Category
+
+    name = factory.Sequence(lambda n: f"Category {n}")
+    parent = None
+
+
+class StorageLocationFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = StorageLocation
+
+    name = factory.Sequence(lambda n: f"Garde-meuble {n}")
+    address = factory.Sequence(lambda n: f"{n} rue de la Liberté, Tunis")
+    kind = LocationKind.GARDE_MEUBLE
+
+
+class ConsignmentShopFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = ConsignmentShop
+
+    name = factory.Sequence(lambda n: f"Dépôt-vente {n}")
+    address = factory.Sequence(lambda n: f"{n} avenue Habib Bourguiba, Tunis")
+    phone = factory.Sequence(lambda n: f"71 000 {n:03d}")
+    email = factory.Sequence(lambda n: f"shop{n}@example.tn")
+
+
+class CarrierFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Carrier
+
+    name = factory.Sequence(lambda n: f"Carrier {n}")
+    phone = factory.Sequence(lambda n: f"20 000 {n:03d}")
+
+
+class VehicleFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Vehicle
+
+    plate_number = factory.Sequence(lambda n: f"{100 + n} TUN {1000 + n}")
+    type = "van"
+
+
+class TransportFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Transport
+
+    date = dt.date(2026, 1, 15)
+
+
+class DonorFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Donor
+
+    name = factory.Sequence(lambda n: f"Donor {n}")
+    phone = factory.Sequence(lambda n: f"22 000 {n:03d}")
+    address = factory.Sequence(lambda n: f"{n} rue des Jasmins, Sfax")
+
+
+class RequesterFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Requester
+
+    name = factory.Sequence(lambda n: f"Requester {n}")
+    kind = RequesterKind.ORGANISATION
+
+
+class BeneficiaryFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Beneficiary
+
+    name = factory.Sequence(lambda n: f"Beneficiary {n}")
+    phone = factory.Sequence(lambda n: f"55 000 {n:03d}")
+    address = factory.Sequence(lambda n: f"{n} rue de Carthage, Sousse")

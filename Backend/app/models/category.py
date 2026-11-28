@@ -19,4 +19,4 @@ class Category(models.Model):
 
     def subcategories(self):
         """Return the direct subcategories."""
-        raise NotImplementedError
+        return self.children.all()

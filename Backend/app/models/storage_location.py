@@ -16,5 +16,5 @@ class StorageLocation(models.Model):
         return self.name
 
     def items_in_stock(self):
-        """Return the items currently stored here."""
+        """Return the items currently stored here. Needs Item rules (Step 6)."""
         raise NotImplementedError

@@ -14,9 +14,9 @@ class Transport(models.Model):
         return f"Transport {self.date}"
 
     def add_carrier(self, carrier) -> None:
-        """Add a carrier."""
-        raise NotImplementedError
+        """Add a carrier (adding the same carrier twice has no effect)."""
+        self.carriers.add(carrier)
 
     def add_vehicle(self, vehicle) -> None:
-        """Add a vehicle."""
-        raise NotImplementedError
+        """Add a vehicle (adding the same vehicle twice has no effect)."""
+        self.vehicles.add(vehicle)

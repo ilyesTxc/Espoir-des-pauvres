@@ -15,4 +15,4 @@ class Donor(models.Model):
 
     def offers(self):
         """Return the offers proposed by this donor."""
-        raise NotImplementedError
+        return self.offer_set.all()
