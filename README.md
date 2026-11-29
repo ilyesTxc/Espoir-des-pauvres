@@ -110,8 +110,8 @@ ruff check . && ruff format --check .
 | 1 | UML design from the user stories | Done |
 | 2 | Generate the Python classes with AI  | Done |
 | 3 | Refactoring: code smells, modularity, encapsulation | Done |
-| 4 | Code review: functional, validation, robustness, security | To do |
-| 5 | Validation against the Gherkin scenarios | To do |
+| 4 | Code review: functional, validation, robustness, security | Done  |
+| 5 | Validation against the Gherkin scenarios | Done  |
 
 Sprints: 1 = access and offers, 2 = double verification, stock, history and search, 3 = redistribution and documents, 4 = statistics and data management.
 
