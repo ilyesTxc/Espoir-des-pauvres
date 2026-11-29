@@ -23,6 +23,14 @@ def offer_tracking_pdf(request, reference):
 
 @never_cache
 @member_required
+def offer_reception_pdf(request, reference):
+    """The reception shuttle sheet of the offer (F1.6, US11, CR-08)."""
+    offer = offer_or_404(reference)
+    return pdf_response(PdfService().reception_sheet(offer), f"reception-{offer.reference}")
+
+
+@never_cache
+@member_required
 def offer_referencing_pdf(request, reference):
     offer = offer_or_404(reference)
     return pdf_response(PdfService().referencing_sheet(offer), f"referencing-{offer.reference}")

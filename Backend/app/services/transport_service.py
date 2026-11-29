@@ -15,9 +15,8 @@ class TransportService:
     def plan(self, date, carriers=(), vehicles=()) -> Transport:
         """Save a transport on `date` with its carriers and vehicles. Raises Django's
         ValidationError (no date). Whether a carrier is required is the order's rule.
-
-        TODO(question) (Step 17 review): any date is accepted, also a date in the past or before
-        the acceptance date of the offer. Should such dates be refused?
+        The order of the dates is the order's rule (team decision of 2026-11-29, CR-11: a
+        direct gift's transport is not before its request date).
         """
         transport = Transport(date=date)
         transport.full_clean()

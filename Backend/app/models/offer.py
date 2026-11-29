@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.core.exceptions import ValidationError
 from django.db import models, transaction
 
 from app import clock
@@ -116,8 +117,9 @@ class Offer(Order):
         AWAITING_CONFIRMATION. Nothing changes otherwise.
 
         Raises PermissionDenied (no active member), InvalidOrderState (not IN_PROGRESS),
-        ValueError (unknown key in `details`, or a transport given while none is needed) and
-        IncompleteOffer (missing information).
+        ValueError (unknown key in `details`, or a transport given while none is needed),
+        Django's ValidationError (the acceptance date is before the date of the offer: team
+        decision of 2026-11-29, CR-11) and IncompleteOffer (missing information).
         """
         require_active_member(member)
         if self.status != OfferStatus.IN_PROGRESS:
@@ -141,6 +143,7 @@ class Offer(Order):
             if not self.transport_needed:
                 self.transport = None
             self.acceptance_date = details.get("acceptance_date") or clock.today()
+            self._check_acceptance_date()
             missing = self.missing_fields()
             if missing:
                 raise IncompleteOffer(missing)
@@ -153,6 +156,16 @@ class Offer(Order):
                 self.transport_needed,
             ) = before
             raise
+
+    def _check_acceptance_date(self) -> None:
+        reception = self._meta.get_field("reception_date").to_python(self.reception_date)
+        if self.acceptance_date < reception:
+            raise ValidationError(
+                {
+                    "acceptance_date": "The acceptance date cannot be before the date of the "
+                    f"offer ({reception:%d/%m/%Y})."
+                }
+            )
 
     def refuse(self, member) -> None:
         """Refuse the offer (kept in the database for the statistics).

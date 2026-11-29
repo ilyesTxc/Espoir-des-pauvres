@@ -3,9 +3,14 @@
 {% block title %}Offers - L'espoir des Pauvres{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>Offers to process</h1>
+  <h1>{% if to_process %}Offers to process{% else %}Offers{% endif %}</h1>
   <a class="button" href="{% url 'offer_new' %}">New offer</a>
 </div>
+<form method="get" action="{% url 'offers' %}" class="inline-form">
+  <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+  {{ form.status }}
+  <button type="submit" class="button secondary">Filter</button>
+</form>
 {% if offers %}
 <div class="scroll">
 <table class="table">
@@ -23,6 +28,6 @@
 </table>
 </div>
 {% else %}
-<p class="note">No offer to process. Refused, expired and received offers stay in the database for the statistics.</p>
+{% if to_process %}<p class="note">No offer to process. Refused, expired and received offers stay in the database for the statistics: choose another filter to see them.</p>{% else %}<p class="note">No offer.</p>{% endif %}
 {% endif %}
 {% endblock %}

@@ -70,8 +70,8 @@ class ConsignmentDeposit(Redistribution):
 
         TODO(question): may a member also record the sale (e.g. told by phone)? Today only the
         dépôt-vente, through its link (use case "Confirm the sale and the amount paid back (link)").
-        TODO(question): should the sale date be checked (not before the deposit, not in the
-        future)? Today any date is accepted.
+        The sale date is not compared with the other dates (team decision of 2026-11-29, CR-11:
+        only the transport and acceptance dates are checked).
         """
         self._check_shop_confirmation(confirmation)
         if not isinstance(date, dt.date) or isinstance(date, dt.datetime):

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import datetime as dt
+
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
@@ -11,13 +13,22 @@ from app.permissions import require_active_member
 
 DONOR_KEYS = {"name", "phone", "address", "email"}
 LINE_KEYS = {"category", "nature", "quantity", "description", "properties"}
-# The offers a member still has something to do with. Refused and expired offers disappear from the
-# lists but stay in the database for the statistics. TODO(question): is CONFIRMED (waiting for the
-# delivery) still "to process", and RECEIVED no longer?
+# The offers a member still has something to do with (the default filter of the list, team decision
+# of 2026-11-29, CR-07): in progress, waiting for the confirmations, confirmed and waiting for the
+# delivery. Refused, expired and received offers stay in the database for the statistics and are
+# shown with the other filters.
 TO_PROCESS = (
     OfferStatus.IN_PROGRESS,
     OfferStatus.AWAITING_CONFIRMATION,
     OfferStatus.CONFIRMED,
+)
+# The filters of the offers list: the default one, every offer, or one status.
+TO_PROCESS_FILTER = "to-process"
+ALL_FILTER = "all"
+OFFER_FILTERS = (TO_PROCESS_FILTER, ALL_FILTER, *OfferStatus.values)
+NOT_CORRECTABLE = (
+    "This offer can no longer be corrected: only an offer in progress, before its acceptance, "
+    "can be corrected."
 )
 
 
@@ -109,6 +120,77 @@ class OfferService:
         """The member confirms the receipt of a CONFIRMED offer without transport (the rule of
         confirm_receipt and Offer.receive); the offer sheet shows the button then."""
         return offer.status == OfferStatus.CONFIRMED and not offer.transport_needed
+
+    def offers(self, filter_key: str = TO_PROCESS_FILTER):
+        """The offers list (CR-07): `filter_key` is "to-process" (the default), "all" or a status.
+        Oldest first. Raises ValueError for an unknown filter."""
+        if filter_key not in OFFER_FILTERS:
+            raise ValueError(f"Unknown filter: {filter_key!r}")
+        if filter_key == TO_PROCESS_FILTER:
+            return self.offers_to_process()
+        offers = Offer.objects.all()
+        if filter_key != ALL_FILTER:
+            offers = offers.filter(status=filter_key)
+        return offers.order_by("reception_date", "pk")
+
+    def check_correctable(self, offer: Offer) -> None:
+        """An offer is corrected (its fields and its lines) only while it is IN_PROGRESS, before
+        its acceptance (team decision of 2026-11-29, CR-07). Raises InvalidOrderState."""
+        if offer.status != OfferStatus.IN_PROGRESS:
+            raise InvalidOrderState(NOT_CORRECTABLE)
+
+    def correct_offer(
+        self, member, reference: str, donor_data: dict, *, reception_date, transport_needed: bool
+    ) -> Offer:
+        """Correct an offer in progress: its donor (name and phone required, email valid; the
+        donor's record is corrected), its date and whether a transport is needed. All or nothing.
+        Raises PermissionDenied, ValueError (unknown key), Offer.DoesNotExist, InvalidOrderState
+        (not in progress) and Django's ValidationError."""
+        require_active_member(member)
+        self._check_keys(donor_data, DONOR_KEYS, "donor")
+        fields = {key: (donor_data.get(key) or "").strip() for key in DONOR_KEYS}
+        with transaction.atomic():
+            offer = Offer.objects.select_for_update().get(reference=reference)
+            self.check_correctable(offer)
+            self._check_donor(fields)
+            if not isinstance(reception_date, dt.date):
+                raise ValidationError({"reception_date": "The date of the offer is required."})
+            donor = offer.donor
+            for key, value in fields.items():
+                setattr(donor, key, value)
+            donor.save(update_fields=list(fields))
+            offer.reception_date, offer.transport_needed = reception_date, bool(transport_needed)
+            offer.save(update_fields=["reception_date", "transport_needed"])
+        return offer
+
+    def correct_line(self, member, reference: str, line_id: int, line: dict) -> OfferLine:
+        """Correct a line of an offer in progress (every field given replaces the old one). Raises
+        PermissionDenied, ValueError, Offer.DoesNotExist, OfferLine.DoesNotExist,
+        InvalidOrderState and Django's ValidationError."""
+        require_active_member(member)
+        self._check_keys(line, LINE_KEYS, "line")
+        with transaction.atomic():
+            offer = Offer.objects.select_for_update().get(reference=reference)
+            self.check_correctable(offer)
+            corrected = offer.lines.get(pk=line_id)
+            for key, value in line.items():
+                setattr(corrected, key, value)
+            corrected.full_clean()
+            corrected.save()
+        return corrected
+
+    def remove_line(self, member, reference: str, line_id: int) -> None:
+        """Remove a line of an offer in progress; the last line stays (an offer needs at least
+        one). Raises PermissionDenied, Offer.DoesNotExist, OfferLine.DoesNotExist,
+        InvalidOrderState and Django's ValidationError."""
+        require_active_member(member)
+        with transaction.atomic():
+            offer = Offer.objects.select_for_update().get(reference=reference)
+            self.check_correctable(offer)
+            line = offer.lines.get(pk=line_id)
+            if offer.lines.count() <= 1:
+                raise ValidationError({"lines": "An offer needs at least one line."})
+            line.delete()
 
     def offers_to_process(self):
         """The list of offers to process: in progress, waiting for confirmation, or confirmed and

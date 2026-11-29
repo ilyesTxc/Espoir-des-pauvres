@@ -2,11 +2,13 @@
 {% load labels %}
 {% block title %}Offer {{ offer.reference }} - L'espoir des Pauvres{% endblock %}
 {% block content %}
-<p><a href="{% url 'offers' %}">← Offers to process</a></p>
+<p><a href="{% url 'offers' %}">← Offers</a></p>
 <div class="page-head">
   <h1>Offer {{ offer.reference }}</h1>
   <div class="print">
+    {% if in_progress %}<a class="button" href="{% url 'offer_edit' offer.reference %}">Correct the offer</a>{% endif %}
     <a class="button secondary" href="{% url 'offer_tracking_pdf' offer.reference %}" target="_blank" rel="noopener">Print as PDF</a>
+    <a class="button secondary" href="{% url 'offer_reception_pdf' offer.reference %}" target="_blank" rel="noopener">Reception shuttle sheet (PDF)</a>
     {% if items %}
     <a class="button secondary" href="{% url 'offer_referencing_pdf' offer.reference %}" target="_blank" rel="noopener">Referencing sheet (PDF)</a>
     <a class="button secondary" href="{% url 'offer_items_pdf' offer.reference %}" target="_blank" rel="noopener">A4 item sheets (PDF)</a>
@@ -29,13 +31,14 @@
 <h2>Offered items</h2>
 <div class="scroll">
 <table class="table">
-  <thead><tr><th>Category</th><th>Nature</th><th>Quantity</th><th>Description</th><th>Properties</th></tr></thead>
+  <thead><tr><th>Category</th><th>Nature</th><th>Quantity</th><th>Description</th><th>Properties</th>{% if in_progress %}<th></th>{% endif %}</tr></thead>
   <tbody>
     {% for l in lines %}
     <tr><td>{{ l.category.name }}</td><td>{{ l.nature }}</td><td>{{ l.quantity }}</td><td>{{ l.description }}</td>
-      <td>{% for name, value in l.properties.items %}{{ name }}: {{ value }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>
+      <td>{% for name, value in l.properties.items %}{{ name }}: {{ value }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+      {% if in_progress %}<td><a href="{% url 'offer_line_edit' offer.reference l.pk %}">Correct</a></td>{% endif %}</tr>
     {% empty %}
-    <tr><td colspan="5" class="note">No line.</td></tr>
+    <tr><td colspan="6" class="note">No line.</td></tr>
     {% endfor %}
   </tbody>
 </table>

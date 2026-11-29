@@ -65,9 +65,8 @@ class Redistribution(Order):
         not an active member), InvalidItemState ("This item is no longer in stock") and
         InvalidOrderState (already recorded).
 
-        TODO(question) (Step 17 review): the dates are not compared (a hand-over or deposit date
-        before the item entered the stock, a request date after the redistribution date, a date in
-        the future are accepted). Which orders of dates must be refused?
+        Dates (team decision of 2026-11-29, CR-11): the transport of a direct gift is not before
+        its request date (DirectGift.clean); the other dates are not compared.
         """
         self.full_clean()
         require_active_member(self.created_by)

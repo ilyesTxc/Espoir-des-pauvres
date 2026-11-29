@@ -5,6 +5,7 @@ import datetime as dt
 import factory
 from django.contrib.auth.hashers import make_password
 
+from app import clock
 from app.enums import LocationKind, NotificationKind, PartyType, RequesterKind
 from app.models import (
     Beneficiary,
@@ -74,7 +75,7 @@ class TransportFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = Transport
 
-    date = dt.date(2026, 1, 15)
+    date = dt.date(2026, 3, 15)  # after the request dates of the tests (CR-11, Step 17c)
 
 
 class DonorFactory(factory.django.DjangoModelFactory):
@@ -106,6 +107,8 @@ class BeneficiaryFactory(factory.django.DjangoModelFactory):
 
 
 DEFAULT_PASSWORD = "correct-horse-1"
+# The default date of a test offer, before the acceptance dates used by the tests.
+OFFERS_FROM = dt.date(2026, 1, 2)
 
 
 class MemberFactory(factory.django.DjangoModelFactory):
@@ -154,6 +157,9 @@ class OfferFactory(factory.django.DjangoModelFactory):
 
     created_by = factory.SubFactory(MemberFactory)
     donor = factory.SubFactory(DonorFactory)
+    # The tests accept offers at dates of 2026 (freeze_time): an offer is never dated after its
+    # acceptance (CR-11, Step 17c). A test frozen before 2026 gets the frozen day.
+    reception_date = factory.LazyFunction(lambda: min(clock.today(), OFFERS_FROM))
 
 
 class OfferLineFactory(factory.django.DjangoModelFactory):

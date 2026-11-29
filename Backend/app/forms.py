@@ -12,6 +12,7 @@ import math
 from django import forms
 
 from app.enums import LocationKind, OfferDecision
+from app.labels import label
 from app.models import (
     Beneficiary,
     Carrier,
@@ -21,6 +22,7 @@ from app.models import (
     StorageLocation,
     Vehicle,
 )
+from app.services.offer_service import ALL_FILTER, OFFER_FILTERS, TO_PROCESS_FILTER
 from app.services.search_service import OPERATORS
 
 DATE = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
@@ -81,6 +83,53 @@ class DonorForm(forms.Form):
         return {k: v for k, v in self.cleaned_data.items() if v}
 
 
+class OfferFilterForm(forms.Form):
+    """The filter of the offers list (CR-07): offers to process (default), all, or one status."""
+
+    status = forms.ChoiceField(label="Show", required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        names = {TO_PROCESS_FILTER: "Offers to process", ALL_FILTER: "All offers"}
+        self.fields["status"].choices = [
+            (key, names.get(key) or label(key, "offer")) for key in OFFER_FILTERS
+        ]
+
+    def filter_key(self) -> str:
+        """The chosen filter; the default one when nothing (or something unknown) is sent."""
+        if self.is_bound and self.is_valid() and self.cleaned_data["status"]:
+            return self.cleaned_data["status"]
+        return TO_PROCESS_FILTER
+
+
+class OfferEditForm(forms.Form):
+    """The correction of an offer in progress (CR-07): its donor, its date, the transport."""
+
+    name = forms.CharField(label="Donor's name", required=False)
+    phone = forms.CharField(label="Phone", required=False)
+    address = forms.CharField(label="Address", required=False, widget=TEXT_AREA)
+    email = forms.CharField(label="Email", required=False)
+    reception_date = forms.DateField(label="Date of the offer", required=False, widget=DATE)
+    transport_needed = forms.BooleanField(
+        label="Transport needed (otherwise the donor brings the items)", required=False
+    )
+
+    @staticmethod
+    def initial_of(offer) -> dict:
+        donor = offer.donor
+        return {
+            "name": donor.name,
+            "phone": donor.phone,
+            "address": donor.address,
+            "email": donor.email,
+            "reception_date": offer.reception_date,
+            "transport_needed": offer.transport_needed,
+        }
+
+    def donor_data(self) -> dict:
+        return {key: self.cleaned_data[key] for key in ("name", "phone", "address", "email")}
+
+
 class OfferForm(forms.Form):
     transport_needed = forms.BooleanField(
         label="Transport needed (otherwise the donor brings the items)",
@@ -108,6 +157,22 @@ class LineForm(forms.Form):
     def line(self) -> dict:
         """The line as OfferService takes it (empty fields left out: the defaults apply)."""
         return {k: v for k, v in self.cleaned_data.items() if v not in (None, "", {})}
+
+    def full_line(self) -> dict:
+        """Every field of the line, empty ones too: a correction replaces each field (CR-07)."""
+        return dict(self.cleaned_data)
+
+    @staticmethod
+    def initial_of(line) -> dict:
+        """The form's values for an existing line (the properties as "name: value" lines)."""
+        properties = "\n".join(f"{name}: {value}" for name, value in line.properties.items())
+        return {
+            "category": line.category_id,
+            "nature": line.nature,
+            "quantity": line.quantity,
+            "description": line.description,
+            "properties": properties,
+        }
 
 
 class BaseLineFormSet(forms.BaseFormSet):

@@ -3,6 +3,7 @@
 Every document has the name of the association in its header (ASSOCIATION_NAME), its own title,
 and the print date and page number in its footer. Documents of the design:
 - offers (use case "Print offer documents"): `tracking_sheet` (the offer sheet),
+  `reception_sheet` (the reception shuttle sheet, CR-08),
   `referencing_sheet` (the references of the items created at delivery), `item_sheet` (the A4
   item sheets, activity diagram 2);
 - stock (use case "Print stock documents"): `stock_sheet`, `item_sheet`;
@@ -116,6 +117,61 @@ class PdfService:
                     [0.18, 0.42, 0.22, 0.18],
                 )
             )
+        return doc.pdf()
+
+    def reception_sheet(self, offer) -> bytes:
+        """The reception shuttle sheet of an offer (F1.6, US11; content decided by the team on
+        2026-11-29, CR-08): the reference, the donor, the carriers and the date of the transport,
+        the lines (nature, quantity, description) and the signature boxes of the donor, the
+        carrier and the association member."""
+        doc = layout.Document(f"Reception shuttle sheet - offer {offer.reference}")
+        doc.add(
+            Paragraph(f"Reception shuttle sheet {layout.text(offer.reference)}", STYLES["title"])
+        )
+        transport = offer.transport if offer.transport_needed else None
+        carriers = transport.carriers.order_by("name") if transport is not None else []
+        doc.add(
+            layout.facts(
+                [
+                    ("Offer", offer.reference),
+                    ("Received on", offer.reception_date),
+                    (
+                        "Planned storage place",
+                        offer.planned_location.name if offer.planned_location_id else None,
+                    ),
+                ]
+            )
+        )
+        doc.section("Donor")
+        donor = offer.donor
+        doc.add(
+            layout.facts([("Name", donor.name), ("Phone", donor.phone), ("Address", donor.address)])
+        )
+        doc.section("Transport")
+        if not offer.transport_needed:
+            doc.add(Paragraph("No transport: the donor brings the items.", STYLES["body"]))
+        else:
+            doc.add(
+                layout.facts(
+                    [
+                        ("Date", transport.date if transport is not None else "Not planned yet"),
+                        ("Carriers", ", ".join(c.name for c in carriers) or None),
+                    ]
+                )
+            )
+        doc.section("Items")
+        doc.add(
+            layout.table(
+                ["Nature", "Quantity", "Description"],
+                [
+                    [line.nature, line.quantity, line.description]
+                    for line in offer.lines.order_by("pk")
+                ],
+                [0.3, 0.12, 0.58],
+            )
+        )
+        doc.section("Signatures")
+        doc.add(layout.signatures(["Donor", "Carrier", "Association member"]))
         return doc.pdf()
 
     def referencing_sheet(self, offer) -> bytes:

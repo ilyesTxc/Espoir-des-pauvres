@@ -1,18 +1,29 @@
-"""Offer pages (sequence diagram 1, activity diagram 2): the list to process, a new offer with its
-lines, the offer sheet with its decision and the state of its confirmations."""
+"""Offer pages (sequence diagram 1, activity diagram 2): the list of the offers (filtered by state,
+CR-07), a new offer with its lines, the offer sheet with its decision and the state of its
+confirmations, the correction of an offer in progress (CR-07)."""
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.http import Http404
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from app.clock import LINK_VALIDITY
 from app.enums import OfferDecision
 from app.exceptions import IncompleteOffer, InvalidOrderState
-from app.forms import DecisionForm, DonorForm, LineForm, LineFormSet, OfferForm
-from app.models import Item
+from app.forms import (
+    DecisionForm,
+    DonorForm,
+    LineForm,
+    LineFormSet,
+    OfferEditForm,
+    OfferFilterForm,
+    OfferForm,
+)
+from app.models import Item, OfferLine
 from app.services import OfferService, TransportService
+from app.services.offer_service import TO_PROCESS_FILTER
 from app.views.access import member_required
 from app.views.errors import show_errors
 from app.views.lookups import offer_or_404
@@ -36,8 +47,15 @@ DECIDED = {
 
 @member_required
 def offer_list(request):
-    offers = OfferService().offers_to_process().select_related("donor")
-    return render(request, "offers/list.html", {"offers": offers})
+    """Every offer, filtered by state; by default the offers to process (CR-07)."""
+    form = OfferFilterForm(request.GET or None)
+    key = form.filter_key()
+    offers = OfferService().offers(key).select_related("donor")
+    return render(
+        request,
+        "offers/list.html",
+        {"offers": offers, "form": form, "to_process": key == TO_PROCESS_FILTER},
+    )
 
 
 @member_required
@@ -131,7 +149,105 @@ def offer_receive(request, reference):
     return redirect("offer_detail", reference)
 
 
+@require_http_methods(["GET", "POST"])
+@member_required
+def offer_edit(request, reference):
+    """Correct an offer in progress: its donor, its date, the transport (CR-07)."""
+    offer = offer_or_404(reference)
+    refused = _not_correctable(request, offer)
+    if refused is not None:
+        return refused
+    form = OfferEditForm(request.POST or None, initial=OfferEditForm.initial_of(offer))
+    if request.method == "POST" and form.is_valid():
+        try:
+            with once(request):
+                OfferService().correct_offer(
+                    request.member,
+                    reference,
+                    form.donor_data(),
+                    reception_date=form.cleaned_data["reception_date"],
+                    transport_needed=form.cleaned_data["transport_needed"],
+                )
+        except AlreadySent:
+            messages.info(request, "This form was already sent.")
+            return redirect("offer_detail", reference)
+        except InvalidOrderState as error:  # accepted meanwhile
+            messages.error(request, str(error))
+            return redirect("offer_detail", reference)
+        except ValidationError as error:
+            show_errors(form, error)
+        else:
+            messages.success(request, f"Offer {reference} corrected.")
+            return redirect("offer_detail", reference)
+    return render(request, "offers/edit.html", {"offer": offer, "form": form})
+
+
+@require_http_methods(["GET", "POST"])
+@member_required
+def offer_line_edit(request, reference, pk):
+    """Correct a line of an offer in progress (CR-07)."""
+    offer = offer_or_404(reference)
+    line = _line_or_404(offer, pk)
+    refused = _not_correctable(request, offer)
+    if refused is not None:
+        return refused
+    form = LineForm(request.POST or None, prefix="line", initial=LineForm.initial_of(line))
+    if request.method == "POST" and form.is_valid():
+        try:
+            with once(request):
+                OfferService().correct_line(request.member, reference, pk, form.full_line())
+        except AlreadySent:
+            messages.info(request, "This form was already sent.")
+            return redirect("offer_detail", reference)
+        except InvalidOrderState as error:
+            messages.error(request, str(error))
+            return redirect("offer_detail", reference)
+        except ValidationError as error:
+            show_errors(form, error)
+        else:
+            messages.success(request, "Line corrected.")
+            return redirect("offer_detail", reference)
+    return render(
+        request, "offers/line_edit.html", {"offer": offer, "offer_line": line, "form": form}
+    )
+
+
+@require_POST
+@member_required
+def offer_line_delete(request, reference, pk):
+    """Remove a line of an offer in progress; the last line stays (CR-07)."""
+    offer = offer_or_404(reference)
+    _line_or_404(offer, pk)
+    try:
+        with once(request):
+            OfferService().remove_line(request.member, reference, pk)
+    except AlreadySent:
+        messages.info(request, "This form was already sent.")
+    except (InvalidOrderState, ValidationError) as error:
+        messages.error(request, " ".join(getattr(error, "messages", [str(error)])))
+    else:
+        messages.success(request, "Line removed.")
+    return redirect("offer_detail", reference)
+
+
 # --- helpers -------------------------------------------------------------------------------
+
+
+def _not_correctable(request, offer):
+    """The offer sheet with the reason when the offer can no longer be corrected, else None."""
+    try:
+        OfferService().check_correctable(offer)
+    except InvalidOrderState as error:
+        messages.error(request, str(error))
+        return redirect("offer_detail", offer.reference)
+    return None
+
+
+def _line_or_404(offer, pk):
+    try:
+        return offer.lines.get(pk=pk)
+    except OfferLine.DoesNotExist:
+        raise Http404("Unknown line.") from None
 
 
 def _decision_form(offer) -> DecisionForm:

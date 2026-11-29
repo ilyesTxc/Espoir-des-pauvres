@@ -34,6 +34,18 @@ urlpatterns = [
     path("offers/<str:reference>/decision/", offers.offer_decide, name="offer_decide"),
     path("offers/<str:reference>/line/", offers.offer_add_line, name="offer_add_line"),
     path("offers/<str:reference>/receipt/", offers.offer_receive, name="offer_receive"),
+    path("offers/<str:reference>/edit/", offers.offer_edit, name="offer_edit"),
+    path("offers/<str:reference>/lines/<int:pk>/", offers.offer_line_edit, name="offer_line_edit"),
+    path(
+        "offers/<str:reference>/lines/<int:pk>/delete/",
+        offers.offer_line_delete,
+        name="offer_line_delete",
+    ),
+    path(
+        "offers/<str:reference>/pdf/reception/",
+        pdf.offer_reception_pdf,
+        name="offer_reception_pdf",
+    ),
     path("offers/<str:reference>/pdf/tracking/", pdf.offer_tracking_pdf, name="offer_tracking_pdf"),
     path(
         "offers/<str:reference>/pdf/referencing/",

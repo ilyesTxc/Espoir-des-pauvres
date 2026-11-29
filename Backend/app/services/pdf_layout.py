@@ -144,3 +144,31 @@ def table(headers, rows, fractions=None):
         )
     )
     return table
+
+
+SIGNATURE_HEIGHT = 28 * mm  # room to sign by hand
+
+
+def signatures(roles) -> Table:
+    """One signature box per role ("Donor", "Carrier"...): the role, then lines for the name and
+    the date, and room to sign."""
+    roles = list(roles)
+    cells = [
+        [cell(role, "head") for role in roles],
+        [cell("Name:\nDate:\nSignature:") for _ in roles],
+    ]
+    box = Table(
+        cells,
+        colWidths=[WIDTH / len(roles)] * len(roles),
+        rowHeights=[None, SIGNATURE_HEIGHT],
+    )
+    box.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), HEAD),
+                ("GRID", (0, 0), (-1, -1), 0.5, GRID),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ]
+        )
+    )
+    return box

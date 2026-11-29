@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Correct a line of {{ offer.reference }} - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<p><a href="{% url 'offer_detail' offer.reference %}">← Offer {{ offer.reference }}</a></p>
+<h1>Correct the line "{{ offer_line }}"</h1>
+<form method="post" action="{% url 'offer_line_edit' offer.reference offer_line.pk %}" class="card sheet">
+  {% csrf_token %}
+  <input type="hidden" name="submission" value="{{ submission_key }}">
+  {% include "includes/errors.html" with form=form %}
+  <div class="grid">{% include "includes/fields.html" with form=form %}</div>
+  <button type="submit" class="button">Save the line</button>
+  <a class="button secondary" href="{% url 'offer_detail' offer.reference %}">Cancel</a>
+</form>
+<form method="post" action="{% url 'offer_line_delete' offer.reference offer_line.pk %}" class="card">
+  {% csrf_token %}
+  <input type="hidden" name="submission" value="{{ submission_key }}-remove">
+  <p>Remove this line from the offer (the last line of an offer cannot be removed).</p>
+  <button type="submit" class="button danger">Remove the line</button>
+</form>
+{% endblock %}
