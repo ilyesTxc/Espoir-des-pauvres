@@ -7,7 +7,7 @@
   <a class="tile" href="{% url name %}"><strong>{{ section.0 }}</strong><span>{{ section.1 }}</span></a>
   {% endfor %}
   {% if user.is_admin %}
-  <a class="tile" href="{% url 'administration' %}"><strong>Administration</strong><span>Accounts, backup and restore, annual report, settings.</span></a>
+  <a class="tile" href="{% url 'administration' %}"><strong>Administration</strong><span>Accounts, backup and restore, reference data, annual report.</span></a>
   {% endif %}
 </div>
 {% endblock %}

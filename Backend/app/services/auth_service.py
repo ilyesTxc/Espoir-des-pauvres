@@ -2,11 +2,13 @@ from __future__ import annotations
 
 from django.contrib.auth import BACKEND_SESSION_KEY, get_user, login, logout
 from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.db import transaction
 
 from app.exceptions import InvalidCredentials, TooManyAttempts
 from app.models import LoginThrottle, Member
+from app.permissions import require_admin
 
 _BACKEND = "django.contrib.auth.backends.ModelBackend"
 # Shared counter for requests without an address (reserved documentation range, TEST-NET-1).
@@ -22,9 +24,8 @@ def client_ip(request) -> str:
     return request.META.get("REMOTE_ADDR") or UNKNOWN_IP
 
 
-def _require_admin(actor: Member | None) -> None:
-    if actor is None or not actor.is_admin:
-        raise PermissionDenied("Only an administrator can manage accounts.")
+def _require_admin(actor) -> None:
+    require_admin(actor, "manage accounts")
 
 
 class AuthService:
@@ -89,6 +90,41 @@ class AuthService:
             username=username, password=password, full_name=full_name, phone=phone, email=email
         )
 
+    def update_member(
+        self,
+        actor: Member | None,
+        member: Member,
+        *,
+        full_name: str,
+        email: str = "",
+        phone: str = "",
+        is_admin: bool | None = None,
+    ) -> Member:
+        """An administrator changes an account: name (required), email (valid if given), phone,
+        and the administrator role (team decision of 2026-11-29, CR-09). The last active
+        administrator keeps the role. All or nothing. Raises PermissionDenied and Django's
+        ValidationError. The username is never changed."""
+        _require_admin(actor)
+        full_name, email = _checked_account(full_name, email)
+        with transaction.atomic():
+            if is_admin is False:
+                _keep_one_administrator(member)
+            member.full_name, member.email, member.phone = full_name, email, (phone or "").strip()
+            member.save(update_fields=["full_name", "email", "phone"])
+            if is_admin is not None and is_admin != member.is_staff:
+                member.set_admin_role(is_admin)
+        return member
+
+    def set_member_password(self, actor: Member | None, member: Member, password: str) -> None:
+        """An administrator sets a new password for an account (Django's password rules); every
+        session of that member ends (CR-09). Raises PermissionDenied and Django's
+        ValidationError."""
+        _require_admin(actor)
+        validate_password(password, user=member)
+        member.set_password(password)
+        member.save(update_fields=["password"])
+        member.log_out()
+
     def members(self, actor: Member | None):
         """Every account, by username. Only an administrator may list them."""
         _require_admin(actor)
@@ -107,3 +143,29 @@ class AuthService:
         """Reactivate an account. Only an administrator may do it (PermissionDenied otherwise)."""
         _require_admin(actor)
         member.reactivate()
+
+
+def _checked_account(full_name, email) -> tuple[str, str]:
+    """The name (required) and the email (valid if given), stripped. Raises ValidationError."""
+    full_name, email = (full_name or "").strip(), (email or "").strip()
+    errors = {}
+    if not full_name:
+        errors["full_name"] = "The full name is required."
+    if email:
+        try:
+            validate_email(email)
+        except ValidationError:
+            errors["email"] = "Enter a valid email address."
+    if errors:
+        raise ValidationError(errors)
+    return full_name, email
+
+
+def _keep_one_administrator(member: Member) -> None:
+    """Refuse to remove the role of the last active administrator. The administrators are locked
+    until the end of the transaction, so two removals at the same time cannot both pass."""
+    admins = list(Member.objects.select_for_update().filter(is_active=True, is_staff=True))
+    if member.is_staff and member.is_active and len(admins) <= 1:
+        raise ValidationError(
+            {"is_admin": "This is the last administrator: the role cannot be removed."}
+        )

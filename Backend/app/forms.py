@@ -299,3 +299,112 @@ class AccountForm(forms.Form):
     password = forms.CharField(label="Password", strip=False, widget=forms.PasswordInput)
     phone = forms.CharField(label="Phone", required=False)
     email = forms.CharField(label="Email", required=False)
+
+
+class AccountEditForm(forms.Form):
+    """An administrator changes an account (CR-09); the username is never changed."""
+
+    full_name = forms.CharField(label="Full name", max_length=200, required=False)
+    phone = forms.CharField(label="Phone", max_length=30, required=False)
+    email = forms.CharField(label="Email", required=False)
+    is_admin = forms.BooleanField(label="Administrator", required=False)
+
+
+class SetPasswordForm(forms.Form):
+    """An administrator sets a new password for an account (CR-09)."""
+
+    password = forms.CharField(label="New password", strip=False, widget=forms.PasswordInput)
+    password_again = forms.CharField(
+        label="New password again", strip=False, widget=forms.PasswordInput
+    )
+
+    def clean(self):
+        data = super().clean()
+        if data.get("password") != data.get("password_again"):
+            self.add_error("password_again", "The two passwords are not the same.")
+        return data
+
+
+class AnnualReportForm(forms.Form):
+    """The year of the annual report (CR-10): one of the years that have data."""
+
+    year = forms.TypedChoiceField(label="Year", coerce=int)
+
+    def __init__(self, *args, years=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["year"].choices = [(y, y) for y in years]
+
+
+# =================================== reference data ===========================================
+# The forms of the reference data pages (administrators, CR-06). The rules (a garde-meuble kind,
+# no category under its own subcategory) are ReferenceDataService's.
+
+
+class CategoryForm(forms.ModelForm):
+    class Meta:
+        model = Category
+        fields = ["name", "parent"]
+        labels = {"name": "Name", "parent": "Parent category (empty: a main category)"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        parents = Category.objects.order_by("name")
+        if self.instance.pk is not None:
+            parents = parents.exclude(pk=self.instance.pk)
+        self.fields["parent"].queryset = parents
+
+
+class StorageLocationForm(forms.ModelForm):
+    class Meta:
+        model = StorageLocation
+        fields = ["name", "address"]
+        labels = {"name": "Name", "address": "Address"}
+        widgets = {"address": TEXT_AREA}
+
+
+class ConsignmentShopForm(forms.ModelForm):
+    class Meta:
+        model = ConsignmentShop
+        fields = ["name", "phone", "email", "address"]
+        labels = {"name": "Name", "phone": "Phone", "email": "Email", "address": "Address"}
+        widgets = {"address": TEXT_AREA}
+
+
+class CarrierForm(forms.ModelForm):
+    class Meta:
+        model = Carrier
+        fields = ["name", "phone", "email"]
+        labels = {"name": "Name", "phone": "Phone", "email": "Email"}
+
+
+class VehicleForm(forms.ModelForm):
+    class Meta:
+        model = Vehicle
+        fields = ["plate_number", "type"]
+        labels = {"plate_number": "Plate number", "type": "Type (e.g. van, truck)"}
+
+
+class BeneficiaryForm(forms.ModelForm):
+    class Meta:
+        model = Beneficiary
+        fields = ["name", "phone", "email", "address"]
+        labels = {"name": "Name", "phone": "Phone", "email": "Email", "address": "Address"}
+        widgets = {"address": TEXT_AREA}
+
+
+class RequesterForm(forms.ModelForm):
+    class Meta:
+        model = Requester
+        fields = ["name", "kind"]
+        labels = {"name": "Name", "kind": "Kind"}
+
+
+REFERENCE_FORMS = {
+    "categories": CategoryForm,
+    "storage-places": StorageLocationForm,
+    "depot-ventes": ConsignmentShopForm,
+    "carriers": CarrierForm,
+    "vehicles": VehicleForm,
+    "beneficiaries": BeneficiaryForm,
+    "requesters": RequesterForm,
+}

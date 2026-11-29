@@ -2,20 +2,22 @@ from __future__ import annotations
 
 import logging
 
-from django.core.exceptions import PermissionDenied
-
 from app.enums import BackupKind
-from app.exceptions import BackupCorrupted, BackupFailed
+from app.exceptions import BackupCorrupted, BackupError, BackupFailed
 from app.gateways import get_gateway
 from app.messages import backup_failed_message
 from app.models import Backup, Member
+from app.permissions import require_admin
 
 logger = logging.getLogger(__name__)
 
 
+# The number of backups kept (team decision of 2026-11-29, CR-32): about a month of nightly backups.
+KEPT_BACKUPS = 30
+
+
 def _require_admin(actor) -> None:
-    if actor is None or not getattr(actor, "is_admin", False):
-        raise PermissionDenied("Only an administrator can manage the backups.")
+    require_admin(actor, "manage the backups")
 
 
 class BackupService:
@@ -28,13 +30,14 @@ class BackupService:
     - Restore: an administrator, explicitly confirmed; the data of now is backed up first, so a
       restore can itself be undone.
 
-    TODO(question): how long are the backup files kept? Today they are never deleted (the folder
-    grows by one file a night).
+    Retention (team decision of 2026-11-29, CR-32): the KEPT_BACKUPS latest backups are kept; the
+    older ones (file and record) are deleted after each new backup.
     """
 
-    def create(self, kind: str = BackupKind.MANUAL, *, actor=None) -> Backup:
-        """Make a backup and return it (its file is checked). A MANUAL backup needs an
-        administrator (PermissionDenied). Raises BackupFailed."""
+    def create(self, kind: str = BackupKind.MANUAL, *, actor=None, keep=None) -> Backup:
+        """Make a backup and return it (its file is checked), then keep only the KEPT_BACKUPS
+        latest ones (`keep`, a backup, is never deleted). A MANUAL backup needs an administrator
+        (PermissionDenied). Raises BackupFailed."""
         if kind not in BackupKind.values:
             raise ValueError(f"Unknown backup kind: {kind!r}")
         if kind == BackupKind.MANUAL:
@@ -48,6 +51,7 @@ class BackupService:
                 logger.exception("Backup %s failed (attempt %s/%s).", kind, attempt, attempts)
                 failure = error
             else:
+                self._delete_old_backups(keep=keep)
                 return backup
         if kind == BackupKind.AUTO:
             self._alert_the_members(failure)
@@ -73,9 +77,24 @@ class BackupService:
             raise ValueError("Restoring replaces all the data: it must be confirmed.")
         if not backup.verify_integrity():
             raise BackupCorrupted("This backup file is missing or damaged: nothing was changed.")
-        safety = self.create(BackupKind.MANUAL, actor=actor)
+        safety = self.create(BackupKind.MANUAL, actor=actor, keep=backup)  # not the one restored
         backup.restore()
         return safety
+
+    @staticmethod
+    def _delete_old_backups(*, keep=None) -> list[Backup]:
+        """Delete the backups older than the KEPT_BACKUPS latest ones (file and record), except
+        `keep`. A file that cannot be deleted is logged; the record is deleted anyway."""
+        latest = Backup.objects.order_by("-created_at", "-pk").values_list("pk", flat=True)
+        kept = set(latest[:KEPT_BACKUPS]) | ({keep.pk} if keep is not None else set())
+        old = list(Backup.objects.exclude(pk__in=kept))
+        for backup in old:
+            try:
+                backup.path.unlink(missing_ok=True)
+            except (BackupError, OSError):
+                logger.exception("The old backup file %s could not be deleted.", backup.file_path)
+            backup.delete()
+        return old
 
     @staticmethod
     def _alert_the_members(error) -> None:

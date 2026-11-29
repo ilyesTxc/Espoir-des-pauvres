@@ -389,7 +389,7 @@ def test_each_page_shown_gets_a_new_key(browser):
 # ====================== R5: access control on every address of the site =======================
 
 PUBLIC = {"login", "confirmation"}
-SAMPLE_ARGS = {"reference": "REF-0001", "pk": 1, "token": "x"}
+SAMPLE_ARGS = {"reference": "REF-0001", "pk": 1, "token": "x", "kind": "carriers"}
 
 
 def every_address():

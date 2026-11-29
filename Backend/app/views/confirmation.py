@@ -79,25 +79,9 @@ def confirmation_view(request, token: str):
         return _closed(request, error)
     form = RefusalForm(request.POST or None)
     if request.method == "POST":
-        action = request.POST.get("action")
-        try:
-            if action == "confirm":
-                service.confirm(token)
-            elif action == "refuse":
-                form.is_valid()
-                service.refuse(token, form.cleaned_data.get("reason", ""))
-            else:
-                return HttpResponseBadRequest("Unknown answer.")
-        except InvalidReason as error:
-            form.add_error("reason", str(error))
-        except (ConfirmationError, OrderError) as error:
-            return _closed(request, error)
-        else:
-            return render(
-                request,
-                "confirmation/done.html",
-                {"outcome": action, "label": confirmation.order.specific().label},
-            )
+        answered = _answer(request, service, confirmation, form)
+        if answered is not None:
+            return answered
     order = confirmation.order.specific()
     return render(
         request,
@@ -111,6 +95,26 @@ def confirmation_view(request, token: str):
             "form": form,
         },
     )
+
+
+def _answer(request, service, confirmation, form):
+    """The party's answer (confirm, or refuse with a reason): the page to show, or None to show
+    the order again with the error of the reason."""
+    action, token = request.POST.get("action"), confirmation.token
+    if action not in ("confirm", "refuse"):
+        return HttpResponseBadRequest("Unknown answer.")
+    try:
+        if action == "confirm":
+            service.confirm(token)
+        else:
+            form.is_valid()
+            service.refuse(token, form.cleaned_data.get("reason", ""))
+    except InvalidReason as error:
+        form.add_error("reason", str(error))
+        return None
+    except (ConfirmationError, OrderError) as error:
+        return _closed(request, error)
+    return _done(request, action, confirmation.order.specific())
 
 
 def _follow_up(request, service, token, step, confirmation):

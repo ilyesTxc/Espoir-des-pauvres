@@ -60,9 +60,11 @@ def shuttle_sheet_pdf(request, pk):
     return pdf_response(PdfService().shuttle_sheet(redistribution), f"shuttle-sheet-{pk}")
 
 
-def pdf_response(content: bytes, name: str) -> HttpResponse:
-    """Shown in the browser (inline); never cached (the documents hold personal data)."""
+def pdf_response(content: bytes, name: str, *, download: bool = False) -> HttpResponse:
+    """Shown in the browser (inline), or downloaded (`download`); never cached (the documents
+    hold personal data)."""
     response = HttpResponse(content, content_type="application/pdf")
     safe = re.sub(r"[^A-Za-z0-9_-]", "_", name)
-    response["Content-Disposition"] = f'inline; filename="{safe}.pdf"'
+    disposition = "attachment" if download else "inline"
+    response["Content-Disposition"] = f'{disposition}; filename="{safe}.pdf"'
     return response

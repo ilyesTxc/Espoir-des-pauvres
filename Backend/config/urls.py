@@ -16,6 +16,7 @@ from app.views import (
     pages,
     pdf,
     redistributions,
+    reference_data,
     search,
     statistics,
     stock,
@@ -77,6 +78,34 @@ urlpatterns = [
         "administration/accounts/<int:pk>/reactivate/",
         administration.account_reactivate,
         name="account_reactivate",
+    ),
+    path(
+        "administration/accounts/<int:pk>/edit/",
+        administration.account_edit,
+        name="account_edit",
+    ),
+    path(
+        "administration/accounts/<int:pk>/password/",
+        administration.account_password,
+        name="account_password",
+    ),
+    path("administration/annual-report/", administration.annual_report, name="annual_report"),
+    # Reference data (administrators only, CR-06)
+    path("administration/settings/", reference_data.reference_index, name="reference_index"),
+    path(
+        "administration/settings/<slug:kind>/",
+        reference_data.reference_list,
+        name="reference_list",
+    ),
+    path(
+        "administration/settings/<slug:kind>/<int:pk>/",
+        reference_data.reference_edit,
+        name="reference_edit",
+    ),
+    path(
+        "administration/settings/<slug:kind>/<int:pk>/delete/",
+        reference_data.reference_delete,
+        name="reference_delete",
     ),
     path("administration/backups/", administration.backup_create, name="backup_create"),
     path(

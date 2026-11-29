@@ -2,16 +2,18 @@
 {% block title %}Administration - L'espoir des Pauvres{% endblock %}
 {% block content %}
 <h1>Administration</h1>
+{% include "administration/_nav.html" %}
 <h2>Accounts</h2>
 <div class="scroll">
 <table class="table">
-  <thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead>
+  <thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th><th></th></tr></thead>
   <tbody>
     {% for m in members %}
     <tr>
       <td>{{ m.username }}</td><td>{{ m.full_name }}</td><td>{{ m.email|default:"—" }}</td>
       <td>{% if m.is_staff %}Administrator{% else %}Member{% endif %}</td>
       <td>{% if m.is_active %}Active{% else %}Deactivated{% endif %}</td>
+      <td><a href="{% url 'account_edit' m.pk %}">Change</a></td>
       <td>
         {% if m.is_active %}
         <form method="post" action="{% url 'account_deactivate' m.pk %}">{% csrf_token %}<button type="submit" class="button secondary">Deactivate</button></form>

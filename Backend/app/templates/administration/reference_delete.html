@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ element }} - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<h1>Administration</h1>
+{% include "administration/_nav.html" %}
+<p><a href="{% url 'reference_list' kind.key %}">← {{ kind.title }}</a></p>
+<section class="card narrow">
+  <h2>Delete the {{ kind.singular }} "{{ element }}"</h2>
+  {% if usage %}
+  <p class="error" role="alert">This {{ kind.singular }} cannot be deleted: it is used by {{ usage|join:", " }}. It stays in the list; change it instead if needed.</p>
+  <a class="button secondary" href="{% url 'reference_list' kind.key %}">Back to the list</a>
+  {% else %}
+  <p>This {{ kind.singular }} is not used. Deleting it cannot be undone.</p>
+  <form method="post" action="{% url 'reference_delete' kind.key element.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="submission" value="{{ submission_key }}">
+    <button type="submit" class="button danger">Delete</button>
+    <a class="button secondary" href="{% url 'reference_list' kind.key %}">Cancel</a>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

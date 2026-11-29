@@ -57,6 +57,7 @@ LABELS = {
         "TAKEN_BACK": "Taken back from the dépôt-vente",
     },
     "location": {"GARDE_MEUBLE": "Garde-meuble", "DEPOT_VENTE": "Dépôt-vente"},
+    "requester": {"ORGANISATION": "Organisation", "INDIVIDUAL": "Individual"},
 }
 
 

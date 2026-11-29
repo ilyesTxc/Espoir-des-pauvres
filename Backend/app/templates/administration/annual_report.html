@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Annual report - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<h1>Administration</h1>
+{% include "administration/_nav.html" %}
+<section class="card narrow">
+  <h2>Annual report</h2>
+  <p class="note">The A4 PDF of a year: the period and every part of the statistics of that year.</p>
+  <form method="get" action="{% url 'annual_report' %}">
+    {% include "includes/errors.html" with form=form %}
+    {% include "includes/fields.html" with form=form %}
+    <button type="submit" class="button">Download the PDF</button>
+  </form>
+</section>
+{% endblock %}

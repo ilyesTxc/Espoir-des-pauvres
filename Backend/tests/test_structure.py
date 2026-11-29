@@ -98,6 +98,7 @@ SERVICES = {
     "PdfService": [],  # implemented in Step 11 (test_step11_pdf.py)
     "BackupService": [],  # implemented in Step 13 (test_step13_backup.py)
     "TransportService": [],  # not in the reference (Step 10)
+    "ReferenceDataService": [],  # not in the reference (Step 17b, F5.4 settings)
 }
 
 
