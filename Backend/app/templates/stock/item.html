@@ -1,21 +1,21 @@
 {% extends "base.html" %}
 {% load labels %}
-{% block title %}Objet {{ item.reference }} - L'espoir des Pauvres{% endblock %}
+{% block title %}Item {{ item.reference }} - L'espoir des Pauvres{% endblock %}
 {% block content %}
 <p><a href="{% url 'stock' %}">← Stock</a></p>
 <div class="page-head">
-  <h1>Objet {{ item.reference }}</h1>
-  <a class="button secondary" href="{% url 'item_pdf' item.reference %}" target="_blank" rel="noopener">Imprimer en PDF</a>
+  <h1>Item {{ item.reference }}</h1>
+  <a class="button secondary" href="{% url 'item_pdf' item.reference %}" target="_blank" rel="noopener">Print as PDF</a>
 </div>
 
 <section class="card">
   <dl class="summary">
-    <dt>État</dt><dd><span class="status">{{ item.status|label:"item" }}</span></dd>
-    <dt>Lieu</dt><dd>{{ item.current_location.name }}</dd>
-    <dt>Catégorie</dt><dd>{{ item.category.name }}</dd>
+    <dt>Status</dt><dd><span class="status">{{ item.status|label:"item" }}</span></dd>
+    <dt>Place</dt><dd>{{ item.current_location.name }}</dd>
+    <dt>Category</dt><dd>{{ item.category.name }}</dd>
     <dt>Description</dt><dd>{{ item.description }}</dd>
-    <dt>Entré le</dt><dd>{{ item.entry_date|date:"d/m/Y" }}</dd>
-    <dt>Offre</dt><dd><a href="{% url 'offer_detail' item.line.offer.reference %}">{{ item.line.offer.reference }}</a></dd>
+    <dt>Entered on</dt><dd>{{ item.entry_date|date:"d/m/Y" }}</dd>
+    <dt>Offer</dt><dd><a href="{% url 'offer_detail' item.line.offer.reference %}">{{ item.line.offer.reference }}</a></dd>
     {% for name, value in item.properties.items %}<dt>{{ name }}</dt><dd>{{ value }}</dd>{% endfor %}
   </dl>
 </section>
@@ -24,37 +24,37 @@
   {% if in_stock %}
   <form method="post" action="{% url 'item_move' item.reference %}" class="card">
     {% csrf_token %}
-    <h2>Changer de lieu</h2>
+    <h2>Change the place</h2>
     {% include "includes/fields.html" with form=move %}
-    <button type="submit" class="button">Déplacer</button>
+    <button type="submit" class="button">Move</button>
   </form>
   <div class="card">
-    <h2>Redistribuer</h2>
-    <p>Garde-meuble, vente biannuelle, dépôt-vente ou don direct.</p>
-    <a class="button" href="{% url 'redistribution_new' item.reference %}">Redistribuer cet objet</a>
+    <h2>Redistribute</h2>
+    <p>Garde-meuble, bi-annual sale, dépôt-vente or direct gift.</p>
+    <a class="button" href="{% url 'redistribution_new' item.reference %}">Redistribute this item</a>
   </div>
   {% endif %}
   {% if at_consignment %}
   <form method="post" action="{% url 'item_take_back' item.reference %}" class="card">
     {% csrf_token %}
-    <h2>Reprendre du dépôt-vente</h2>
-    <p>L'objet n'est pas encore vendu : il revient en stock au garde-meuble.</p>
+    <h2>Take back from the dépôt-vente</h2>
+    <p>The item is not sold yet: it goes back to the stock at the garde-meuble.</p>
     {% include "includes/fields.html" with form=take_back %}
-    <button type="submit" class="button">Reprendre</button>
+    <button type="submit" class="button">Take back</button>
   </form>
   {% endif %}
 </div>
 
-<h2>Historique</h2>
+<h2>History</h2>
 <div class="scroll">
 <table class="table">
-  <thead><tr><th>Date</th><th>Événement</th><th>Détail</th><th>Par</th></tr></thead>
+  <thead><tr><th>Date</th><th>Event</th><th>Detail</th><th>By</th></tr></thead>
   <tbody>
     {% for event in history %}
     <tr><td>{{ event.date_time|date:"d/m/Y H:i" }}</td><td>{{ event.event_type|label:"event" }}</td><td>{{ event.description }}</td>
       <td>{% if event.member %}{{ event.member }}{% elif event.confirmation %}{{ event.confirmation.party_type|label:"party" }} {{ event.confirmation.party_name }}{% else %}—{% endif %}</td></tr>
     {% empty %}
-    <tr><td colspan="4" class="note">Aucun événement.</td></tr>
+    <tr><td colspan="4" class="note">No event.</td></tr>
     {% endfor %}
   </tbody>
 </table>

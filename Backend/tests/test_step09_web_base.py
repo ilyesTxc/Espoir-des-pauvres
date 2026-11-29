@@ -112,7 +112,7 @@ def test_plain_http_is_redirected_to_https(member):
 def test_a_member_cannot_open_the_administration(logged_in):
     response = logged_in.get(reverse("administration"))
     assert response.status_code == 403
-    assert "Accès refusé" in html(response)
+    assert "Access denied" in html(response)
 
 
 def test_an_administrator_opens_the_administration(client):
@@ -147,7 +147,7 @@ def test_a_deactivated_member_is_sent_back_to_the_login_page(logged_in, member):
 def test_an_unknown_page_is_a_404_page(logged_in):
     response = logged_in.get("/nowhere/")
     assert response.status_code == 404
-    assert "Page introuvable" in html(response)
+    assert "Page not found" in html(response)
 
 
 # ======================================== login ===============================================
@@ -166,9 +166,9 @@ def test_a_successful_login_opens_the_home_page_with_the_menu(client, member):
     )
     page = html(response)
     assert response.redirect_chain[-1][0] == reverse("home")
-    for entry in ("Offres", "Stock", "Recherche", "Statistiques"):
+    for entry in ("Offers", "Stock", "Search", "Statistics"):
         assert entry in page
-    assert "Se déconnecter" in page
+    assert "Log out" in page
     assert "Quitter" not in page
     assert "Administration" not in page  # members only see the modules they can open
     member.refresh_from_db()
@@ -266,7 +266,7 @@ def test_the_stylesheet_is_linked(client):
 def test_logout_closes_the_session(logged_in):
     response = logged_in.post(reverse("logout"), follow=True)
     assert response.redirect_chain[-1][0] == reverse("login")
-    assert "Vous êtes déconnecté." in html(response)
+    assert "You are logged out." in html(response)
     assert logged_in.get(reverse("home")).status_code == 302
 
 
@@ -293,7 +293,7 @@ def test_the_party_sees_the_order_without_logging_in(client, member):
     assert response.status_code == 200
     assert offer.reference in page
     assert confirmation.party_name in page
-    assert "donateur" in page
+    assert "as the donor" in page
     assert "kitchen chair" in page
     assert ">4<" in page
     assert offer.planned_location.name in page
@@ -301,7 +301,7 @@ def test_the_party_sees_the_order_without_logging_in(client, member):
     assert '<meta name="robots" content="noindex, nofollow">' in page
     assert "no-cache" in response["Cache-Control"]
     assert offer.donor.phone not in page  # no contact details on a public page
-    assert "Se déconnecter" not in page
+    assert "Log out" not in page
 
 
 def test_the_party_confirms(client, member):
@@ -309,7 +309,7 @@ def test_the_party_confirms(client, member):
     confirmation, path = link_of(offer)
     response = client.post(path, {"action": "confirm"})
     assert response.status_code == 200
-    assert "Votre confirmation de la commande" in html(response)
+    assert "Your confirmation of order" in html(response)
     assert Confirmation.objects.get(pk=confirmation.pk).status == ConfirmationStatus.CONFIRMED
 
 
@@ -324,7 +324,7 @@ def test_the_party_refuses_with_a_reason(client, member):
     offer = offer_waiting(member)
     confirmation, path = link_of(offer)
     response = client.post(path, {"action": "refuse", "reason": "We changed our mind"})
-    assert "Votre refus de la commande" in html(response)
+    assert "Your refusal of order" in html(response)
     assert Confirmation.objects.get(pk=confirmation.pk).status == ConfirmationStatus.REFUSED
     assert Offer.objects.get(pk=offer.pk).status == OfferStatus.IN_PROGRESS
     notice = Notification.objects.get(recipient=member, kind=NotificationKind.REFUSAL)
@@ -399,7 +399,7 @@ def test_a_redistribution_link_shows_the_item(client, member):
     page = html(client.get(path))
     assert item.reference in page
     assert "red sofa" in page
-    assert "bénéficiaire" in page
+    assert "beneficiary" in page
     client.post(path, {"action": "confirm"})
     item.refresh_from_db()
     assert item.status == ItemStatus.LEFT
@@ -419,12 +419,12 @@ def test_the_page_calls_the_confirmation_service(client, member, monkeypatch):
         (
             RedistributionDestination.BIANNUAL_SALE,
             lambda: {"buyer_name": "Karim", "buyer_email": "karim@example.tn"},
-            ["Acheteur", "Karim", "acheteur"],
+            ["Buyer", "Karim", "as the buyer"],
         ),
         (
             RedistributionDestination.DEPOT_VENTE,
             lambda: {"shop": ConsignmentShopFactory(name="Shop Bab Souika"), "deposit_date": DAY},
-            ["Dépôt-vente", "Shop Bab Souika", "dépôt-vente"],
+            ["Dépôt-vente", "Shop Bab Souika", "as the dépôt-vente"],
         ),
         (
             RedistributionDestination.DIRECT_GIFT,
@@ -434,7 +434,7 @@ def test_the_page_calls_the_confirmation_service(client, member, monkeypatch):
                 "request_date": DAY,
                 "transport": transport_with_a_carrier(),
             },
-            ["Bénéficiaire", "Leila", "Date du transport"],
+            ["Beneficiary", "Leila", "Transport date"],
         ),
     ],
 )
@@ -451,7 +451,7 @@ def test_each_destination_shows_what_the_party_needs(client, member, destination
 def test_a_plain_order_shows_its_number_only(client):
     confirmation = ConfirmationFactory()
     page = html(client.get(reverse("confirmation", args=[confirmation.token])))
-    assert f"Commande #{confirmation.order_id}" in page
+    assert f"Order #{confirmation.order_id}" in page
 
 
 @pytest.mark.parametrize(
@@ -468,4 +468,4 @@ def test_an_answer_that_fails_at_the_last_moment_shows_why(
     _, path = link_of(offer_waiting(member))
     response = client.post(path, {"action": "confirm"})
     assert response.status_code == status
-    assert "Lien indisponible" in html(response)
+    assert "Link unavailable" in html(response)

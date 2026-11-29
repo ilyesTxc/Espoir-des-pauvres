@@ -126,15 +126,15 @@ def reload(obj):
 @pytest.mark.parametrize(
     "url",
     [
-        "/offres/",
-        "/offres/nouvelle/",
-        "/offres/O-2026-001/",
+        "/offers/",
+        "/offers/new/",
+        "/offers/O-2026-001/",
         "/stock/",
-        "/stock/objets/REF-0001/",
-        "/recherche/",
+        "/stock/items/REF-0001/",
+        "/search/",
         "/redistributions/",
         "/redistributions/1/",
-        "/redistributions/nouvelle/REF-0001/",
+        "/redistributions/new/REF-0001/",
         "/administration/",
     ],
 )
@@ -174,7 +174,7 @@ def test_the_list_shows_the_offers_to_process_only(client, member):
     OfferService().decide(member, refused.pk, OfferDecision.REFUSE)
     page = html(client.get(reverse("offers")))
     assert waiting.reference in page
-    assert "En cours de traitement" in page
+    assert "In progress" in page
     assert refused.reference not in page
     assert reverse("offer_new") in page
 
@@ -197,7 +197,7 @@ def test_recording_an_offer_with_its_lines(client, member):
     response = client.post(reverse("offer_new"), new_offer_data(lines), follow=True)
     offer = Offer.objects.get()
     assert response.redirect_chain[-1][0] == reverse("offer_detail", args=[offer.reference])
-    assert f"Offre {offer.reference} enregistrée" in messages_of(response)[0]
+    assert f"Offer {offer.reference} saved" in messages_of(response)[0]
     assert offer.status == OfferStatus.IN_PROGRESS
     assert offer.created_by == member
     assert offer.donor.name == "Amel"
@@ -241,7 +241,7 @@ def test_a_line_without_category_is_refused_and_nothing_is_saved(client):
 def test_properties_must_be_written_name_colon_value(client):
     lines = [{"category": CategoryFactory().pk, "nature": "chaise", "properties": "largeur 45"}]
     response = client.post(reverse("offer_new"), new_offer_data(lines))
-    assert "écrire « nom : valeur »" in html(response)
+    assert "write &quot;name: value&quot;" in html(response)  # escaped by the template
     assert Offer.objects.count() == 0
 
 
@@ -253,7 +253,7 @@ def test_the_offer_sheet_shows_the_offer_and_the_decision(client):
     assert offer.donor.name in page
     assert offer.lines.get().nature in page
     assert reverse("offer_decide", args=[offer.reference]) in page
-    assert ">Oui<" in page or "Oui</label>" in page
+    assert ">Yes<" in page or "Yes</label>" in page
 
 
 def test_an_unknown_offer_is_a_404(client):
@@ -272,9 +272,9 @@ def test_accepting_sends_the_links_and_shows_the_confirmations(client, member, g
     assert list(offer.transport.carriers.all()) == [carrier]
     assert offer.transport.date == dt.date(2026, 3, 10)
     page = html(response)
-    assert "En attente de confirmation" in page
+    assert "Awaiting confirmation" in page
     assert "Transports Ali" in page
-    assert "Transporteur" in page
+    assert "Carrier" in page
     assert {to for to, _, _ in gateway.sent} == {offer.donor.email, carrier.email}
 
 
@@ -289,8 +289,8 @@ def test_missing_acceptance_details_are_highlighted_and_nothing_is_kept(client):
     page = html(response)
     assert response.status_code == 200
     errors = response.context["decision"].errors
-    assert errors["planned_location"] == ["À compléter pour accepter l'offre."]
-    assert errors["carriers"] == ["À compléter : au moins un transporteur."]
+    assert errors["planned_location"] == ["Required to accept the offer."]
+    assert errors["carriers"] == ["Required: at least one carrier."]
     assert page.count('class="field has-error"') == 2
     assert reload(offer).status == OfferStatus.IN_PROGRESS
     assert Transport.objects.count() == transports  # the transport planned for it was undone
@@ -318,7 +318,7 @@ def test_refusing_an_offer(client):
     url = reverse("offer_decide", args=[offer.reference])
     response = client.post(url, {"decision": OfferDecision.REFUSE}, follow=True)
     assert reload(offer).status == OfferStatus.REFUSED
-    assert "Offre refusée" in messages_of(response)[0]
+    assert "Offer refused" in messages_of(response)[0]
     assert offer.reference not in html(client.get(reverse("offers")))
 
 
@@ -327,7 +327,7 @@ def test_postponing_the_decision_changes_nothing(client):
     url = reverse("offer_decide", args=[offer.reference])
     response = client.post(url, {"decision": OfferDecision.PENDING}, follow=True)
     assert reload(offer).status == OfferStatus.IN_PROGRESS
-    assert "Décision reportée" in messages_of(response)[0]
+    assert "Decision postponed" in messages_of(response)[0]
 
 
 def test_deciding_twice_shows_the_service_error(client, member):
@@ -363,7 +363,7 @@ def test_receiving_an_offer_without_transport(client, member):
     assert reverse("offer_receive", args=[offer.reference]) in page
     response = client.post(reverse("offer_receive", args=[offer.reference]), follow=True)
     assert reload(offer).status == OfferStatus.RECEIVED
-    assert "1 objet(s) entré(s) en stock" in messages_of(response)[0]
+    assert "1 item(s) entered the stock" in messages_of(response)[0]
     item = Item.objects.get()
     assert reverse("item_detail", args=[item.reference]) in html(response)
 
@@ -395,7 +395,7 @@ def test_the_item_sheet_with_its_history(client, member):
     page = html(client.get(reverse("item_detail", args=[item.reference])))
     assert item.reference in page
     assert "largeur" in page
-    assert "Changement de lieu" in page
+    assert "Change of place" in page
     assert str(member) in page
     assert reverse("item_move", args=[item.reference]) in page
     assert reverse("redistribution_new", args=[item.reference]) in page
@@ -414,7 +414,7 @@ def test_moving_an_item(client, member):
     assert item.current_location == target
     assert item.history().last().event_type == HistoryEventType.MOVED
     assert item.history().last().member == member
-    assert "Lieu changé" in messages_of(response)[0]
+    assert "Place changed" in messages_of(response)[0]
 
 
 def test_moving_to_the_same_place_shows_the_service_error(client):
@@ -427,7 +427,7 @@ def test_moving_to_the_same_place_shows_the_service_error(client):
 def test_moving_without_a_place_is_refused(client):
     item = ItemFactory()
     response = client.post(reverse("item_move", args=[item.reference]), {}, follow=True)
-    assert "Choisissez le nouveau lieu." in messages_of(response)[0]
+    assert "Choose the new place." in messages_of(response)[0]
 
 
 def deposited_item(member):
@@ -445,7 +445,7 @@ def deposited_item(member):
 def test_taking_an_item_back_from_a_depot_vente(client, member):
     item, _ = deposited_item(member)
     page = html(client.get(reverse("item_detail", args=[item.reference])))
-    assert "En dépôt-vente (peut être repris)" in page
+    assert "At a dépôt-vente (can be taken back)" in page
     assert reverse("item_take_back", args=[item.reference]) in page
     back_to = StorageLocationFactory()
     url = reverse("item_take_back", args=[item.reference])
@@ -453,7 +453,7 @@ def test_taking_an_item_back_from_a_depot_vente(client, member):
     item = reload(item)
     assert item.status == ItemStatus.IN_STOCK
     assert item.current_location == back_to
-    assert "Objet repris" in messages_of(response)[0]
+    assert "Item taken back" in messages_of(response)[0]
 
 
 def test_a_sold_item_cannot_be_taken_back(client, member):
@@ -513,7 +513,7 @@ def test_a_comparison_with_text_shows_the_service_error(client):
 def test_nothing_found(client):
     ItemFactory(description="armoire")
     response = client.get(reverse("search"), search_data(keywords="piano"))
-    assert "Aucun objet trouvé." in html(response)
+    assert "No item found" in html(response)
 
 
 def test_an_empty_search_lists_every_item_still_present(client):
@@ -583,8 +583,8 @@ def test_recording_each_kind_of_redistribution(client, member, destination):
     assert redistribution.created_by == member
     assert reload(item).status == ItemStatus.RESERVED
     page = html(response)
-    assert "En attente de confirmation" in page
-    assert "Redistribution enregistrée" in messages_of(response)[0]
+    assert "Awaiting confirmation" in page
+    assert "Redistribution saved" in messages_of(response)[0]
 
 
 def test_the_amounts_of_a_sale_are_kept(client):
@@ -676,9 +676,9 @@ def test_following_the_redistributions(client, member):
     response = client.get(reverse("redistributions"))
     page = html(response)
     assert [r.pk for r, _ in response.context["rows"]] == [waiting.pk, done.pk]
-    assert "Effectuée" in page
-    assert "En attente de confirmation" in page
-    assert "Garde-meuble (remise à un collecteur)" in page
+    assert "Done" in page
+    assert "Awaiting confirmation" in page
+    assert "Garde-meuble (handed over to a collector)" in page
 
 
 def test_the_redistribution_sheet_shows_the_answers(client, member):
@@ -687,7 +687,7 @@ def test_the_redistribution_sheet_shows_the_answers(client, member):
     )
     links.refuse(garde.current_confirmations().get().token, "Pas disponible")
     page = html(client.get(reverse("redistribution_detail", args=[garde.pk])))
-    assert "Annulée (refusée)" in page
+    assert "Cancelled (refused)" in page
     assert "Pas disponible" in page
     assert garde.collector.name in page
     assert reload(garde).status == RedistributionStatus.CANCELLED
@@ -696,10 +696,10 @@ def test_the_redistribution_sheet_shows_the_answers(client, member):
 def test_the_deposit_sheet_shows_the_sale(client, member):
     item, deposit = deposited_item(member)
     page = html(client.get(reverse("redistribution_detail", args=[deposit.pk])))
-    assert "en attente de vente" in page
+    assert "awaiting the sale" in page
     links.confirm_sale(deposit.current_confirmations().get().token, dt.date(2026, 4, 1), 80)
     page = html(client.get(reverse("redistribution_detail", args=[deposit.pk])))
-    assert "vendu le 01/04/2026" in page
+    assert "sold on 01/04/2026" in page
 
 
 @pytest.mark.parametrize("destination", [D.BIANNUAL_SALE, D.DIRECT_GIFT])
@@ -735,7 +735,7 @@ def test_an_unknown_redistribution_is_a_404(client):
 
 
 def test_the_redistribution_list_is_empty_at_first(client):
-    assert "Aucune redistribution." in html(client.get(reverse("redistributions")))
+    assert "No redistribution." in html(client.get(reverse("redistributions")))
 
 
 # =================================== administration ===========================================
@@ -751,7 +751,7 @@ def test_a_member_cannot_manage_accounts(client):
 def test_the_administrator_sees_the_accounts(admin_client, member):
     page = html(admin_client.get(reverse("administration")))
     assert "sami" in page
-    assert "Administrateur" in page
+    assert "Administrator" in page
     assert reverse("account_deactivate", args=[member.pk]) in page
 
 
@@ -767,7 +767,7 @@ def test_the_administrator_creates_an_account(admin_client):
     assert leila.full_name == "Leila Ben Ali"
     assert leila.check_password("good-password-1")
     assert not leila.is_staff
-    assert "Compte « leila » créé." in messages_of(response)[0]
+    assert 'Account "leila" created.' in messages_of(response)[0]
 
 
 def test_a_taken_username_is_shown_on_its_field(admin_client, member):
@@ -808,9 +808,9 @@ def test_the_confirmation_states_follow_the_answers(client, member):
     offer = reload(offer)
     links.confirm(offer.current_confirmations().get().token)
     page = html(client.get(reverse("offer_detail", args=[offer.reference])))
-    assert "Confirmée (en attente de livraison)" in page
+    assert "Confirmed (awaiting delivery)" in page
     assert offer.current_confirmations().get().status == ConfirmationStatus.CONFIRMED
-    assert "Confirmé" in page
+    assert "Confirmed" in page
 
 
 def test_a_garde_meuble_departure_needs_its_collector(client):

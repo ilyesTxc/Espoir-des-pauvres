@@ -1,4 +1,5 @@
-"""Texts of the emails, in French and English (setting NOTIFICATION_LANGUAGE)."""
+"""Texts of the emails, in English (default, as the interface) or French (setting
+NOTIFICATION_LANGUAGE)."""
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured

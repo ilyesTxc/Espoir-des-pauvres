@@ -1,41 +1,41 @@
 {% extends "base.html" %}
 {% load labels %}
-{% block title %}Offre {{ offer.reference }} - L'espoir des Pauvres{% endblock %}
+{% block title %}Offer {{ offer.reference }} - L'espoir des Pauvres{% endblock %}
 {% block content %}
-<p><a href="{% url 'offers' %}">← Offres à traiter</a></p>
+<p><a href="{% url 'offers' %}">← Offers to process</a></p>
 <div class="page-head">
-  <h1>Offre {{ offer.reference }}</h1>
+  <h1>Offer {{ offer.reference }}</h1>
   <div class="print">
-    <a class="button secondary" href="{% url 'offer_tracking_pdf' offer.reference %}" target="_blank" rel="noopener">Imprimer en PDF</a>
+    <a class="button secondary" href="{% url 'offer_tracking_pdf' offer.reference %}" target="_blank" rel="noopener">Print as PDF</a>
     {% if items %}
-    <a class="button secondary" href="{% url 'offer_referencing_pdf' offer.reference %}" target="_blank" rel="noopener">Fiche de référencement (PDF)</a>
-    <a class="button secondary" href="{% url 'offer_items_pdf' offer.reference %}" target="_blank" rel="noopener">Fiches objets A4 (PDF)</a>
+    <a class="button secondary" href="{% url 'offer_referencing_pdf' offer.reference %}" target="_blank" rel="noopener">Referencing sheet (PDF)</a>
+    <a class="button secondary" href="{% url 'offer_items_pdf' offer.reference %}" target="_blank" rel="noopener">A4 item sheets (PDF)</a>
     {% endif %}
   </div>
 </div>
 
 <section class="card">
   <dl class="summary">
-    <dt>Statut</dt><dd><span class="status">{{ offer.status|label:"offer" }}</span></dd>
-    <dt>Reçue le</dt><dd>{{ offer.reception_date|date:"d/m/Y" }}</dd>
-    <dt>Donateur</dt><dd>{{ offer.donor.name }} · {{ offer.donor.phone }}{% if offer.donor.email %} · {{ offer.donor.email }}{% endif %}</dd>
-    {% if offer.donor.address %}<dt>Adresse</dt><dd>{{ offer.donor.address|linebreaksbr }}</dd>{% endif %}
-    <dt>Transport</dt><dd>{% if offer.transport_needed %}{% if offer.transport %}le {{ offer.transport.date|date:"d/m/Y" }} ({{ offer.transport.carriers.all|join:", " }}){% else %}nécessaire, pas encore prévu{% endif %}{% else %}non : le donateur apporte les objets{% endif %}</dd>
-    {% if offer.acceptance_date %}<dt>Acceptée le</dt><dd>{{ offer.acceptance_date|date:"d/m/Y" }}</dd>{% endif %}
-    {% if offer.planned_location %}<dt>Lieu prévu</dt><dd>{{ offer.planned_location.name }}</dd>{% endif %}
+    <dt>Status</dt><dd><span class="status">{{ offer.status|label:"offer" }}</span></dd>
+    <dt>Received on</dt><dd>{{ offer.reception_date|date:"d/m/Y" }}</dd>
+    <dt>Donor</dt><dd>{{ offer.donor.name }} · {{ offer.donor.phone }}{% if offer.donor.email %} · {{ offer.donor.email }}{% endif %}</dd>
+    {% if offer.donor.address %}<dt>Address</dt><dd>{{ offer.donor.address|linebreaksbr }}</dd>{% endif %}
+    <dt>Transport</dt><dd>{% if offer.transport_needed %}{% if offer.transport %}on {{ offer.transport.date|date:"d/m/Y" }} ({{ offer.transport.carriers.all|join:", " }}){% else %}needed, not planned yet{% endif %}{% else %}no: the donor brings the items{% endif %}</dd>
+    {% if offer.acceptance_date %}<dt>Accepted on</dt><dd>{{ offer.acceptance_date|date:"d/m/Y" }}</dd>{% endif %}
+    {% if offer.planned_location %}<dt>Planned place</dt><dd>{{ offer.planned_location.name }}</dd>{% endif %}
   </dl>
 </section>
 
-<h2>Objets proposés</h2>
+<h2>Offered items</h2>
 <div class="scroll">
 <table class="table">
-  <thead><tr><th>Catégorie</th><th>Nature</th><th>Quantité</th><th>Description</th><th>Propriétés</th></tr></thead>
+  <thead><tr><th>Category</th><th>Nature</th><th>Quantity</th><th>Description</th><th>Properties</th></tr></thead>
   <tbody>
     {% for l in lines %}
     <tr><td>{{ l.category.name }}</td><td>{{ l.nature }}</td><td>{{ l.quantity }}</td><td>{{ l.description }}</td>
-      <td>{% for name, value in l.properties.items %}{{ name }} : {{ value }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>
+      <td>{% for name, value in l.properties.items %}{{ name }}: {{ value }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>
     {% empty %}
-    <tr><td colspan="5" class="note">Aucune ligne.</td></tr>
+    <tr><td colspan="5" class="note">No line.</td></tr>
     {% endfor %}
   </tbody>
 </table>
@@ -49,23 +49,23 @@
 
 {% if in_progress %}
 <details class="card"{% if line.errors %} open{% endif %}>
-  <summary>Ajouter une ligne</summary>
+  <summary>Add a line</summary>
   <form method="post" action="{% url 'offer_add_line' offer.reference %}">
     {% csrf_token %}
     {% include "includes/errors.html" with form=line %}
     <div class="grid">{% include "includes/fields.html" with form=line %}</div>
-    <button type="submit" class="button">Ajouter</button>
+    <button type="submit" class="button">Add</button>
   </form>
 </details>
 
 <section class="card">
-  <h2>Décision</h2>
+  <h2>Decision</h2>
   <form method="post" action="{% url 'offer_decide' offer.reference %}">
     {% csrf_token %}
     {% include "includes/errors.html" with form=decision %}
     <div class="grid">{% include "includes/fields.html" with form=decision %}</div>
-    <p class="note">« Oui » envoie les liens de confirmation au donateur et à chaque transporteur (valables 7 jours).</p>
-    <button type="submit" class="button">Enregistrer la décision</button>
+    <p class="note">"Yes" sends the confirmation links to the donor and to each carrier (valid 7 days).</p>
+    <button type="submit" class="button">Save the decision</button>
   </form>
 </section>
 {% endif %}
@@ -74,7 +74,7 @@
 <h2>Confirmations</h2>
 <div class="scroll">
 <table class="table">
-  <thead><tr><th>Partie</th><th>Nom</th><th>État</th><th>Réponse le</th><th>Expire le</th></tr></thead>
+  <thead><tr><th>Party</th><th>Name</th><th>Status</th><th>Answered on</th><th>Expires on</th></tr></thead>
   <tbody>
     {% for c in confirmations %}
     <tr><td>{{ c.party_type|label:"party" }}</td><td>{{ c.party_name }}</td><td>{{ c.status|label:"confirmation" }}</td>
@@ -88,13 +88,13 @@
 {% if can_receive %}
 <form method="post" action="{% url 'offer_receive' offer.reference %}" class="card">
   {% csrf_token %}
-  <p>Le donateur a apporté les objets : confirmer la réception les fait entrer en stock (un objet par unité).</p>
-  <button type="submit" class="button">Confirmer la réception</button>
+  <p>The donor brought the items: confirming the receipt puts them in the stock (one item per unit).</p>
+  <button type="submit" class="button">Confirm the receipt</button>
 </form>
 {% endif %}
 
 {% if items %}
-<h2>Objets entrés en stock</h2>
+<h2>Items that entered the stock</h2>
 <ul>{% for item in items %}<li><a href="{% url 'item_detail' item.reference %}">{{ item.reference }}</a> - {{ item.description }}</li>{% endfor %}</ul>
 {% endif %}
 {% endblock %}

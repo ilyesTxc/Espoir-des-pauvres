@@ -3,11 +3,11 @@
 {% block title %}Redistributions - L'espoir des Pauvres{% endblock %}
 {% block content %}
 <h1>Redistributions</h1>
-<p class="note">Pour redistribuer un objet, ouvrez sa fiche depuis le <a href="{% url 'stock' %}">stock</a> ou la <a href="{% url 'search' %}">recherche</a>.</p>
+<p class="note">To redistribute an item, open its sheet from the <a href="{% url 'stock' %}">stock</a> or the <a href="{% url 'search' %}">search</a>.</p>
 {% if rows %}
 <div class="scroll">
 <table class="table">
-  <thead><tr><th>N°</th><th>Date</th><th>Destination</th><th>Objet</th><th>État</th></tr></thead>
+  <thead><tr><th>No.</th><th>Date</th><th>Destination</th><th>Item</th><th>Status</th></tr></thead>
   <tbody>
     {% for r, destination in rows %}
     <tr>
@@ -22,6 +22,6 @@
 </table>
 </div>
 {% else %}
-<p class="note">Aucune redistribution.</p>
+<p class="note">No redistribution.</p>
 {% endif %}
 {% endblock %}

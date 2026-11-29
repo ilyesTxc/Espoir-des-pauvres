@@ -14,8 +14,8 @@ from app.services import AuthService
 
 
 class LoginForm(forms.Form):
-    username = forms.CharField(label="Nom d'utilisateur", max_length=150)
-    password = forms.CharField(label="Mot de passe", strip=False, widget=forms.PasswordInput)
+    username = forms.CharField(label="Username", max_length=150)
+    password = forms.CharField(label="Password", strip=False, widget=forms.PasswordInput)
 
 
 @sensitive_post_parameters("password")
@@ -39,9 +39,9 @@ def login_view(request):
 
 @require_POST
 def logout_view(request):
-    """Close the session ("Se déconnecter"). POST only, so another site cannot log a member out."""
+    """Close the session ("Log out"). POST only, so another site cannot log a member out."""
     AuthService().logout(request)
-    messages.info(request, "Vous êtes déconnecté.")
+    messages.info(request, "You are logged out.")
     return redirect("login")
 
 

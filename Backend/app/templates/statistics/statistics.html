@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Statistiques {{ year }} - L'espoir des Pauvres{% endblock %}
+{% block title %}Statistics {{ year }} - L'espoir des Pauvres{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>Statistiques {{ year }}</h1>
+  <h1>Statistics {{ year }}</h1>
   <form method="get" action="{% url 'statistics' %}" class="inline-form">
     <label for="{{ form.year.id_for_label }}">{{ form.year.label }}</label>
     {{ form.year }}
-    <button type="submit" class="button secondary">Afficher</button>
+    <button type="submit" class="button secondary">Show</button>
   </form>
 </div>
 {% include "includes/errors.html" with form=form %}
 {% for error in form.year.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-<p class="note">Les offres comptent dans l'année de leur réception, les redistributions dans l'année de leur date. Les commandes refusées et expirées restent comptées.</p>
+<p class="note">Offers count in the year they were received, redistributions in the year of their date. Refused and expired orders are still counted.</p>
 
 {% for title, headers, rows in sections %}
 <section class="card">
@@ -23,13 +23,13 @@
     <tbody>{% for row in rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
   </table>
   </div>
-  {% else %}<p class="note">Aucune donnée pour cette année.</p>{% endif %}
+  {% else %}<p class="note">No data for this year.</p>{% endif %}
 </section>
 {% endfor %}
 
 {% if bars %}
 <section class="card">
-  <h2>Stock en fin de mois</h2>
+  <h2>Stock at the end of each month</h2>
   <ul class="bars">
     {% for month, stock, width in bars %}
     <li><span class="bar-label">{{ month }}</span><span class="bar" style="width: {{ width }}%"></span><span class="bar-value">{{ stock }}</span></li>
@@ -39,10 +39,10 @@
 {% endif %}
 
 <form method="get" action="{% url 'statistics_pdf' %}" class="card" target="_blank">
-  <h2>Imprimer en PDF</h2>
+  <h2>Print as PDF</h2>
   <input type="hidden" name="year" value="{{ year }}">
   <input type="hidden" name="sent" value="1">
   <div class="field">{{ print_form.parts }}</div>
-  <button type="submit" class="button">Imprimer en PDF</button>
+  <button type="submit" class="button">Print as PDF</button>
 </form>
 {% endblock %}

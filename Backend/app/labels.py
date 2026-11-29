@@ -1,61 +1,65 @@
-"""French names of the stored values (statuses, parties, destinations...), for the pages and
-the PDF documents. Display only: the stored values stay the enum values."""
+"""Display names of the stored values (statuses, parties, destinations...), for the pages and
+the PDF documents. Display only: the stored values stay the enum values.
+
+"Garde-meuble" and "dépôt-vente" stay as the specification writes them in English: they are the
+association's names for its places (see docs/ai-notes/step-15b-english-ui.md).
+"""
 
 LABELS = {
     "offer": {
-        "IN_PROGRESS": "En cours de traitement",
-        "AWAITING_CONFIRMATION": "En attente de confirmation",
-        "CONFIRMED": "Confirmée (en attente de livraison)",
-        "RECEIVED": "Reçue",
-        "REFUSED": "Refusée",
-        "EXPIRED": "Expirée",
+        "IN_PROGRESS": "In progress",
+        "AWAITING_CONFIRMATION": "Awaiting confirmation",
+        "CONFIRMED": "Confirmed (awaiting delivery)",
+        "RECEIVED": "Received",
+        "REFUSED": "Refused",
+        "EXPIRED": "Expired",
     },
     "item": {
-        "IN_STOCK": "En stock",
-        "RESERVED": "Réservé",
-        "AT_CONSIGNMENT": "En dépôt-vente (peut être repris)",
-        "LEFT": "Sorti",
+        "IN_STOCK": "In stock",
+        "RESERVED": "Reserved",
+        "AT_CONSIGNMENT": "At a dépôt-vente (can be taken back)",
+        "LEFT": "Left",
     },
     "confirmation": {
-        "PENDING": "En attente",
-        "CONFIRMED": "Confirmé",
-        "REFUSED": "Refusé",
-        "EXPIRED": "Expiré",
-        "CANCELLED": "Annulé",
+        "PENDING": "Pending",
+        "CONFIRMED": "Confirmed",
+        "REFUSED": "Refused",
+        "EXPIRED": "Expired",
+        "CANCELLED": "Cancelled",
     },
     "redistribution": {
-        "AWAITING_CONFIRMATION": "En attente de confirmation",
-        "DONE": "Effectuée",
-        "EXPIRED": "Expirée",
-        "CANCELLED": "Annulée (refusée)",
+        "AWAITING_CONFIRMATION": "Awaiting confirmation",
+        "DONE": "Done",
+        "EXPIRED": "Expired",
+        "CANCELLED": "Cancelled (refused)",
     },
     "party": {
-        "DONOR": "Donateur",
-        "CARRIER": "Transporteur",
-        "BENEFICIARY": "Bénéficiaire",
+        "DONOR": "Donor",
+        "CARRIER": "Carrier",
+        "BENEFICIARY": "Beneficiary",
         "CONSIGNMENT_SHOP": "Dépôt-vente",
-        "BUYER": "Acheteur",
+        "BUYER": "Buyer",
     },
     "destination": {
-        "GARDE_MEUBLE": "Garde-meuble (remise à un collecteur)",
-        "BIANNUAL_SALE": "Vente biannuelle",
+        "GARDE_MEUBLE": "Garde-meuble (handed over to a collector)",
+        "BIANNUAL_SALE": "Bi-annual sale",
         "DEPOT_VENTE": "Dépôt-vente",
-        "DIRECT_GIFT": "Don direct",
+        "DIRECT_GIFT": "Direct gift",
     },
     "event": {
         "CONFIRMATION": "Confirmation",
-        "ENTERED_STOCK": "Entrée en stock",
-        "MOVED": "Changement de lieu",
-        "RESERVED": "Réservé",
-        "RELEASED": "Réservation annulée",
-        "SENT_TO_CONSIGNMENT": "Déposé en dépôt-vente",
-        "LEFT": "Sortie",
-        "TAKEN_BACK": "Repris du dépôt-vente",
+        "ENTERED_STOCK": "Entered the stock",
+        "MOVED": "Change of place",
+        "RESERVED": "Reserved",
+        "RELEASED": "Reservation cancelled",
+        "SENT_TO_CONSIGNMENT": "Left at a dépôt-vente",
+        "LEFT": "Departure",
+        "TAKEN_BACK": "Taken back from the dépôt-vente",
     },
     "location": {"GARDE_MEUBLE": "Garde-meuble", "DEPOT_VENTE": "Dépôt-vente"},
 }
 
 
 def label(value, kind: str) -> str:
-    """The French name of `value` in the list `kind`; the value itself if it has none."""
+    """The display name of `value` in the list `kind`; the value itself if it has none."""
     return LABELS.get(kind, {}).get(str(value), value)

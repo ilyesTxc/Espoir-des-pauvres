@@ -2,21 +2,21 @@
 {% block title %}Administration - L'espoir des Pauvres{% endblock %}
 {% block content %}
 <h1>Administration</h1>
-<h2>Comptes</h2>
+<h2>Accounts</h2>
 <div class="scroll">
 <table class="table">
-  <thead><tr><th>Utilisateur</th><th>Nom</th><th>Email</th><th>Rôle</th><th>État</th><th></th></tr></thead>
+  <thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead>
   <tbody>
     {% for m in members %}
     <tr>
       <td>{{ m.username }}</td><td>{{ m.full_name }}</td><td>{{ m.email|default:"—" }}</td>
-      <td>{% if m.is_staff %}Administrateur{% else %}Membre{% endif %}</td>
-      <td>{% if m.is_active %}Actif{% else %}Désactivé{% endif %}</td>
+      <td>{% if m.is_staff %}Administrator{% else %}Member{% endif %}</td>
+      <td>{% if m.is_active %}Active{% else %}Deactivated{% endif %}</td>
       <td>
         {% if m.is_active %}
-        <form method="post" action="{% url 'account_deactivate' m.pk %}">{% csrf_token %}<button type="submit" class="button secondary">Désactiver</button></form>
+        <form method="post" action="{% url 'account_deactivate' m.pk %}">{% csrf_token %}<button type="submit" class="button secondary">Deactivate</button></form>
         {% else %}
-        <form method="post" action="{% url 'account_reactivate' m.pk %}">{% csrf_token %}<button type="submit" class="button secondary">Réactiver</button></form>
+        <form method="post" action="{% url 'account_reactivate' m.pk %}">{% csrf_token %}<button type="submit" class="button secondary">Reactivate</button></form>
         {% endif %}
       </td>
     </tr>
@@ -25,41 +25,41 @@
 </table>
 </div>
 
-<h2>Sauvegardes</h2>
-<p class="note">Une sauvegarde automatique est faite chaque nuit. Les fichiers contiennent des données personnelles : gardez-les en lieu sûr.</p>
+<h2>Backups</h2>
+<p class="note">An automatic backup is made every night. The files hold personal data: keep them in a safe place.</p>
 <form method="post" action="{% url 'backup_create' %}">
   {% csrf_token %}
-  <button type="submit" class="button">Faire une sauvegarde maintenant</button>
+  <button type="submit" class="button">Make a backup now</button>
 </form>
 {% if backups %}
 <div class="scroll">
 <table class="table">
-  <thead><tr><th>Date</th><th>Type</th><th>Taille</th><th></th><th></th></tr></thead>
+  <thead><tr><th>Date</th><th>Type</th><th>Size</th><th></th><th></th></tr></thead>
   <tbody>
     {% for b in backups %}
     <tr>
       <td>{{ b.created_at|date:"d/m/Y H:i" }}</td>
-      <td>{% if b.kind == "AUTO" %}Automatique{% else %}Manuelle{% endif %}</td>
-      <td>{% if b.size is None %}fichier absent{% else %}{{ b.size|filesizeformat }}{% endif %}</td>
-      <td><a href="{% url 'backup_download' b.pk %}">Télécharger</a></td>
-      <td><a href="{% url 'backup_restore' b.pk %}">Restaurer…</a></td>
+      <td>{% if b.kind == "AUTO" %}Automatic{% else %}Manual{% endif %}</td>
+      <td>{% if b.size is None %}file missing{% else %}{{ b.size|filesizeformat }}{% endif %}</td>
+      <td><a href="{% url 'backup_download' b.pk %}">Download</a></td>
+      <td><a href="{% url 'backup_restore' b.pk %}">Restore…</a></td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
 </div>
 {% else %}
-<p class="note">Aucune sauvegarde pour l'instant.</p>
+<p class="note">No backup yet.</p>
 {% endif %}
 
 <section class="card">
-  <h2>Nouveau compte</h2>
-  <p class="note">Un nouveau compte est toujours un membre : un administrateur se crée avec « python manage.py createsuperuser ».</p>
+  <h2>New account</h2>
+  <p class="note">A new account is always a member: an administrator is created with "python manage.py createsuperuser".</p>
   <form method="post" action="{% url 'account_create' %}">
     {% csrf_token %}
     {% include "includes/errors.html" with form=form %}
     <div class="grid">{% include "includes/fields.html" with form=form %}</div>
-    <button type="submit" class="button">Créer le compte</button>
+    <button type="submit" class="button">Create the account</button>
   </form>
 </section>
 {% endblock %}

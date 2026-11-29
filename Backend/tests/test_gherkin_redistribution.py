@@ -63,7 +63,7 @@ def test_scenario_direct_gift_confirmed_by_the_beneficiary(browser):
     # Then the item is shown as "awaiting confirmation"
     shown = page(response)
     assert "REF-0042" in shown
-    assert "En attente de confirmation" in shown  # the state, as the French interface names it
+    assert "awaiting confirmation" in shown.lower()  # the state, as the page names it
     assert Item.objects.get(pk="REF-0042").status == ItemStatus.RESERVED
     # When the beneficiary confirms receipt through the link
     gift = Redistribution.objects.get().specific()
@@ -79,8 +79,8 @@ def test_scenario_direct_gift_confirmed_by_the_beneficiary(browser):
     assert HistoryEventType.CONFIRMATION in kinds
     assert HistoryEventType.LEFT in kinds
     sheet = page(browser.get(reverse("item_detail", args=["REF-0042"])))
-    assert "Bénéficiaire Mounir" in sheet
-    assert "Sortie" in sheet
+    assert "Beneficiary Mounir" in sheet
+    assert "Departure" in sheet
 
 
 # Scenario: Item no longer in stock

@@ -36,7 +36,7 @@ def account_create(request):
         except ValidationError as error:  # username taken, email or password rules
             show_errors(form, error)
         else:
-            messages.success(request, f"Compte « {member.username} » créé.")
+            messages.success(request, f'Account "{member.username}" created.')
             return redirect("administration")
     return _page(request, form)
 
@@ -46,9 +46,7 @@ def account_create(request):
 def account_deactivate(request, pk):
     member = _account(request, pk)
     AuthService().deactivate_member(request.member, member)
-    messages.success(
-        request, f"Compte « {member.username} » désactivé (ses sessions sont fermées)."
-    )
+    messages.success(request, f'Account "{member.username}" deactivated (its sessions are closed).')
     return redirect("administration")
 
 
@@ -57,7 +55,7 @@ def account_deactivate(request, pk):
 def account_reactivate(request, pk):
     member = _account(request, pk)
     AuthService().reactivate_member(request.member, member)
-    messages.success(request, f"Compte « {member.username} » réactivé.")
+    messages.success(request, f'Account "{member.username}" reactivated.')
     return redirect("administration")
 
 
@@ -70,9 +68,7 @@ def backup_create(request):
     except BackupError:
         messages.error(request, "Backup failed, please try again")  # text of sequence 6
     else:
-        messages.success(
-            request, f"Sauvegarde terminée le {_when(backup)}. Téléchargez-la ci-dessous."
-        )
+        messages.success(request, f"Backup completed on {_when(backup)}. Download it below.")
     return redirect("administration")
 
 
@@ -82,7 +78,7 @@ def backup_download(request, pk):
     """The backup file, only if it is intact (it holds personal data: never cached)."""
     backup = _backup(request, pk)
     if not BackupService().verify_integrity(backup):
-        messages.error(request, "Ce fichier de sauvegarde est absent ou abîmé.")
+        messages.error(request, "This backup file is missing or damaged.")
         return redirect("administration")
     return FileResponse(
         backup.path.open("rb"),
@@ -113,8 +109,8 @@ def backup_restore(request, pk):
             AuthService().logout(request)
             messages.success(
                 request,
-                f"Données restaurées depuis la sauvegarde du {_when(backup)}. Les données "
-                f"d'avant sont dans la sauvegarde du {_when(safety)}. Reconnectez-vous.",
+                f"Data restored from the backup of {_when(backup)}. The previous data are in "
+                f"the backup of {_when(safety)}. Please log in again.",
             )
             return redirect("login")
     return render(request, "administration/restore.html", {"backup": backup, "form": form})
@@ -140,7 +136,7 @@ def _backup(request, pk) -> Backup:
 
 
 def _when(backup) -> str:
-    return timezone.localtime(backup.created_at).strftime("%d/%m/%Y à %H:%M")
+    return timezone.localtime(backup.created_at).strftime("%d/%m/%Y at %H:%M")
 
 
 def _account(request, pk) -> Member:

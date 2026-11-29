@@ -1,29 +1,29 @@
 {% extends "base.html" %}
-{% block title %}Nouvelle offre - L'espoir des Pauvres{% endblock %}
+{% block title %}New offer - L'espoir des Pauvres{% endblock %}
 {% block content %}
-<h1>Nouvelle offre</h1>
+<h1>New offer</h1>
 <form method="post" action="{% url 'offer_new' %}" class="sheet">
   {% csrf_token %}
   {% include "includes/errors.html" with form=donor %}
   <fieldset>
-    <legend>Donateur</legend>
-    <p class="note">Un donateur déjà connu est retrouvé par son téléphone.</p>
+    <legend>Donor</legend>
+    <p class="note">A known donor is found by their phone number.</p>
     <div class="grid">{% include "includes/fields.html" with form=donor %}</div>
   </fieldset>
 
   <fieldset>
-    <legend>Objets proposés</legend>
+    <legend>Offered items</legend>
     {{ lines.management_form }}
     {% for error in lines.non_form_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
     <div class="scroll">
     <table class="table lines-form">
-      <thead><tr><th>Catégorie</th><th>Nature</th><th>Quantité</th><th>Description</th><th>Propriétés</th></tr></thead>
+      <thead><tr><th>Category</th><th>Nature</th><th>Quantity</th><th>Description</th><th>Properties</th></tr></thead>
       <tbody>
         {% for line in lines %}
         <tr>
           {% for field in line %}
           <td class="{% if field.errors %}has-error{% endif %}">
-            <label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }} (ligne {{ forloop.parentloop.counter }})</label>
+            <label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }} (line {{ forloop.parentloop.counter }})</label>
             {{ field }}
             {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
           </td>
@@ -33,13 +33,13 @@
       </tbody>
     </table>
     </div>
-    <p class="note">Les lignes vides sont ignorées. D'autres lignes peuvent être ajoutées ensuite depuis la fiche de l'offre.</p>
+    <p class="note">Empty lines are ignored. More lines can be added later from the offer sheet.</p>
   </fieldset>
 
   <fieldset>
     <legend>Transport</legend>
     {% include "includes/fields.html" with form=form %}
   </fieldset>
-  <button type="submit" class="button">Enregistrer l'offre</button>
+  <button type="submit" class="button">Save the offer</button>
 </form>
 {% endblock %}

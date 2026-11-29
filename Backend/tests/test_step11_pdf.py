@@ -1,4 +1,4 @@
-"""Step 11: PdfService (A4 documents with reportlab) and the "Imprimer en PDF" buttons.
+"""Step 11: PdfService (A4 documents with reportlab) and the "Print as PDF" buttons.
 
 Every document must be a real PDF (starts with %PDF, ends with %%EOF, not empty), A4, with the name
 of the association in the header. `text_of` reads the text drawn on the pages to check the content.
@@ -150,16 +150,16 @@ def test_reportlab_is_a_dependency():
 def test_the_offer_sheet(django_user_model):
     offer = received_offer()
     pdf = pdfs.tracking_sheet(offer)
-    assert_is_a4_pdf(pdf, f"Fiche de suivi - offre {offer.reference}")
+    assert_is_a4_pdf(pdf, f"Tracking sheet - offer {offer.reference}")
     text = text_of(pdf)
     for expected in (
         offer.donor.name,
         offer.donor.phone,
         "chaise de cuisine",
-        "largeur : 45",
-        "Donateur",
-        "Reçue",
-        "Objets entrés en stock",
+        "largeur: 45",
+        "Donor",
+        "Received",
+        "Items that entered the stock",
         "REF-0001",
         "REF-0003",
     ):
@@ -169,9 +169,9 @@ def test_the_offer_sheet(django_user_model):
 def test_the_offer_sheet_before_any_decision():
     offer = complete_offer()
     text = text_of(pdfs.tracking_sheet(offer))
-    assert "En cours de traitement" in text
-    assert "Objets entrés en stock" not in text
-    assert "Aucun." in text  # no confirmation yet
+    assert "In progress" in text
+    assert "Items that entered the stock" not in text
+    assert "None." in text  # no confirmation yet
 
 
 def test_the_offer_sheet_shows_the_transport():
@@ -185,7 +185,7 @@ def test_the_offer_sheet_shows_the_transport():
 def test_the_referencing_sheet_lists_the_new_references():
     offer = received_offer(quantity=4)
     pdf = pdfs.referencing_sheet(offer)
-    assert_is_a4_pdf(pdf, f"Fiche de référencement - offre {offer.reference}")
+    assert_is_a4_pdf(pdf, f"Referencing sheet - offer {offer.reference}")
     text = text_of(pdf)
     for reference in Item.objects.values_list("reference", flat=True):
         assert reference in text
@@ -193,7 +193,7 @@ def test_the_referencing_sheet_lists_the_new_references():
 
 def test_the_referencing_sheet_before_delivery_says_there_is_no_item():
     text = text_of(pdfs.referencing_sheet(complete_offer()))
-    assert "les objets sont créés quand la livraison est confirmée" in text
+    assert "the items are created when the delivery is confirmed" in text
 
 
 def test_the_item_sheet_with_its_history(django_user_model):
@@ -202,15 +202,15 @@ def test_the_item_sheet_with_its_history(django_user_model):
     item = Item.objects.order_by("reference").first()
     item.move_to(StorageLocationFactory(name="Garde-meuble Sud"), member)
     pdf = pdfs.item_sheet(item)
-    assert_is_a4_pdf(pdf, f"Fiche objet {item.reference}")
+    assert_is_a4_pdf(pdf, f"Item sheet {item.reference}")
     assert pages_of(pdf) == 1
     text = text_of(pdf)
     for expected in (
         item.reference,
         "chaise de cuisine",
         "largeur",
-        "Entrée en stock",
-        "Changement de lieu",
+        "Entered the stock",
+        "Change of place",
         "Garde-meuble Sud",
         "Sami Trabelsi",
         "Confirmation",
@@ -221,7 +221,7 @@ def test_the_item_sheet_with_its_history(django_user_model):
 def test_the_item_sheets_of_an_offer_have_one_page_each():
     received_offer(quantity=3)
     pdf = pdfs.item_sheet(*Item.objects.order_by("reference"))
-    assert_is_a4_pdf(pdf, "Fiches objets")
+    assert_is_a4_pdf(pdf, "Item sheets")
     assert pages_of(pdf) == 3
 
 
@@ -235,11 +235,11 @@ def test_the_stock_sheet():
     ItemFactory(current_location=place, description="canapé rouge")
     ItemFactory(current_location=place, description="lit")
     pdf = pdfs.stock_sheet([(place, list(place.items_in_stock()))])
-    assert_is_a4_pdf(pdf, "État du stock")
+    assert_is_a4_pdf(pdf, "Stock report")
     text = text_of(pdf)
     assert "Garde-meuble Nord" in text
     assert "canapé rouge" in text
-    assert "2 objet(s) présent(s) dans 1 lieu(x)." in text
+    assert "2 item(s) present in 1 place(s)." in text
 
 
 def test_a_long_stock_goes_on_several_pages_with_the_column_names_on_each():
@@ -250,32 +250,32 @@ def test_a_long_stock_goes_on_several_pages_with_the_column_names_on_each():
     pdf = pdfs.stock_sheet([(place, list(place.items_in_stock()))])
     pages = pages_of(pdf)
     assert pages >= 2
-    assert text_of(pdf).count("Référence") == pages  # header row repeated
+    assert text_of(pdf).count("Reference") == pages  # header row repeated
     assert text_of(pdf).count("L'espoir des Pauvres") == pages  # header on every page
 
 
 def test_an_empty_place_prints_none():
     place = StorageLocationFactory()
-    assert "Aucun." in text_of(pdfs.stock_sheet([(place, [])]))
+    assert "None." in text_of(pdfs.stock_sheet([(place, [])]))
 
 
 @pytest.mark.parametrize(
     ("destination", "expected"),
     [
-        (D.GARDE_MEUBLE, ["Garde-meuble (remise à un collecteur)", "Leila", "Bénéficiaire"]),
-        (D.BIANNUAL_SALE, ["Vente biannuelle", "Karim", "35 DT", "Acheteur"]),
-        (D.DEPOT_VENTE, ["Dépôt-vente", "Shop Medina", "Date de dépôt"]),
-        (D.DIRECT_GIFT, ["Don direct", "Croissant Rouge", "Mounir"]),
+        (D.GARDE_MEUBLE, ["Garde-meuble (handed over to a collector)", "Leila", "Collector"]),
+        (D.BIANNUAL_SALE, ["Bi-annual sale", "Karim", "35 DT", "Buyer"]),
+        (D.DEPOT_VENTE, ["Dépôt-vente", "Shop Medina", "Deposit date"]),
+        (D.DIRECT_GIFT, ["Direct gift", "Croissant Rouge", "Mounir"]),
     ],
 )
 def test_the_shuttle_sheet_of_each_destination(destination, expected):
     redistribution = recorded(destination)
     pdf = pdfs.shuttle_sheet(redistribution)
-    assert_is_a4_pdf(pdf, f"Fiche navette - redistribution {redistribution.label}")
+    assert_is_a4_pdf(pdf, f"Shuttle sheet - redistribution {redistribution.label}")
     text = text_of(pdf)
     assert redistribution.item.reference in text
     assert "armoire en bois" in text
-    assert "En attente de confirmation" in text
+    assert "Awaiting confirmation" in text
     for value in expected:
         assert value in text, value
 
@@ -292,8 +292,8 @@ def test_the_shuttle_sheet_of_a_sold_deposit():
     links.confirm(deposit.current_confirmations().get().token)
     links.confirm_sale(deposit.current_confirmations().get().token, dt.date(2026, 4, 1), 80)
     text = text_of(pdfs.shuttle_sheet(RedistributionService().get(deposit.pk)))  # as saved now
-    assert "le 01/04/2026, 80.000 DT" in text
-    assert "Effectuée" in text
+    assert "on 01/04/2026, 80.000 DT" in text
+    assert "Done" in text
 
 
 def test_the_statistics_report_prints_the_chosen_sections():
@@ -302,21 +302,21 @@ def test_the_statistics_report_prints_the_chosen_sections():
         ("Donateurs", ["Nombre"], [[31]]),
     ]
     pdf = pdfs.statistics_report(2026, sections)
-    assert_is_a4_pdf(pdf, "Statistiques 2026")
+    assert_is_a4_pdf(pdf, "Statistics 2026")
     text = text_of(pdf)
     for expected in ("Offres reçues par catégorie", "Chaises", "12", "Donateurs", "31"):
         assert expected in text
 
 
 def test_a_statistics_report_without_section_says_so():
-    assert "Aucune partie des statistiques" in text_of(pdfs.statistics_report(2026, []))
+    assert "No part of the statistics" in text_of(pdfs.statistics_report(2026, []))
 
 
 def test_the_annual_report():
     pdf = pdfs.annual_report(2026, [("Sorties", ["Destination", "Nombre"], [["Don direct", 7]])])
-    assert_is_a4_pdf(pdf, "Rapport annuel 2026")
+    assert_is_a4_pdf(pdf, "Annual report 2026")
     text = text_of(pdf)
-    assert "du 01/01/2026 au 31/12/2026" in text
+    assert "from 01/01/2026 to 31/12/2026" in text
     assert "Don direct" in text
 
 
@@ -336,11 +336,11 @@ def test_the_association_name_comes_from_the_settings(settings):
 def test_the_footer_has_the_print_date_and_the_page():
     with freeze_time("2026-03-02 09:30:00"):
         text = text_of(pdfs.statistics_report(2026, []))
-    assert "Imprimé le 02/03/2026 10:30" in text  # Tunis time (UTC+1)
+    assert "Printed on 02/03/2026 10:30" in text  # Tunis time (UTC+1)
     assert "Page 1" in text
 
 
-# ================================ the "Imprimer en PDF" buttons ===============================
+# ================================ the "Print as PDF" buttons ===============================
 
 
 @pytest.fixture
@@ -366,7 +366,7 @@ def assert_pdf_response(response, filename):
 def test_the_offer_page_has_its_print_buttons(client, member):
     offer = complete_offer()
     page = client.get(reverse("offer_detail", args=[offer.reference])).content.decode()
-    assert "Imprimer en PDF" in page
+    assert "Print as PDF" in page
     assert reverse("offer_tracking_pdf", args=[offer.reference]) in page
     assert reverse("offer_items_pdf", args=[offer.reference]) not in page  # no item yet
     received = received_offer(member)
@@ -378,12 +378,12 @@ def test_the_offer_page_has_its_print_buttons(client, member):
 def test_the_offer_pdfs(client, member):
     offer = received_offer(member)
     ref = offer.reference
-    assert_pdf_response(client.get(reverse("offer_tracking_pdf", args=[ref])), f"offre-{ref}.pdf")
+    assert_pdf_response(client.get(reverse("offer_tracking_pdf", args=[ref])), f"offer-{ref}.pdf")
     assert_pdf_response(
-        client.get(reverse("offer_referencing_pdf", args=[ref])), f"referencement-{ref}.pdf"
+        client.get(reverse("offer_referencing_pdf", args=[ref])), f"referencing-{ref}.pdf"
     )
     response = client.get(reverse("offer_items_pdf", args=[ref]))
-    assert_pdf_response(response, f"objets-{ref}.pdf")
+    assert_pdf_response(response, f"items-{ref}.pdf")
     assert pages_of(response.content) == 3
 
 
@@ -391,7 +391,7 @@ def test_the_item_sheets_of_an_offer_without_items_go_back_to_the_offer(client):
     offer = complete_offer()
     response = client.get(reverse("offer_items_pdf", args=[offer.reference]), follow=True)
     assert response.redirect_chain[-1][0] == reverse("offer_detail", args=[offer.reference])
-    assert "Aucun objet" in [str(m) for m in response.context["messages"]][0]
+    assert "No item yet" in [str(m) for m in response.context["messages"]][0]
 
 
 def test_the_item_page_prints_its_sheet(client):
@@ -399,7 +399,7 @@ def test_the_item_page_prints_its_sheet(client):
     page = client.get(reverse("item_detail", args=[item.reference])).content.decode()
     assert reverse("item_pdf", args=[item.reference]) in page
     assert_pdf_response(
-        client.get(reverse("item_pdf", args=[item.reference])), f"objet-{item.reference}.pdf"
+        client.get(reverse("item_pdf", args=[item.reference])), f"item-{item.reference}.pdf"
     )
 
 
@@ -413,20 +413,20 @@ def test_the_redistribution_page_prints_the_shuttle_sheet(client, member):
     garde = recorded(D.GARDE_MEUBLE, member)
     page = client.get(reverse("redistribution_detail", args=[garde.pk])).content.decode()
     assert reverse("shuttle_sheet_pdf", args=[garde.pk]) in page
-    assert "fiche navette" in page
+    assert "shuttle sheet" in page
     assert_pdf_response(
-        client.get(reverse("shuttle_sheet_pdf", args=[garde.pk])), f"navette-{garde.pk}.pdf"
+        client.get(reverse("shuttle_sheet_pdf", args=[garde.pk])), f"shuttle-sheet-{garde.pk}.pdf"
     )
 
 
 @pytest.mark.parametrize(
     "url",
     [
-        "/offres/O-2026-001/pdf/suivi/",
-        "/offres/O-2026-001/pdf/referencement/",
-        "/offres/O-2026-001/pdf/objets/",
+        "/offers/O-2026-001/pdf/tracking/",
+        "/offers/O-2026-001/pdf/referencing/",
+        "/offers/O-2026-001/pdf/items/",
         "/stock/pdf/",
-        "/stock/objets/REF-0001/pdf/",
+        "/stock/items/REF-0001/pdf/",
         "/redistributions/1/pdf/",
     ],
 )
@@ -439,10 +439,10 @@ def test_the_pdfs_need_a_logged_in_member(url):
 @pytest.mark.parametrize(
     "url",
     [
-        "/offres/O-1999-999/pdf/suivi/",
-        "/offres/O-1999-999/pdf/referencement/",
-        "/offres/O-1999-999/pdf/objets/",
-        "/stock/objets/REF-9999/pdf/",
+        "/offers/O-1999-999/pdf/tracking/",
+        "/offers/O-1999-999/pdf/referencing/",
+        "/offers/O-1999-999/pdf/items/",
+        "/stock/items/REF-9999/pdf/",
         "/redistributions/999/pdf/",
     ],
 )
@@ -457,7 +457,7 @@ def test_a_transport_needed_but_not_planned_yet():
     offer = complete_offer()
     offer.transport = None
     offer.save()
-    assert "Nécessaire, pas encore prévu" in text_of(pdfs.tracking_sheet(offer))
+    assert "Needed, not planned yet" in text_of(pdfs.tracking_sheet(offer))
 
 
 def test_a_history_line_done_by_nobody_prints_a_dash():
@@ -467,8 +467,8 @@ def test_a_history_line_done_by_nobody_prints_a_dash():
     with freeze_time("2026-03-09 09:00:00"):
         links.check_expired()
     item = Item.objects.get(pk=garde.item_id)
-    released = [line for line in text_of(pdfs.item_sheet(item)).splitlines() if "annulée" in line]
-    assert released  # "Réservation annulée" is printed, with "—" for "Par"
+    released = [line for line in text_of(pdfs.item_sheet(item)).splitlines() if "cancelled" in line]
+    assert released  # "Reservation cancelled" is printed, with "—" for "By"
     assert "—" in text_of(pdfs.item_sheet(item))
 
 
@@ -478,4 +478,4 @@ def test_a_redistribution_without_destination_still_prints():
     bare = Redistribution.objects.create(created_by=MemberFactory(), item=ItemFactory())
     pdf = pdfs.shuttle_sheet(bare)
     assert pdf.startswith(b"%PDF")
-    assert f"Fiche navette {bare.label}" in text_of(pdf)
+    assert f"Shuttle sheet {bare.label}" in text_of(pdf)

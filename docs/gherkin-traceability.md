@@ -3,16 +3,18 @@
 Validation of every scenario of `docs/specifications.md` ("Acceptance criteria (Gherkin)"), step 5 of the work
 plan of the README. Tests in `Backend/tests/`; run with `pytest -q -rxX` in `Backend/`.
 
+Updated in Step 15b: the whole interface is now in English (team decision), so "No result" passes.
+
 ## Summary
 
 | | Scenarios |
 | --- | --- |
 | Total (4 features) | **13** |
-| Pass | **11** |
-| Fail (marked `xfail`, the application code is not changed) | **2** |
+| Pass | **12** |
+| Fail (marked `xfail`, the application code is not changed) | **1** |
 | Not testable | **0** |
 
-The two failures:
+The failure:
 
 1. **Redistribute an item / Direct gift confirmed by the beneficiary.** After the beneficiary confirms through the
    link, the item stays RESERVED: a direct gift with transport data also waits for each carrier's confirmation
@@ -22,11 +24,10 @@ The two failures:
    AWAITING_CONFIRMATION, the beneficiary's link CONFIRMED and the carrier's link PENDING. **Decision needed:**
    do the carriers of a direct gift confirm (then the scenario must say so), or only the beneficiary (then the
    code must change)?
-2. **Search the stock / No result.** The search finds nothing, as expected, but the page shows the French message
-   "Aucun objet trouvé." while the scenario asks for "No item found". The other messages of the scenarios are
-   shown exactly as written ("Invalid username or password", "This link has expired", "This item is no longer in
-   stock"). **Decision needed:** the language of the interface (open question 1 of Step 9): English messages as
-   in the Gherkin, or the Gherkin in French.
+
+Fixed in Step 15b: **Search the stock / No result** failed in Step 15 because the page showed the French
+message "Aucun objet trouvé."; the team decided that the whole interface is in English, the page now shows
+"No item found" exactly, and the `xfail` mark was removed.
 
 ## Scenarios
 
@@ -44,7 +45,7 @@ The two failures:
 | Redistribute an item | Direct gift confirmed by the beneficiary | US15, US16 | `test_gherkin_redistribution.py` | `test_scenario_direct_gift_confirmed_by_the_beneficiary` | **échoue** (xfail, see 1 above) |
 | Redistribute an item | Item no longer in stock | US15, US16 | `test_gherkin_redistribution.py` | `test_scenario_item_no_longer_in_stock` | passe |
 | Search the stock | Search by property | US21 | `test_gherkin_search.py` | `test_scenario_search_by_property` | passe |
-| Search the stock | No result | US21 | `test_gherkin_search.py` | `test_scenario_no_result` | **échoue** (xfail, see 2 above) |
+| Search the stock | No result | US21 | `test_gherkin_search.py` | `test_scenario_no_result` | passe (since Step 15b) |
 
 ## How the scenarios are tested
 
@@ -69,8 +70,11 @@ The two failures:
 - **Readings used** (no scenario is changed or added):
   - A quoted **message** must be shown exactly as written. A quoted **state** is a state, whatever language the
     page names it in: the specification itself names states in French ("En attente de confirmation") and in
-    English ("Expired", "awaiting confirmation"). So "the item is shown as 'awaiting confirmation'" is met by the
-    redistribution page showing "En attente de confirmation" with the item, which is RESERVED.
+    English ("Expired", "awaiting confirmation"). Since Step 15b the pages name every state in English: "the item
+    is shown as 'awaiting confirmation'" is met by the page showing "Awaiting confirmation" (the item is
+    RESERVED); "En cours de traitement", "En attente de confirmation" and "Oui" of the feature "Double
+    verification" are shown as "In progress", "Awaiting confirmation" and "Yes" (that feature is checked on the
+    stored states, so its tests did not change).
   - "1.2 m wide": the property `width` with the value 1.2 (metres); "width greater than 1 m": `width > 1`.
   - "under 2 seconds": the time of the search request in the test, on the test data. It is not a load test on
     the real stock.

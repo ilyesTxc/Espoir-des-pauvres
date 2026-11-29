@@ -3,17 +3,17 @@
 {% block title %}Stock - L'espoir des Pauvres{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>Stock par lieu</h1>
-  <a class="button secondary" href="{% url 'stock_pdf' %}" target="_blank" rel="noopener">Imprimer en PDF</a>
+  <h1>Stock by place</h1>
+  <a class="button secondary" href="{% url 'stock_pdf' %}" target="_blank" rel="noopener">Print as PDF</a>
 </div>
-<p class="note">Objets présents : en stock, réservés pour une redistribution, ou en dépôt-vente.</p>
+<p class="note">Items present: in stock, reserved for a redistribution, or at a dépôt-vente.</p>
 {% for place, items in places %}
 <section class="card place">
-  <h2>{{ place.name }} <small class="note">({{ place.kind|label:"location" }}, {{ items|length }} objet{{ items|length|pluralize }})</small></h2>
+  <h2>{{ place.name }} <small class="note">({{ place.kind|label:"location" }}, {{ items|length }} item{{ items|length|pluralize }})</small></h2>
   {% if items %}
   <div class="scroll">
   <table class="table">
-    <thead><tr><th>Référence</th><th>Catégorie</th><th>Description</th><th>État</th></tr></thead>
+    <thead><tr><th>Reference</th><th>Category</th><th>Description</th><th>Status</th></tr></thead>
     <tbody>
       {% for item in items %}
       <tr><td><a href="{% url 'item_detail' item.reference %}">{{ item.reference }}</a></td><td>{{ item.category.name }}</td>
@@ -22,9 +22,9 @@
     </tbody>
   </table>
   </div>
-  {% else %}<p class="note">Vide.</p>{% endif %}
+  {% else %}<p class="note">Empty.</p>{% endif %}
 </section>
 {% empty %}
-<p class="note">Aucun lieu de stockage.</p>
+<p class="note">No storage place.</p>
 {% endfor %}
 {% endblock %}

@@ -18,15 +18,15 @@ from app.views.errors import show_errors
 
 # What IncompleteOffer names -> the field to highlight ("highlight missing fields", sequence 1).
 MISSING = {
-    "lines": (None, "Ajoutez au moins une ligne à l'offre."),
-    "planned_location": ("planned_location", "À compléter pour accepter l'offre."),
-    "transport": ("transport_date", "À compléter : un transport est nécessaire."),
-    "carriers": ("carriers", "À compléter : au moins un transporteur."),
+    "lines": (None, "Add at least one line to the offer."),
+    "planned_location": ("planned_location", "Required to accept the offer."),
+    "transport": ("transport_date", "Required: a transport is needed."),
+    "carriers": ("carriers", "Required: at least one carrier."),
 }
 DECIDED = {
-    OfferDecision.ACCEPT: "Offre acceptée : les liens de confirmation sont envoyés (7 jours).",
-    OfferDecision.REFUSE: "Offre refusée (gardée pour les statistiques).",
-    OfferDecision.PENDING: "Décision reportée : l'offre reste en cours de traitement.",
+    OfferDecision.ACCEPT: "Offer accepted: the confirmation links are sent (7 days).",
+    OfferDecision.REFUSE: "Offer refused (kept for the statistics).",
+    OfferDecision.PENDING: "Decision postponed: the offer stays in progress.",
 }
 
 
@@ -52,9 +52,7 @@ def offer_new(request):
         except ValidationError as error:
             show_errors(donor, error)
         else:
-            messages.success(
-                request, f"Offre {offer.reference} enregistrée (en cours de traitement)."
-            )
+            messages.success(request, f"Offer {offer.reference} saved (in progress).")
             return redirect("offer_detail", offer.reference)
     return render(request, "offers/new.html", {"form": form, "donor": donor, "lines": lines})
 
@@ -101,7 +99,7 @@ def offer_add_line(request, reference):
         except (ValidationError, InvalidOrderState) as error:
             show_errors(line, error)
         else:
-            messages.success(request, "Ligne ajoutée.")
+            messages.success(request, "Line added.")
             return redirect("offer_detail", reference)
     return _sheet(request, offer, _decision_form(offer), line)
 
@@ -116,7 +114,7 @@ def offer_receive(request, reference):
     except InvalidOrderState as error:
         messages.error(request, str(error))
     else:
-        messages.success(request, f"Réception confirmée : {len(items)} objet(s) entré(s) en stock.")
+        messages.success(request, f"Receipt confirmed: {len(items)} item(s) entered the stock.")
     return redirect("offer_detail", reference)
 
 

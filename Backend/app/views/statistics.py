@@ -42,12 +42,12 @@ def statistics_pdf(request):
     service = StatisticsService()
     form = _form(request, service.years())
     if not form.is_valid():
-        messages.error(request, "Choisissez une année de la liste.")
+        messages.error(request, "Choose a year from the list.")
         return redirect("statistics")
     year = form.cleaned_data["year"]
     parts = form.cleaned_data["parts"] if "sent" in request.GET else None  # None: every part
     report = PdfService().statistics_report(year, service.sections(year, parts))
-    return pdf_response(report, f"statistiques-{year}")
+    return pdf_response(report, f"statistics-{year}")
 
 
 def _form(request, years) -> StatisticsForm:

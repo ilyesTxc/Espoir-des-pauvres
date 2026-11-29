@@ -407,24 +407,20 @@ def messages_of(response):
 
 
 def test_the_administration_page_lists_the_backups(admin_client, admin):
-    assert (
-        "Aucune sauvegarde pour l" in admin_client.get(reverse("administration")).content.decode()
-    )
+    assert "No backup yet." in admin_client.get(reverse("administration")).content.decode()
     backup = backups.create(BackupKind.MANUAL, actor=admin)
     page = admin_client.get(reverse("administration")).content.decode()
     assert reverse("backup_create") in page
     assert reverse("backup_download", args=[backup.pk]) in page
     assert reverse("backup_restore", args=[backup.pk]) in page
-    assert "Manuelle" in page
+    assert "Manual" in page
 
 
 def test_making_a_backup_from_the_page(admin_client):
     with freeze_time("2026-03-02 09:00:00"):
         response = admin_client.post(reverse("backup_create"), follow=True)
     assert Backup.objects.get().kind == BackupKind.MANUAL
-    assert messages_of(response) == [
-        "Sauvegarde terminée le 02/03/2026 à 10:00. Téléchargez-la ci-dessous."
-    ]
+    assert messages_of(response) == ["Backup completed on 02/03/2026 at 10:00. Download it below."]
 
 
 def test_a_failed_backup_from_the_page_says_so(admin_client, monkeypatch):
@@ -452,13 +448,13 @@ def test_a_damaged_backup_is_not_downloaded(admin_client, admin):
     backup.path.unlink()
     response = admin_client.get(reverse("backup_download", args=[backup.pk]), follow=True)
     assert response.redirect_chain[-1][0] == reverse("administration")
-    assert "absent ou abîmé" in messages_of(response)[0]
+    assert "missing or damaged" in messages_of(response)[0]
 
 
 def test_the_restore_page_warns_and_asks_for_a_confirmation(admin_client, admin):
     backup = backups.create(BackupKind.MANUAL, actor=admin)
     page = admin_client.get(reverse("backup_restore", args=[backup.pk])).content.decode()
-    assert "toutes les données actuelles" in page
+    assert "all the current data" in page
     assert 'type="checkbox" name="confirm"' in page
     assert 'name="csrfmiddlewaretoken"' in page
 
@@ -469,7 +465,7 @@ def test_restoring_without_ticking_the_box_changes_nothing(admin_client, admin):
     before = snapshot()
     response = admin_client.post(reverse("backup_restore", args=[backup.pk]), {})
     assert response.status_code == 200
-    assert "Cochez la case pour confirmer la restauration." in response.content.decode()
+    assert "Tick the box to confirm the restore." in response.content.decode()
     assert snapshot() == before
     assert Backup.objects.count() == 1
 
@@ -485,8 +481,8 @@ def test_restoring_from_the_page(admin_client, admin):
     assert not Offer.objects.filter(pk=offer.pk).exists()
     assert response.redirect_chain[-1][0] == reverse("login")
     assert messages_of(response) == [
-        "Données restaurées depuis la sauvegarde du 02/03/2026 à 10:00. Les données d'avant sont "
-        "dans la sauvegarde du 05/03/2026 à 10:00. Reconnectez-vous."
+        "Data restored from the backup of 02/03/2026 at 10:00. The previous data are in the "
+        "backup of 05/03/2026 at 10:00. Please log in again."
     ]
     assert admin_client.get(reverse("home")).status_code == 302  # logged out
 

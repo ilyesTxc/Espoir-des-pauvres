@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Connexion - L'espoir des Pauvres{% endblock %}
+{% block title %}Log in - L'espoir des Pauvres{% endblock %}
 {% block content %}
 <section class="card narrow">
-  <h1>Connexion</h1>
+  <h1>Log in</h1>
   <form method="post" action="{% url 'login' %}" novalidate>
     {% csrf_token %}
     {% if form.non_field_errors %}
@@ -15,7 +15,7 @@
     {{ form.password }}
     {% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
     <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit" class="button">Se connecter</button>
+    <button type="submit" class="button">Log in</button>
   </form>
 </section>
 {% endblock %}

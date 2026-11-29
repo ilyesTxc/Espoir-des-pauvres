@@ -1,9 +1,8 @@
 """Feature: Search the stock (US21) - the scenarios of docs/specifications.md.
 
 One test per scenario, with its Given/When/Then steps as comments. The member searches through the
-web page (Django test client over HTTPS, as in production). A scenario the application does not meet
-is marked xfail with the reason (the code is not changed in Step 15): see
-docs/gherkin-traceability.md.
+web page (Django test client over HTTPS, as in production). Both scenarios pass since the
+interface is in English (Step 15b): see docs/gherkin-traceability.md.
 """
 
 import time
@@ -79,17 +78,9 @@ def test_scenario_search_by_property(browser):
 
 
 # Scenario: No result
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason=(
-        'The page shows the French message "Aucun objet trouvé." while the scenario asks for '
-        '"No item found" (the language of the interface is an open question of Step 9).'
-    ),
-)
 def test_scenario_no_result(browser):
     # When the member searches the keyword "piano"
     response = search(browser, keywords="piano")
     assert response.context["results"] == []  # the search finds nothing
     # Then the message "No item found" is shown
-    assert "No item found" in response.content.decode(), "the page shows another message"
+    assert "No item found" in response.content.decode()

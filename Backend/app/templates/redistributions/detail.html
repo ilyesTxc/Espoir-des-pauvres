@@ -5,48 +5,48 @@
 <p><a href="{% url 'redistributions' %}">← Redistributions</a></p>
 <div class="page-head">
   <h1>Redistribution {{ r.label }}</h1>
-  <a class="button secondary" href="{% url 'shuttle_sheet_pdf' r.pk %}" target="_blank" rel="noopener">Imprimer la fiche navette (PDF)</a>
+  <a class="button secondary" href="{% url 'shuttle_sheet_pdf' r.pk %}" target="_blank" rel="noopener">Print the shuttle sheet (PDF)</a>
 </div>
 
 <section class="card">
   <dl class="summary">
     <dt>Destination</dt><dd>{{ destination|label:"destination" }}</dd>
-    <dt>État</dt><dd><span class="status">{{ r.status|label:"redistribution" }}</span></dd>
+    <dt>Status</dt><dd><span class="status">{{ r.status|label:"redistribution" }}</span></dd>
     <dt>Date</dt><dd>{{ r.date|date:"d/m/Y" }}</dd>
-    <dt>Objet</dt><dd><a href="{% url 'item_detail' r.item.reference %}">{{ r.item.reference }}</a> - {{ r.item.description }} ({{ r.item.status|label:"item" }})</dd>
+    <dt>Item</dt><dd><a href="{% url 'item_detail' r.item.reference %}">{{ r.item.reference }}</a> - {{ r.item.description }} ({{ r.item.status|label:"item" }})</dd>
     {% if destination == "GARDE_MEUBLE" %}
-    <dt>Date de remise</dt><dd>{{ r.deposit_date|date:"d/m/Y" }}</dd>
-    <dt>Collecteur</dt><dd>{{ r.collector.name }}</dd>
+    <dt>Hand-over date</dt><dd>{{ r.deposit_date|date:"d/m/Y" }}</dd>
+    <dt>Collector</dt><dd>{{ r.collector.name }}</dd>
     {% elif destination == "BIANNUAL_SALE" %}
-    <dt>Acheteur</dt><dd>{{ r.buyer_name }}{% if r.buyer_phone %} · {{ r.buyer_phone }}{% endif %}</dd>
-    <dt>Montant estimé</dt><dd>{{ r.estimated_amount }} DT</dd>
-    <dt>Montant obtenu</dt><dd>{{ r.obtained_amount }} DT</dd>
+    <dt>Buyer</dt><dd>{{ r.buyer_name }}{% if r.buyer_phone %} · {{ r.buyer_phone }}{% endif %}</dd>
+    <dt>Estimated amount</dt><dd>{{ r.estimated_amount }} DT</dd>
+    <dt>Obtained amount</dt><dd>{{ r.obtained_amount }} DT</dd>
     {% elif destination == "DEPOT_VENTE" %}
     <dt>Dépôt-vente</dt><dd>{{ r.shop.name }}</dd>
-    <dt>Date de dépôt</dt><dd>{{ r.deposit_date|date:"d/m/Y" }}</dd>
-    <dt>Montant estimé</dt><dd>{{ r.estimated_amount }} DT</dd>
-    <dt>Vente</dt><dd>{% if r.sale_date %}vendu le {{ r.sale_date|date:"d/m/Y" }}, {{ r.paid_amount }} DT reversés{% elif at_shop %}en attente de vente{% else %}—{% endif %}</dd>
+    <dt>Deposit date</dt><dd>{{ r.deposit_date|date:"d/m/Y" }}</dd>
+    <dt>Estimated amount</dt><dd>{{ r.estimated_amount }} DT</dd>
+    <dt>Sale</dt><dd>{% if r.sale_date %}sold on {{ r.sale_date|date:"d/m/Y" }}, {{ r.paid_amount }} DT paid back{% elif at_shop %}awaiting the sale{% else %}—{% endif %}</dd>
     {% elif destination == "DIRECT_GIFT" %}
-    <dt>Demandeur</dt><dd>{{ r.requester.name }}</dd>
-    <dt>Bénéficiaire</dt><dd>{{ r.beneficiary.name }}</dd>
-    <dt>Date de la demande</dt><dd>{{ r.request_date|date:"d/m/Y" }}</dd>
-    {% if r.transport %}<dt>Transport</dt><dd>le {{ r.transport.date|date:"d/m/Y" }} ({{ r.transport.carriers.all|join:", " }})</dd>{% endif %}
+    <dt>Requester</dt><dd>{{ r.requester.name }}</dd>
+    <dt>Beneficiary</dt><dd>{{ r.beneficiary.name }}</dd>
+    <dt>Request date</dt><dd>{{ r.request_date|date:"d/m/Y" }}</dd>
+    {% if r.transport %}<dt>Transport</dt><dd>on {{ r.transport.date|date:"d/m/Y" }} ({{ r.transport.carriers.all|join:", " }})</dd>{% endif %}
     {% endif %}
   </dl>
-  {% if at_shop %}<p><a href="{% url 'item_detail' r.item.reference %}">Reprendre l'objet du dépôt-vente</a> (depuis sa fiche).</p>{% endif %}
+  {% if at_shop %}<p><a href="{% url 'item_detail' r.item.reference %}">Take the item back from the dépôt-vente</a> (from its sheet).</p>{% endif %}
 </section>
 
 <h2>Confirmations</h2>
-{% if waiting %}<p class="note">En attente des réponses jusqu'au {{ r.expires_at|date:"d/m/Y H:i" }}.</p>{% endif %}
+{% if waiting %}<p class="note">Awaiting the answers until {{ r.expires_at|date:"d/m/Y H:i" }}.</p>{% endif %}
 <div class="scroll">
 <table class="table">
-  <thead><tr><th>Partie</th><th>Nom</th><th>État</th><th>Réponse le</th><th>Raison du refus</th></tr></thead>
+  <thead><tr><th>Party</th><th>Name</th><th>Status</th><th>Answered on</th><th>Reason for refusal</th></tr></thead>
   <tbody>
     {% for c in confirmations %}
     <tr><td>{{ c.party_type|label:"party" }}</td><td>{{ c.party_name }}</td><td>{{ c.status|label:"confirmation" }}</td>
       <td>{{ c.answered_at|date:"d/m/Y H:i"|default:"—" }}</td><td>{{ c.refusal_reason|default:"—" }}</td></tr>
     {% empty %}
-    <tr><td colspan="5" class="note">Aucune confirmation demandée.</td></tr>
+    <tr><td colspan="5" class="note">No confirmation requested.</td></tr>
     {% endfor %}
   </tbody>
 </table>

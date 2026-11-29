@@ -6,11 +6,11 @@ from app.views.access import member_required
 
 # The modules of the menu (README): page name -> title and what the page offers.
 SECTIONS = {
-    "offers": ("Offres", "Enregistrer une offre, décider, suivre les confirmations."),
-    "stock": ("Stock", "Voir le stock par lieu, la fiche d'un objet, changer de lieu, reprendre."),
-    "search": ("Recherche", "Chercher un objet par catégorie, mots-clés et propriétés."),
-    "redistributions": ("Redistributions", "Redistribuer un objet et suivre les confirmations."),
-    "statistics": ("Statistiques", "Chiffres de l'année, impression et export PDF."),
+    "offers": ("Offers", "Record an offer, decide, follow the confirmations."),
+    "stock": ("Stock", "See the stock by place, an item sheet, change the place, take back."),
+    "search": ("Search", "Find an item by category, keywords and properties."),
+    "redistributions": ("Redistributions", "Redistribute an item and follow the confirmations."),
+    "statistics": ("Statistics", "Figures of the year, printing and PDF export."),
 }
 
 

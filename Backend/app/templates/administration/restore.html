@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Restaurer une sauvegarde - L'espoir des Pauvres{% endblock %}
+{% block title %}Restore a backup - L'espoir des Pauvres{% endblock %}
 {% block content %}
 <p><a href="{% url 'administration' %}">← Administration</a></p>
-<h1>Restaurer la sauvegarde du {{ backup.created_at|date:"d/m/Y à H:i" }}</h1>
+<h1>Restore the backup of {{ backup.created_at|date:"d/m/Y \a\t H:i" }}</h1>
 <section class="card">
-  <p class="error" role="alert"><strong>Attention :</strong> toutes les données actuelles (offres, stock, redistributions, comptes…) seront remplacées par celles de cette sauvegarde. Ce qui a été saisi depuis le {{ backup.created_at|date:"d/m/Y à H:i" }} disparaîtra.</p>
-  <p>Avant de restaurer, une sauvegarde des données actuelles est faite automatiquement : elle permet de revenir en arrière. Tout le monde devra se reconnecter.</p>
+  <p class="error" role="alert"><strong>Warning:</strong> all the current data (offers, stock, redistributions, accounts…) will be replaced by the data of this backup. Everything entered since {{ backup.created_at|date:"d/m/Y \a\t H:i" }} will be lost.</p>
+  <p>Before the restore, a backup of the current data is made automatically: it lets you go back. Everybody will have to log in again.</p>
   <form method="post" action="{% url 'backup_restore' backup.pk %}">
     {% csrf_token %}
     {% include "includes/errors.html" with form=form %}
@@ -13,8 +13,8 @@
       <label>{{ form.confirm }} {{ form.confirm.label }}</label>
       {% for error in form.confirm.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
     </div>
-    <button type="submit" class="button danger">Restaurer</button>
-    <a class="button secondary" href="{% url 'administration' %}">Annuler</a>
+    <button type="submit" class="button danger">Restore</button>
+    <a class="button secondary" href="{% url 'administration' %}">Cancel</a>
   </form>
 </section>
 {% endblock %}

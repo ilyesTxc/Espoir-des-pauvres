@@ -46,14 +46,14 @@ def parse_value(text: str):
 
 
 def parse_properties(text: str) -> dict:
-    """One property per line, written "name: value" ("largeur: 120")."""
+    """One property per line, written "name: value" ("width: 1.2")."""
     properties = {}
     for number, line in enumerate(text.splitlines(), start=1):
         if not line.strip():
             continue
         name, colon, value = line.partition(":")
         if not colon or not name.strip():
-            raise forms.ValidationError(f"Ligne {number} : écrire « nom : valeur ».")
+            raise forms.ValidationError(f'Line {number}: write "name: value".')
         properties[name.strip()] = parse_value(value)
     return properties
 
@@ -68,15 +68,15 @@ def garde_meubles():
 class DonorForm(forms.Form):
     """The donor part of the offer sheet."""
 
-    name = forms.CharField(label="Nom du donateur", required=False)
-    phone = forms.CharField(label="Téléphone", required=False)
-    address = forms.CharField(label="Adresse", required=False, widget=TEXT_AREA)
+    name = forms.CharField(label="Donor's name", required=False)
+    phone = forms.CharField(label="Phone", required=False)
+    address = forms.CharField(label="Address", required=False, widget=TEXT_AREA)
     email = forms.CharField(label="Email", required=False)
 
 
 class OfferForm(forms.Form):
     transport_needed = forms.BooleanField(
-        label="Transport nécessaire (sinon le donateur apporte les objets)",
+        label="Transport needed (otherwise the donor brings the items)",
         required=False,
         initial=True,
     )
@@ -86,13 +86,13 @@ class LineForm(forms.Form):
     """One line of the offer sheet (category, nature, quantity...)."""
 
     category = forms.ModelChoiceField(
-        label="Catégorie", queryset=Category.objects.order_by("name"), required=False
+        label="Category", queryset=Category.objects.order_by("name"), required=False
     )
     nature = forms.CharField(label="Nature", required=False)
-    quantity = forms.IntegerField(label="Quantité", required=False)
+    quantity = forms.IntegerField(label="Quantity", required=False)
     description = forms.CharField(label="Description", required=False)
     properties = forms.CharField(
-        label="Propriétés (une par ligne, « nom : valeur »)", required=False, widget=TEXT_AREA
+        label='Properties (one per line, "name: value")', required=False, widget=TEXT_AREA
     )
 
     def clean_properties(self):
@@ -107,31 +107,31 @@ LineFormSet = forms.formset_factory(LineForm, extra=5)
 
 
 class DecisionForm(forms.Form):
-    """Acceptance (Oui / Non / En cours) and the acceptance details (activity diagram 2)."""
+    """Acceptance (Yes / No / In progress) and the acceptance details (activity diagram 2)."""
 
     decision = forms.ChoiceField(
-        label="Acceptation",
+        label="Acceptance",
         choices=[
-            (OfferDecision.ACCEPT, "Oui"),
-            (OfferDecision.REFUSE, "Non"),
-            (OfferDecision.PENDING, "En cours de traitement"),
+            (OfferDecision.ACCEPT, "Yes"),
+            (OfferDecision.REFUSE, "No"),
+            (OfferDecision.PENDING, "In progress"),
         ],
         widget=forms.RadioSelect,
     )
-    acceptance_date = forms.DateField(label="Date d'acceptation", required=False, widget=DATE)
+    acceptance_date = forms.DateField(label="Acceptance date", required=False, widget=DATE)
     planned_location = forms.ModelChoiceField(
-        label="Lieu de stockage prévu", queryset=garde_meubles(), required=False
+        label="Planned storage place", queryset=garde_meubles(), required=False
     )
-    transport_needed = forms.BooleanField(label="Transport nécessaire", required=False)
-    transport_date = forms.DateField(label="Date du transport", required=False, widget=DATE)
+    transport_needed = forms.BooleanField(label="Transport needed", required=False)
+    transport_date = forms.DateField(label="Transport date", required=False, widget=DATE)
     carriers = forms.ModelMultipleChoiceField(
-        label="Transporteurs",
+        label="Carriers",
         queryset=Carrier.objects.order_by("name"),
         required=False,
         widget=forms.CheckboxSelectMultiple,
     )
     vehicles = forms.ModelMultipleChoiceField(
-        label="Véhicules",
+        label="Vehicles",
         queryset=Vehicle.objects.order_by("plate_number"),
         required=False,
         widget=forms.CheckboxSelectMultiple,
@@ -142,15 +142,15 @@ class DecisionForm(forms.Form):
 
 
 class MoveForm(forms.Form):
-    location = forms.ModelChoiceField(label="Nouveau lieu", queryset=garde_meubles())
+    location = forms.ModelChoiceField(label="New place", queryset=garde_meubles())
 
 
 class TakeBackForm(forms.Form):
     location = forms.ModelChoiceField(
-        label="Garde-meuble de retour",
+        label="Garde-meuble to go back to",
         queryset=garde_meubles(),
         required=False,
-        help_text="Peut rester vide s'il n'existe qu'un garde-meuble.",
+        help_text="May stay empty if there is only one garde-meuble.",
     )
 
 
@@ -159,17 +159,17 @@ class TakeBackForm(forms.Form):
 
 class SearchForm(forms.Form):
     category = forms.ModelChoiceField(
-        label="Catégorie", queryset=Category.objects.order_by("name"), required=False
+        label="Category", queryset=Category.objects.order_by("name"), required=False
     )
-    keywords = forms.CharField(label="Mots-clés", required=False)
+    keywords = forms.CharField(label="Keywords", required=False)
 
 
 class PropertyForm(forms.Form):
-    name = forms.CharField(label="Propriété", required=False)
+    name = forms.CharField(label="Property", required=False)
     operator = forms.ChoiceField(
-        label="Opérateur", choices=[(op, op) for op in OPERATORS], required=False
+        label="Operator", choices=[(op, op) for op in OPERATORS], required=False
     )
-    value = forms.CharField(label="Valeur", required=False)
+    value = forms.CharField(label="Value", required=False)
 
     def condition(self):
         """(name, operator, value) for SearchService, or None for an empty row."""
@@ -204,41 +204,39 @@ class RedistributionForm(forms.Form):
 
 
 class GardeMeubleForm(RedistributionForm):
-    deposit_date = forms.DateField(label="Date de remise", required=False, widget=DATE)
+    deposit_date = forms.DateField(label="Hand-over date", required=False, widget=DATE)
     collector = forms.ModelChoiceField(
-        label="Collecteur", queryset=Beneficiary.objects.order_by("name"), required=False
+        label="Collector", queryset=Beneficiary.objects.order_by("name"), required=False
     )
 
 
 class BiannualSaleForm(RedistributionForm):
-    estimated_amount = forms.DecimalField(label="Montant estimé (DT)", required=False)
-    obtained_amount = forms.DecimalField(label="Montant obtenu (DT)", required=False)
-    buyer_name = forms.CharField(label="Acheteur", required=False)
-    buyer_phone = forms.CharField(label="Téléphone de l'acheteur", required=False)
-    buyer_email = forms.CharField(label="Email de l'acheteur", required=False)
+    estimated_amount = forms.DecimalField(label="Estimated amount (DT)", required=False)
+    obtained_amount = forms.DecimalField(label="Obtained amount (DT)", required=False)
+    buyer_name = forms.CharField(label="Buyer", required=False)
+    buyer_phone = forms.CharField(label="Buyer's phone", required=False)
+    buyer_email = forms.CharField(label="Buyer's email", required=False)
 
 
 class ConsignmentForm(RedistributionForm):
     shop = forms.ModelChoiceField(
         label="Dépôt-vente", queryset=ConsignmentShop.objects.order_by("name"), required=False
     )
-    deposit_date = forms.DateField(label="Date de dépôt", required=False, widget=DATE)
-    estimated_amount = forms.DecimalField(label="Montant estimé (DT)", required=False)
+    deposit_date = forms.DateField(label="Deposit date", required=False, widget=DATE)
+    estimated_amount = forms.DecimalField(label="Estimated amount (DT)", required=False)
 
 
 class DirectGiftForm(RedistributionForm):
     requester = forms.ModelChoiceField(
-        label="Demandeur", queryset=Requester.objects.order_by("name"), required=False
+        label="Requester", queryset=Requester.objects.order_by("name"), required=False
     )
     beneficiary = forms.ModelChoiceField(
-        label="Bénéficiaire", queryset=Beneficiary.objects.order_by("name"), required=False
+        label="Beneficiary", queryset=Beneficiary.objects.order_by("name"), required=False
     )
-    request_date = forms.DateField(label="Date de la demande", required=False, widget=DATE)
-    transport_date = forms.DateField(
-        label="Date du transport (si transport)", required=False, widget=DATE
-    )
+    request_date = forms.DateField(label="Request date", required=False, widget=DATE)
+    transport_date = forms.DateField(label="Transport date (if any)", required=False, widget=DATE)
     carriers = forms.ModelMultipleChoiceField(
-        label="Transporteurs",
+        label="Carriers",
         queryset=Carrier.objects.order_by("name"),
         required=False,
         widget=forms.CheckboxSelectMultiple,
@@ -252,9 +250,9 @@ class DirectGiftForm(RedistributionForm):
 class StatisticsForm(forms.Form):
     """The year shown, and the parts to print ("select all or part", sequence diagram 5)."""
 
-    year = forms.TypedChoiceField(label="Année", coerce=int)
+    year = forms.TypedChoiceField(label="Year", coerce=int)
     parts = forms.MultipleChoiceField(
-        label="Parties à imprimer", required=False, widget=forms.CheckboxSelectMultiple
+        label="Parts to print", required=False, widget=forms.CheckboxSelectMultiple
     )
 
     def __init__(self, *args, years=(), parts=(), **kwargs):
@@ -268,17 +266,14 @@ class StatisticsForm(forms.Form):
 
 class RestoreForm(forms.Form):
     confirm = forms.BooleanField(
-        label=(
-            "Je confirme : toutes les données actuelles seront remplacées par celles de cette "
-            "sauvegarde."
-        ),
-        error_messages={"required": "Cochez la case pour confirmer la restauration."},
+        label=("I confirm: all the current data will be replaced by the data of this backup."),
+        error_messages={"required": "Tick the box to confirm the restore."},
     )
 
 
 class AccountForm(forms.Form):
-    username = forms.CharField(label="Nom d'utilisateur", max_length=150)
-    full_name = forms.CharField(label="Nom complet", max_length=200)
-    password = forms.CharField(label="Mot de passe", strip=False, widget=forms.PasswordInput)
-    phone = forms.CharField(label="Téléphone", required=False)
+    username = forms.CharField(label="Username", max_length=150)
+    full_name = forms.CharField(label="Full name", max_length=200)
+    password = forms.CharField(label="Password", strip=False, widget=forms.PasswordInput)
+    phone = forms.CharField(label="Phone", required=False)
     email = forms.CharField(label="Email", required=False)

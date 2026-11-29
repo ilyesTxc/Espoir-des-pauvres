@@ -52,17 +52,17 @@ DESTINATIONS = (
 )
 # The parts of the statistics, in the order of sequence 5: key -> title (page and PDF).
 PARTS = {
-    "offers": "Offres reçues et leur suite",
-    "categories": "Offres par catégorie",
-    "people": "Donateurs et bénéficiaires",
-    "items": "Objets entrés en stock",
-    "outflows": "Sorties par type de redistribution",
-    "stock": "Principales catégories en stock",
-    "evolution": "Évolution du stock",
+    "offers": "Offers received and their outcome",
+    "categories": "Offers by category",
+    "people": "Donors and beneficiaries",
+    "items": "Items that entered the stock",
+    "outflows": "Departures by type of redistribution",
+    "stock": "Main categories in stock",
+    "evolution": "Stock evolution",
 }
 MONTHS = (
-    "janvier", "février", "mars", "avril", "mai", "juin",
-    "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
 )  # fmt: skip
 
 
@@ -282,13 +282,13 @@ class StatisticsService:
     def _offers_table(self, year):
         o = self.offers_received(year)
         rows = [
-            ["Reçues", o["received"]],
-            ["Acceptées (confirmées par toutes les parties)", o["accepted"]],
-            ["Refusées", o["refused"]],
-            ["Expirées (7 jours sans toutes les réponses)", o["expired"]],
-            ["En cours", o["pending"]],
+            ["Received", o["received"]],
+            ["Accepted (confirmed by every party)", o["accepted"]],
+            ["Refused", o["refused"]],
+            ["Expired (7 days without every answer)", o["expired"]],
+            ["In progress", o["pending"]],
         ]
-        return ["Offres", "Nombre"], rows
+        return ["Offers", "Number"], rows
 
     def _categories_table(self, year):
         rows = [
@@ -297,26 +297,26 @@ class StatisticsService:
             for r in self.acceptance_ratio_by_category(year)
         ]  # fmt: skip
         return [
-            "Catégorie",
-            "Reçues",
-            "Acceptées",
-            "Refusées",
-            "Expirées",
-            "Taux d'acceptation",
+            "Category",
+            "Received",
+            "Accepted",
+            "Refused",
+            "Expired",
+            "Acceptance rate",
         ], rows
 
     def _people_table(self, year):
         rows = [
-            ["Donateurs", self.donors_count(year)],
-            ["Bénéficiaires", self.beneficiaries_count(year)],
+            ["Donors", self.donors_count(year)],
+            ["Beneficiaries", self.beneficiaries_count(year)],
         ]
-        return ["", "Nombre"], rows
+        return ["", "Number"], rows
 
     def _items_table(self, year):
         entered = self.items_entered(year)
         rows = [[name, count] for name, count in entered["by_category"]]
         rows.append(["Total", entered["total"]])
-        return ["Catégorie", "Objets entrés"], rows
+        return ["Category", "Items entered"], rows
 
     def _outflows_table(self, year):
         rows = [
@@ -325,13 +325,13 @@ class StatisticsService:
             for r in self.outflows_by_destination(year)
         ]  # fmt: skip
         headers = [
-            "Type", "Sortis", "Refusées", "Expirées", "En attente",
-            "Montant estimé", "Montant obtenu",
+            "Type", "Left", "Refused", "Expired", "Awaiting",
+            "Estimated amount", "Obtained amount",
         ]  # fmt: skip
         return headers, rows
 
     def _stock_table(self, year):
-        return ["Catégorie", "Objets en stock"], [
+        return ["Category", "Items in stock"], [
             list(r) for r in self.main_categories_in_stock(year)
         ]
 
@@ -339,7 +339,7 @@ class StatisticsService:
         rows = [
             [m["name"], m["entered"], m["left"], m["stock"]] for m in self.stock_evolution(year)
         ]
-        return ["Mois", "Entrés", "Sortis", "Stock en fin de mois"], rows
+        return ["Month", "Entered", "Left", "Stock at the end of the month"], rows
 
     # --- helpers -------------------------------------------------------------------------
 

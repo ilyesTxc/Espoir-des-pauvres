@@ -2,11 +2,11 @@
 {% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block content %}
 <section class="card narrow">
-  <h1>Merci</h1>
+  <h1>Thank you</h1>
   {% if confirmed %}
-  <p>Votre confirmation de la commande {{ label }} est enregistrée.</p>
+  <p>Your confirmation of order {{ label }} has been recorded.</p>
   {% else %}
-  <p>Votre refus de la commande {{ label }} est enregistré. L'association en est informée.</p>
+  <p>Your refusal of order {{ label }} has been recorded. The association has been informed.</p>
   {% endif %}
 </section>
 {% endblock %}

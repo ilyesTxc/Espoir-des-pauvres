@@ -76,16 +76,16 @@ class PdfService:
         TODO(question): "tracking sheet" (fiche de suivi) is read as the sheet of the offer from
         its record to its delivery. Is that the paper sheet the team means?
         """
-        doc = _Document(f"Fiche de suivi - offre {offer.reference}")
-        doc.add(Paragraph(f"Offre {_text(offer.reference)}", STYLES["title"]))
+        doc = _Document(f"Tracking sheet - offer {offer.reference}")
+        doc.add(Paragraph(f"Offer {_text(offer.reference)}", STYLES["title"]))
         doc.add(
             _facts(
                 [
-                    ("Statut", label(offer.status, "offer")),
-                    ("Reçue le", offer.reception_date),
-                    ("Acceptée le", offer.acceptance_date),
+                    ("Status", label(offer.status, "offer")),
+                    ("Received on", offer.reception_date),
+                    ("Accepted on", offer.acceptance_date),
                     (
-                        "Lieu de stockage prévu",
+                        "Planned storage place",
                         offer.planned_location.name if offer.planned_location_id else None,
                     ),
                     ("Transport", _transport(offer.transport, needed=offer.transport_needed)),
@@ -93,21 +93,21 @@ class PdfService:
             )
         )
         donor = offer.donor
-        doc.section("Donateur")
+        doc.section("Donor")
         doc.add(
             _facts(
                 [
-                    ("Nom", donor.name),
-                    ("Téléphone", donor.phone),
+                    ("Name", donor.name),
+                    ("Phone", donor.phone),
                     ("Email", donor.email),
-                    ("Adresse", donor.address),
+                    ("Address", donor.address),
                 ]
             )
         )
-        doc.section("Objets proposés")
+        doc.section("Offered items")
         doc.add(
             _table(
-                ["Catégorie", "Nature", "Quantité", "Description", "Propriétés"],
+                ["Category", "Nature", "Quantity", "Description", "Properties"],
                 [
                     [
                         line.category.name,
@@ -125,10 +125,10 @@ class PdfService:
         doc.add(_confirmations(offer))
         items = list(Item.objects.filter(line__offer=offer).order_by("reference"))
         if items:
-            doc.section("Objets entrés en stock")
+            doc.section("Items that entered the stock")
             doc.add(
                 _table(
-                    ["Référence", "Description", "Lieu", "État"],
+                    ["Reference", "Description", "Place", "Status"],
                     [
                         [
                             i.reference,
@@ -149,9 +149,9 @@ class PdfService:
         TODO(question): "referencing sheet" (fiche de référencement) is read as the list of the new
         references, to write them on the items. Is that what the paper process needs?
         """
-        doc = _Document(f"Fiche de référencement - offre {offer.reference}")
-        doc.add(Paragraph(f"Référencement de l'offre {_text(offer.reference)}", STYLES["title"]))
-        doc.add(Paragraph(f"Donateur : {_text(offer.donor.name)}", STYLES["body"]))
+        doc = _Document(f"Referencing sheet - offer {offer.reference}")
+        doc.add(Paragraph(f"Referencing of offer {_text(offer.reference)}", STYLES["title"]))
+        doc.add(Paragraph(f"Donor: {_text(offer.donor.name)}", STYLES["body"]))
         items = Item.objects.filter(line__offer=offer).select_related(
             "category", "current_location"
         )
@@ -169,7 +169,7 @@ class PdfService:
         if rows:
             doc.add(
                 _table(
-                    ["Référence", "Catégorie", "Description", "Lieu", "Entré le"],
+                    ["Reference", "Category", "Description", "Place", "Entered on"],
                     rows,
                     [0.17, 0.18, 0.35, 0.18, 0.12],
                 )
@@ -177,7 +177,7 @@ class PdfService:
         else:
             doc.add(
                 Paragraph(
-                    "Aucun objet : les objets sont créés quand la livraison est confirmée.",
+                    "No item yet: the items are created when the delivery is confirmed.",
                     STYLES["note"],
                 )
             )
@@ -188,7 +188,7 @@ class PdfService:
         place, state and history. One page per item. Raises ValueError without an item."""
         if not items:
             raise ValueError("No item to print.")
-        title = f"Fiche objet {items[0].reference}" if len(items) == 1 else "Fiches objets"
+        title = f"Item sheet {items[0].reference}" if len(items) == 1 else "Item sheets"
         doc = _Document(title)
         for index, item in enumerate(items):
             if index:
@@ -197,22 +197,22 @@ class PdfService:
             doc.add(
                 _facts(
                     [
-                        ("Catégorie", item.category.name),
+                        ("Category", item.category.name),
                         ("Description", item.description),
-                        ("État", label(item.status, "item")),
-                        ("Lieu", item.current_location.name),
-                        ("Entré le", item.entry_date),
-                        ("Offre", item.line.offer.reference),
+                        ("Status", label(item.status, "item")),
+                        ("Place", item.current_location.name),
+                        ("Entered on", item.entry_date),
+                        ("Offer", item.line.offer.reference),
                     ]
                 )
             )
             if item.properties:
-                doc.section("Propriétés")
+                doc.section("Properties")
                 doc.add(_facts(list(item.properties.items())))
-            doc.section("Historique")
+            doc.section("History")
             doc.add(
                 _table(
-                    ["Date", "Événement", "Détail", "Par"],
+                    ["Date", "Event", "Detail", "By"],
                     [
                         [e.date_time, label(e.event_type, "event"), e.description, _done_by(e)]
                         for e in item.history().select_related("member", "confirmation")
@@ -228,17 +228,15 @@ class PdfService:
         """The stock by place: `places` is a list of (StorageLocation, items), as
         StockService.stock_by_place gives it."""
         places = list(places)
-        doc = _Document("État du stock")
-        doc.add(Paragraph("État du stock", STYLES["title"]))
+        doc = _Document("Stock report")
+        doc.add(Paragraph("Stock report", STYLES["title"]))
         total = sum(len(items) for _, items in places)
-        doc.add(
-            Paragraph(f"{total} objet(s) présent(s) dans {len(places)} lieu(x).", STYLES["body"])
-        )
+        doc.add(Paragraph(f"{total} item(s) present in {len(places)} place(s).", STYLES["body"]))
         for place, items in places:
-            doc.section(f"{place.name} ({label(place.kind, 'location')}) - {len(items)} objet(s)")
+            doc.section(f"{place.name} ({label(place.kind, 'location')}) - {len(items)} item(s)")
             doc.add(
                 _table(
-                    ["Référence", "Catégorie", "Description", "État"],
+                    ["Reference", "Category", "Description", "Status"],
                     [
                         [i.reference, i.category.name, i.description, label(i.status, "item")]
                         for i in items
@@ -259,19 +257,19 @@ class PdfService:
         """
         r = redistribution.specific()
         destination = next((d for cls, d in DESTINATION_OF.items() if isinstance(r, cls)), None)
-        doc = _Document(f"Fiche navette - redistribution {r.label}")
-        doc.add(Paragraph(f"Fiche navette {_text(r.label)}", STYLES["title"]))
+        doc = _Document(f"Shuttle sheet - redistribution {r.label}")
+        doc.add(Paragraph(f"Shuttle sheet {_text(r.label)}", STYLES["title"]))
         item = r.item
         doc.add(
             _facts(
                 [
                     ("Destination", label(destination, "destination")),
-                    ("État", label(r.status, "redistribution")),
+                    ("Status", label(r.status, "redistribution")),
                     ("Date", r.date),
-                    ("Objet", f"{item.reference} - {item.description}"),
-                    ("Catégorie", item.category.name),
-                    ("Lieu actuel", item.current_location.name),
-                    ("Offre d'origine", item.line.offer.reference),
+                    ("Item", f"{item.reference} - {item.description}"),
+                    ("Category", item.category.name),
+                    ("Current place", item.current_location.name),
+                    ("Original offer", item.line.offer.reference),
                 ]
             )
         )
@@ -289,8 +287,8 @@ class PdfService:
         `sections` is a list of (title, column names, rows); computing them is StatisticsService's
         job (a later step). An empty list prints a report that says no part was chosen.
         """
-        doc = _Document(f"Statistiques {year}")
-        doc.add(Paragraph(f"Statistiques de l'année {year}", STYLES["title"]))
+        doc = _Document(f"Statistics {year}")
+        doc.add(Paragraph(f"Statistics of the year {year}", STYLES["title"]))
         _add_sections(doc, sections)
         return doc.pdf()
 
@@ -301,11 +299,11 @@ class PdfService:
         TODO(question): what must the annual report contain besides the statistics (activities,
         word of the president, accounts)? Today: a title, the period and the sections.
         """
-        doc = _Document(f"Rapport annuel {year}")
-        doc.add(Paragraph(f"Rapport annuel {year}", STYLES["title"]))
+        doc = _Document(f"Annual report {year}")
+        doc.add(Paragraph(f"Annual report {year}", STYLES["title"]))
         doc.add(
             Paragraph(
-                f"{_text(settings.ASSOCIATION_NAME)} - activité du 01/01/{year} au 31/12/{year}.",
+                f"{_text(settings.ASSOCIATION_NAME)} - activity from 01/01/{year} to 31/12/{year}.",
                 STYLES["body"],
             )
         )
@@ -357,13 +355,13 @@ class _Document:
         canvas.setStrokeColor(GRID)
         canvas.line(MARGIN, height - 18 * mm, width - MARGIN, height - 18 * mm)
         canvas.setFont("Helvetica", 8)
-        canvas.drawString(MARGIN, 11 * mm, f"Imprimé le {self.printed}")
+        canvas.drawString(MARGIN, 11 * mm, f"Printed on {self.printed}")
         canvas.drawRightString(width - MARGIN, 11 * mm, f"Page {template.page}")
         canvas.restoreState()
 
 
 def _text(value) -> str:
-    """A value as safe paragraph text: dates in French order, empty as a dash, and the text
+    """A value as safe paragraph text: dates as day/month/year, empty as a dash, and the text
     escaped (reportlab reads a little HTML: a description must never be taken for markup)."""
     if value is None or value == "":
         return "—"
@@ -400,9 +398,9 @@ def _facts(rows) -> Table:
 
 
 def _table(headers, rows, fractions=None):
-    """A table with a header row repeated on each page; "Aucun." when there is no row."""
+    """A table with a header row repeated on each page; "None." when there is no row."""
     if not rows:
-        return Paragraph("Aucun.", STYLES["note"])
+        return Paragraph("None.", STYLES["note"])
     fractions = fractions or [1 / len(headers)] * len(headers)
     table = Table(
         [[_cell(h, "head") for h in headers]] + [[_cell(v) for v in row] for row in rows],
@@ -424,7 +422,7 @@ def _table(headers, rows, fractions=None):
 def _add_sections(doc: _Document, sections) -> None:
     sections = list(sections or [])
     if not sections:
-        doc.add(Paragraph("Aucune partie des statistiques n'a été choisie.", STYLES["note"]))
+        doc.add(Paragraph("No part of the statistics was chosen.", STYLES["note"]))
     for title, headers, rows in sections:
         doc.section(title)
         doc.add(_table(list(headers), [list(row) for row in rows]))
@@ -433,25 +431,23 @@ def _add_sections(doc: _Document, sections) -> None:
 def _properties(properties) -> str:
     if not properties:
         return ""
-    return "\n".join(f"{name} : {value}" for name, value in properties.items())
+    return "\n".join(f"{name}: {value}" for name, value in properties.items())
 
 
 def _transport(transport, *, needed: bool = True) -> str | None:
     if not needed:
-        return "Non : le donateur apporte les objets"
+        return "No: the donor brings the items"
     if transport is None:
-        return "Nécessaire, pas encore prévu"
-    carriers = (
-        ", ".join(c.name for c in transport.carriers.order_by("name")) or "aucun transporteur"
-    )
+        return "Needed, not planned yet"
+    carriers = ", ".join(c.name for c in transport.carriers.order_by("name")) or "no carrier"
     vehicles = ", ".join(v.plate_number for v in transport.vehicles.order_by("plate_number"))
-    text = f"le {transport.date.strftime('%d/%m/%Y')} - {carriers}"
+    text = f"on {transport.date.strftime('%d/%m/%Y')} - {carriers}"
     return f"{text} ({vehicles})" if vehicles else text
 
 
 def _confirmations(order):
     return _table(
-        ["Partie", "Nom", "État", "Réponse le", "Expire le"],
+        ["Party", "Name", "Status", "Answered on", "Expires on"],
         [
             [
                 label(c.party_type, "party"),
@@ -478,34 +474,34 @@ def _done_by(event) -> str | None:
 def _destination_rows(r) -> list[tuple[str, object]]:
     if isinstance(r, GardeMeubleDeparture):
         return [
-            ("Date de remise", r.deposit_date),
-            ("Collecteur", r.collector.name),
-            ("Téléphone", r.collector.phone),
+            ("Hand-over date", r.deposit_date),
+            ("Collector", r.collector.name),
+            ("Phone", r.collector.phone),
         ]
     if isinstance(r, BiannualSale):
         return [
-            ("Acheteur", r.buyer_name),
-            ("Téléphone", r.buyer_phone),
-            ("Montant estimé", f"{r.estimated_amount} DT"),
-            ("Montant obtenu", f"{r.obtained_amount} DT"),
+            ("Buyer", r.buyer_name),
+            ("Phone", r.buyer_phone),
+            ("Estimated amount", f"{r.estimated_amount} DT"),
+            ("Obtained amount", f"{r.obtained_amount} DT"),
         ]
     if isinstance(r, ConsignmentDeposit):
-        sale = f"le {r.sale_date.strftime('%d/%m/%Y')}, {r.paid_amount} DT" if r.sale_date else None
+        sale = f"on {r.sale_date.strftime('%d/%m/%Y')}, {r.paid_amount} DT" if r.sale_date else None
         return [
             ("Dépôt-vente", r.shop.name),
-            ("Téléphone", r.shop.phone),
-            ("Adresse", r.shop.address),
-            ("Date de dépôt", r.deposit_date),
-            ("Montant estimé", f"{r.estimated_amount} DT"),
-            ("Vente", sale),
+            ("Phone", r.shop.phone),
+            ("Address", r.shop.address),
+            ("Deposit date", r.deposit_date),
+            ("Estimated amount", f"{r.estimated_amount} DT"),
+            ("Sale", sale),
         ]
     if isinstance(r, DirectGift):
         rows = [
-            ("Demandeur", r.requester.name),
-            ("Bénéficiaire", r.beneficiary.name),
-            ("Téléphone", r.beneficiary.phone),
-            ("Adresse", r.beneficiary.address),
-            ("Date de la demande", r.request_date),
+            ("Requester", r.requester.name),
+            ("Beneficiary", r.beneficiary.name),
+            ("Phone", r.beneficiary.phone),
+            ("Address", r.beneficiary.address),
+            ("Request date", r.request_date),
         ]
         if r.transport_id:
             rows.append(("Transport", _transport(r.transport)))

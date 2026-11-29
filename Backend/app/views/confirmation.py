@@ -33,11 +33,11 @@ from app.models.confirmation import MAX_REASON_LENGTH
 from app.services import ConfirmationService
 
 PARTY_LABELS = {
-    PartyType.DONOR: "donateur",
-    PartyType.CARRIER: "transporteur",
-    PartyType.BENEFICIARY: "bénéficiaire",
+    PartyType.DONOR: "donor",
+    PartyType.CARRIER: "carrier",
+    PartyType.BENEFICIARY: "beneficiary",
     PartyType.CONSIGNMENT_SHOP: "dépôt-vente",
-    PartyType.BUYER: "acheteur",
+    PartyType.BUYER: "buyer",
 }
 # A link that cannot be used any more: HTTP status of the page that says why.
 CLOSED_STATUS = {InvalidToken: 404, LinkExpired: 410, LinkCancelled: 410, AlreadyAnswered: 409}
@@ -45,7 +45,7 @@ CLOSED_STATUS = {InvalidToken: 404, LinkExpired: 410, LinkCancelled: 410, Alread
 
 class RefusalForm(forms.Form):
     reason = forms.CharField(
-        label="Raison du refus",
+        label="Reason for refusal",
         required=False,  # the service says whether the reason is acceptable
         widget=forms.Textarea(attrs={"rows": 4, "maxlength": MAX_REASON_LENGTH}),
     )
@@ -108,23 +108,23 @@ def _summary(order) -> list[tuple[str, object]]:
     of the receiving person for a redistribution; no phone, email or address.
     """
     if isinstance(order, Offer):
-        rows = [("Date de réception", order.reception_date)]
+        rows = [("Reception date", order.reception_date)]
         if order.planned_location_id:
-            rows.append(("Lieu de dépôt prévu", order.planned_location.name))
+            rows.append(("Planned storage place", order.planned_location.name))
         if order.transport_id:
-            rows.append(("Date du transport", order.transport.date))
+            rows.append(("Transport date", order.transport.date))
         return rows
     if not isinstance(order, Redistribution):
         return []
-    rows = [("Objet", f"{order.item.reference} - {order.item.description}"), ("Date", order.date)]
+    rows = [("Item", f"{order.item.reference} - {order.item.description}"), ("Date", order.date)]
     if isinstance(order, GardeMeubleDeparture):
-        rows += [("Date de remise", order.deposit_date), ("Collecteur", order.collector.name)]
+        rows += [("Hand-over date", order.deposit_date), ("Collector", order.collector.name)]
     elif isinstance(order, BiannualSale):
-        rows += [("Acheteur", order.buyer_name)]
+        rows += [("Buyer", order.buyer_name)]
     elif isinstance(order, ConsignmentDeposit):
-        rows += [("Dépôt-vente", order.shop.name), ("Date de dépôt", order.deposit_date)]
+        rows += [("Dépôt-vente", order.shop.name), ("Deposit date", order.deposit_date)]
     elif isinstance(order, DirectGift):
-        rows += [("Bénéficiaire", order.beneficiary.name)]
+        rows += [("Beneficiary", order.beneficiary.name)]
         if order.transport_id:
-            rows.append(("Date du transport", order.transport.date))
+            rows.append(("Transport date", order.transport.date))
     return rows

@@ -154,7 +154,7 @@ else:
     }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-LANGUAGE_CODE = "fr"
+LANGUAGE_CODE = "en"  # the whole interface is in English (Step 15b), as the Gherkin
 TIME_ZONE = "Africa/Tunis"
 USE_I18N = True
 USE_TZ = True
@@ -171,7 +171,7 @@ CONFIRMATION_LINK_BASE_URL = os.environ.get(
     "CONFIRMATION_LINK_BASE_URL", "http://localhost:8000/confirmations/"
 )
 NOTIFICATION_GATEWAY = "app.gateways.DjangoEmailGateway"
-NOTIFICATION_LANGUAGE = os.environ.get("NOTIFICATION_LANGUAGE", "fr")  # "fr" or "en"
+NOTIFICATION_LANGUAGE = os.environ.get("NOTIFICATION_LANGUAGE", "en")  # "en" (default) or "fr"
 
 # Email: set EMAIL_HOST (and the credentials) to send for real through any SMTP provider;
 # otherwise emails are only printed in the console.

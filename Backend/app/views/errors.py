@@ -13,7 +13,7 @@ def show_errors(form, error, *, fields: dict | None = None) -> None:
             if target in form.fields:
                 form.add_error(target, messages)
             else:
-                form.add_error(None, [f"{name} : {message}" for message in messages])
+                form.add_error(None, [f"{name}: {message}" for message in messages])
     elif isinstance(error, ValidationError):
         form.add_error(None, error.messages)
     else:

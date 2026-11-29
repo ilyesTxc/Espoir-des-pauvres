@@ -42,14 +42,14 @@ def item_move(request, reference):
     _item(reference)
     form = MoveForm(request.POST)
     if not form.is_valid():
-        messages.error(request, "Choisissez le nouveau lieu.")
+        messages.error(request, "Choose the new place.")
     else:
         try:
             StockService().change_place(request.member, reference, form.cleaned_data["location"])
         except StockError as error:
             messages.error(request, str(error))
         else:
-            messages.success(request, "Lieu changé (inscrit dans l'historique).")
+            messages.success(request, "Place changed (written in the history).")
     return redirect("item_detail", reference)
 
 
@@ -64,7 +64,7 @@ def item_take_back(request, reference):
     except StockError as error:  # sold, not at a dépôt-vente, or which garde-meuble
         messages.error(request, str(error))
     else:
-        messages.success(request, "Objet repris : de nouveau en stock au garde-meuble.")
+        messages.success(request, "Item taken back: in stock again at the garde-meuble.")
     return redirect("item_detail", reference)
 
 

@@ -54,8 +54,8 @@ def redistribution_new(request, reference):
         if redistribution is not None:
             messages.success(
                 request,
-                "Redistribution enregistrée : l'objet est réservé, le lien est envoyé (7 jours). "
-                "Imprimez la fiche navette.",
+                "Redistribution saved: the item is reserved, the link is sent (7 days). "
+                "Print the shuttle sheet.",
             )
             return redirect("redistribution_detail", redistribution.pk)
     return render(

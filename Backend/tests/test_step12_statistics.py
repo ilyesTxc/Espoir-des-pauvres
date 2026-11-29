@@ -254,23 +254,23 @@ def test_the_stock_of_the_current_year_is_the_stock_today(year):
 def test_the_stock_month_by_month(year):
     rows = [(m["name"], m["entered"], m["left"], m["stock"]) for m in stats.stock_evolution(2025)]
     assert rows == [
-        ("janvier", 2, 0, 2),
-        ("février", 5, 0, 7),
-        ("mars", 0, 1, 6),  # R1
-        ("avril", 0, 0, 6),
-        ("mai", 0, 2, 4),  # R2, R3
-        ("juin", 0, 1, 3),  # R4 (R5 refused: the item came back)
-        ("juillet", 0, 0, 3),
-        ("août", 0, 0, 3),
-        ("septembre", 0, 0, 3),  # R6 deposited: still in the stock (at the dépôt-vente)
-        ("octobre", 0, 1, 2),  # R6 sold
-        ("novembre", 0, 0, 2),
-        ("décembre", 0, 0, 2),
+        ("January", 2, 0, 2),
+        ("February", 5, 0, 7),
+        ("March", 0, 1, 6),  # R1
+        ("April", 0, 0, 6),
+        ("May", 0, 2, 4),  # R2, R3
+        ("June", 0, 1, 3),  # R4 (R5 refused: the item came back)
+        ("July", 0, 0, 3),
+        ("August", 0, 0, 3),
+        ("September", 0, 0, 3),  # R6 deposited: still in the stock (at the dépôt-vente)
+        ("October", 0, 1, 2),  # R6 sold
+        ("November", 0, 0, 2),
+        ("December", 0, 0, 2),
     ]
 
 
 def test_the_months_not_started_yet_are_left_out(year):
-    assert [m["name"] for m in stats.stock_evolution(2026)] == ["janvier", "février", "mars"]
+    assert [m["name"] for m in stats.stock_evolution(2026)] == ["January", "February", "March"]
     assert stats.stock_evolution(2027) == []
 
 
@@ -302,11 +302,11 @@ def test_the_parts_as_tables(year):
     sections = stats.sections(2025)
     assert [title for title, _, _ in sections] == list(PARTS.values())
     offers = sections[0]
-    assert offers[2][3] == ["Expirées (7 jours sans toutes les réponses)", 1]
+    assert offers[2][3] == ["Expired (7 days without every answer)", 1]
     categories = sections[1][2]
     assert categories[1] == ["Chaises", 3, 1, 1, 0, "33 %"]
     outflows = sections[4][2]
-    assert outflows[1] == ["Vente biannuelle", 1, 1, 0, 0, "40.000 DT", "35.000 DT"]
+    assert outflows[1] == ["Bi-annual sale", 1, 1, 0, 0, "40.000 DT", "35.000 DT"]
     assert outflows[0][5:] == ["—", "—"]
     assert sections[3][2][-1] == ["Total", 7]
 
@@ -337,7 +337,7 @@ def test_the_page_shows_the_current_year_by_default(client):
     response = client.get(reverse("statistics"))
     assert response.status_code == 200
     assert response.context["year"] == 2026
-    assert "<h1>Statistiques 2026</h1>" in response.content.decode()
+    assert "<h1>Statistics 2026</h1>" in response.content.decode()
 
 
 def test_the_page_of_a_chosen_year(client):
@@ -347,7 +347,7 @@ def test_the_page_of_a_chosen_year(client):
     for title in PARTS.values():
         assert title in page
     assert "<td>Chaises</td><td>3</td><td>1</td><td>1</td><td>0</td><td>33 %</td>" in page
-    assert "<td>Donateurs</td><td>4</td>" in page
+    assert "<td>Donors</td><td>4</td>" in page
     assert 'name="parts"' in page
     assert reverse("statistics_pdf") in page
 
@@ -355,8 +355,8 @@ def test_the_page_of_a_chosen_year(client):
 def test_the_page_draws_the_stock_month_by_month(client):
     response = client.get(reverse("statistics"), {"year": 2025})
     bars = response.context["bars"]
-    assert bars[1] == ("février", 7, 100)  # the highest month is the full width
-    assert bars[-1] == ("décembre", 2, 29)
+    assert bars[1] == ("February", 7, 100)  # the highest month is the full width
+    assert bars[-1] == ("December", 2, 29)
     assert 'style="width: 29%"' in response.content.decode()
 
 
@@ -372,9 +372,9 @@ def test_the_pdf_of_the_chosen_parts(client):
     )
     assert response.status_code == 200
     assert response["Content-Type"] == "application/pdf"
-    assert response["Content-Disposition"] == 'inline; filename="statistiques-2025.pdf"'
+    assert response["Content-Disposition"] == 'inline; filename="statistics-2025.pdf"'
     text = text_of(response.content)
-    assert "Statistiques de l'année 2025" in text
+    assert "Statistics of the year 2025" in text
     assert PARTS["offers"] in text
     assert PARTS["outflows"] in text
     assert "35.000 DT" in text
@@ -383,7 +383,7 @@ def test_the_pdf_of_the_chosen_parts(client):
 
 def test_the_pdf_with_no_part_ticked_says_so(client):
     response = client.get(reverse("statistics_pdf"), {"year": 2025, "sent": 1})
-    assert "Aucune partie des statistiques" in text_of(response.content)
+    assert "No part of the statistics" in text_of(response.content)
 
 
 def test_the_pdf_without_a_choice_has_every_part(client):
@@ -395,10 +395,10 @@ def test_the_pdf_without_a_choice_has_every_part(client):
 def test_the_pdf_of_an_unknown_year_goes_back_to_the_page(client):
     response = client.get(reverse("statistics_pdf"), {"year": 1990}, follow=True)
     assert response.redirect_chain[-1][0] == reverse("statistics")
-    assert "Choisissez une année" in [str(m) for m in response.context["messages"]][0]
+    assert "Choose a year" in [str(m) for m in response.context["messages"]][0]
 
 
-@pytest.mark.parametrize("url", ["/statistiques/", "/statistiques/pdf/"])
+@pytest.mark.parametrize("url", ["/statistics/", "/statistics/pdf/"])
 def test_the_statistics_need_a_logged_in_member(url):
     response = HttpsClient().get(url)
     assert response.status_code == 302

@@ -1,4 +1,4 @@
-"""The "Imprimer en PDF" buttons: each view gets the data from a service and returns the A4 PDF
+"""The "Print as PDF" buttons: each view gets the data from a service and returns the A4 PDF
 made by PdfService, shown in the browser (to print or save)."""
 
 import re
@@ -17,14 +17,14 @@ from app.views.access import member_required
 @member_required
 def offer_tracking_pdf(request, reference):
     offer = _offer(reference)
-    return pdf_response(PdfService().tracking_sheet(offer), f"offre-{offer.reference}")
+    return pdf_response(PdfService().tracking_sheet(offer), f"offer-{offer.reference}")
 
 
 @never_cache
 @member_required
 def offer_referencing_pdf(request, reference):
     offer = _offer(reference)
-    return pdf_response(PdfService().referencing_sheet(offer), f"referencement-{offer.reference}")
+    return pdf_response(PdfService().referencing_sheet(offer), f"referencing-{offer.reference}")
 
 
 @never_cache
@@ -34,9 +34,9 @@ def offer_items_pdf(request, reference):
     offer = _offer(reference)
     items = list(Item.objects.filter(line__offer=offer).order_by("reference"))
     if not items:
-        messages.error(request, "Aucun objet : les objets sont créés à la livraison.")
+        messages.error(request, "No item yet: the items are created at delivery.")
         return redirect("offer_detail", reference)
-    return pdf_response(PdfService().item_sheet(*items), f"objets-{offer.reference}")
+    return pdf_response(PdfService().item_sheet(*items), f"items-{offer.reference}")
 
 
 @never_cache
@@ -46,7 +46,7 @@ def item_pdf(request, reference):
         item = StockService().get_item(reference)
     except Item.DoesNotExist:
         raise Http404("Unknown item.") from None
-    return pdf_response(PdfService().item_sheet(item), f"objet-{item.reference}")
+    return pdf_response(PdfService().item_sheet(item), f"item-{item.reference}")
 
 
 @never_cache
@@ -62,7 +62,7 @@ def shuttle_sheet_pdf(request, pk):
         redistribution = RedistributionService().get(pk)
     except Redistribution.DoesNotExist:
         raise Http404("Unknown redistribution.") from None
-    return pdf_response(PdfService().shuttle_sheet(redistribution), f"navette-{pk}")
+    return pdf_response(PdfService().shuttle_sheet(redistribution), f"shuttle-sheet-{pk}")
 
 
 def _offer(reference) -> Offer:

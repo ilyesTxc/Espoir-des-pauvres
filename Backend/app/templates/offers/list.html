@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% load labels %}
-{% block title %}Offres - L'espoir des Pauvres{% endblock %}
+{% block title %}Offers - L'espoir des Pauvres{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>Offres à traiter</h1>
-  <a class="button" href="{% url 'offer_new' %}">Nouvelle offre</a>
+  <h1>Offers to process</h1>
+  <a class="button" href="{% url 'offer_new' %}">New offer</a>
 </div>
 {% if offers %}
 <div class="scroll">
 <table class="table">
-  <thead><tr><th>Référence</th><th>Reçue le</th><th>Donateur</th><th>Statut</th></tr></thead>
+  <thead><tr><th>Reference</th><th>Received on</th><th>Donor</th><th>Status</th></tr></thead>
   <tbody>
     {% for offer in offers %}
     <tr>
@@ -23,6 +23,6 @@
 </table>
 </div>
 {% else %}
-<p class="note">Aucune offre à traiter. Les offres refusées, expirées ou reçues restent en base pour les statistiques.</p>
+<p class="note">No offer to process. Refused, expired and received offers stay in the database for the statistics.</p>
 {% endif %}
 {% endblock %}
