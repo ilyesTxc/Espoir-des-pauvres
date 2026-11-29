@@ -4,17 +4,18 @@ lines, the offer sheet with its decision and the state of its confirmations."""
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from app.enums import OfferDecision, OfferStatus
+from app.clock import LINK_VALIDITY
+from app.enums import OfferDecision
 from app.exceptions import IncompleteOffer, InvalidOrderState
 from app.forms import DecisionForm, DonorForm, LineForm, LineFormSet, OfferForm
-from app.models import Item, Offer
+from app.models import Item
 from app.services import OfferService, TransportService
 from app.views.access import member_required
 from app.views.errors import show_errors
+from app.views.lookups import offer_or_404
 
 # What IncompleteOffer names -> the field to highlight ("highlight missing fields", sequence 1).
 MISSING = {
@@ -24,7 +25,9 @@ MISSING = {
     "carriers": ("carriers", "Required: at least one carrier."),
 }
 DECIDED = {
-    OfferDecision.ACCEPT: "Offer accepted: the confirmation links are sent (7 days).",
+    OfferDecision.ACCEPT: (
+        f"Offer accepted: the confirmation links are sent ({LINK_VALIDITY.days} days)."
+    ),
     OfferDecision.REFUSE: "Offer refused (kept for the statistics).",
     OfferDecision.PENDING: "Decision postponed: the offer stays in progress.",
 }
@@ -38,15 +41,16 @@ def offer_list(request):
 
 @member_required
 def offer_new(request):
-    form = OfferForm(request.POST or None, initial={"transport_needed": True})
-    donor = DonorForm(request.POST or None, prefix="donor")
-    lines = LineFormSet(request.POST or None, prefix="lines")
+    data = request.POST or None
+    form = OfferForm(data, initial={"transport_needed": True})
+    donor = DonorForm(data, prefix="donor")
+    lines = LineFormSet(data, prefix="lines")
     if request.method == "POST" and all([form.is_valid(), donor.is_valid(), lines.is_valid()]):
         try:
             offer = OfferService().create_offer(
                 request.member,
-                {k: v for k, v in donor.cleaned_data.items() if v},
-                [line.line() for line in lines if line.has_changed()],
+                donor.donor_data(),
+                lines.filled_lines(),
                 transport_needed=form.cleaned_data["transport_needed"],
             )
         except ValidationError as error:
@@ -59,14 +63,14 @@ def offer_new(request):
 
 @member_required
 def offer_detail(request, reference):
-    offer = _offer(reference)
+    offer = offer_or_404(reference)
     return _sheet(request, offer, _decision_form(offer), LineForm(prefix="line"))
 
 
 @require_POST
 @member_required
 def offer_decide(request, reference):
-    offer = _offer(reference)
+    offer = offer_or_404(reference)
     form = DecisionForm(request.POST)
     if form.is_valid():
         decision = form.cleaned_data["decision"]
@@ -85,13 +89,13 @@ def offer_decide(request, reference):
         else:
             messages.success(request, DECIDED[decision])
             return redirect("offer_detail", reference)
-    return _sheet(request, _offer(reference), form, LineForm(prefix="line"))
+    return _sheet(request, offer_or_404(reference), form, LineForm(prefix="line"))
 
 
 @require_POST
 @member_required
 def offer_add_line(request, reference):
-    offer = _offer(reference)
+    offer = offer_or_404(reference)
     line = LineForm(request.POST, prefix="line")
     if line.is_valid():
         try:
@@ -108,7 +112,7 @@ def offer_add_line(request, reference):
 @member_required
 def offer_receive(request, reference):
     """The member confirms that the donor brought the items (offer without transport)."""
-    offer = _offer(reference)
+    offer = offer_or_404(reference)
     try:
         items = OfferService().confirm_receipt(request.member, offer.pk)
     except InvalidOrderState as error:
@@ -119,13 +123,6 @@ def offer_receive(request, reference):
 
 
 # --- helpers -------------------------------------------------------------------------------
-
-
-def _offer(reference) -> Offer:
-    try:
-        return OfferService().get_offer(reference)
-    except Offer.DoesNotExist:
-        raise Http404("Unknown offer.") from None
 
 
 def _decision_form(offer) -> DecisionForm:
@@ -161,8 +158,8 @@ def _sheet(request, offer, decision, line, status=200):
             "items": Item.objects.filter(line__offer=offer).order_by("reference"),
             "decision": decision,
             "line": line,
-            "in_progress": offer.status == OfferStatus.IN_PROGRESS,
-            "can_receive": offer.status == OfferStatus.CONFIRMED and not offer.transport_needed,
+            "in_progress": OfferService().can_decide(offer),
+            "can_receive": OfferService().can_confirm_receipt(offer),
         },
         status=status,
     )

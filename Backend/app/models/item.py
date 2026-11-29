@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from django.core.exceptions import PermissionDenied
 from django.db import models, transaction
 
 from app import clock
@@ -8,11 +7,7 @@ from app.enums import HistoryEventType, ItemStatus, LocationKind
 from app.exceptions import InvalidItemState, LocationRequired
 from app.models.history_event import HistoryEvent
 from app.models.reference_counter import ReferenceCounter
-
-
-def _require_active_member(member) -> None:
-    if member is None or not getattr(member, "is_active", False):
-        raise PermissionDenied("An active member is required.")
+from app.permissions import require_active_member
 
 
 class Item(models.Model):
@@ -59,7 +54,7 @@ class Item(models.Model):
         (wrong state, or already there).
         """
         if confirmation is None:
-            _require_active_member(member)
+            require_active_member(member)
         to_shop = location.kind == LocationKind.DEPOT_VENTE
         self._change(
             allowed=(ItemStatus.RESERVED,) if to_shop else (ItemStatus.IN_STOCK,),
@@ -120,7 +115,7 @@ class Item(models.Model):
         LocationRequired if there are none or several). Only an AT_CONSIGNMENT item: a sold
         item (LEFT) cannot be taken back. Raises PermissionDenied and InvalidItemState.
         """
-        _require_active_member(member)
+        require_active_member(member)
 
         def destination():
             place = location or self._only_garde_meuble()

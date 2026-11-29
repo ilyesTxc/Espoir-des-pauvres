@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from django.core.exceptions import PermissionDenied
 from django.db import models, transaction
 
 from app import clock
@@ -10,15 +9,11 @@ from app.enums import ConfirmationStatus, OfferStatus, PartyType
 from app.exceptions import IncompleteOffer, InvalidOrderState
 from app.models.order import Order
 from app.models.reference_counter import ReferenceCounter
+from app.permissions import require_active_member
 
 # What `accept(member, details)` may set.
 # TODO(question): the type of `details` is not specified in the reference.
 DETAIL_KEYS = {"acceptance_date", "planned_location", "transport", "transport_needed"}
-
-
-def _require_active_member(member) -> None:
-    if member is None or not getattr(member, "is_active", False):
-        raise PermissionDenied("An active member is required.")
 
 
 class Offer(Order):
@@ -124,7 +119,7 @@ class Offer(Order):
         ValueError (unknown key in `details`, or a transport given while none is needed) and
         IncompleteOffer (missing information).
         """
-        _require_active_member(member)
+        require_active_member(member)
         if self.status != OfferStatus.IN_PROGRESS:
             raise InvalidOrderState("Only an offer in progress can be accepted.")
         details = dict(details or {})
@@ -165,7 +160,7 @@ class Offer(Order):
         Only an offer still IN_PROGRESS can be refused. Raises PermissionDenied (no active member)
         and InvalidOrderState.
         """
-        _require_active_member(member)
+        require_active_member(member)
         if self.status != OfferStatus.IN_PROGRESS:
             raise InvalidOrderState("Only an offer in progress can be refused.")
         self.status = OfferStatus.REFUSED
@@ -194,7 +189,7 @@ class Offer(Order):
             if self.transport_needed:
                 self._check_delivery_confirmation(confirmation)
             else:
-                _require_active_member(member)
+                require_active_member(member)
             items = []
             for line in self.lines.order_by("pk"):
                 items += line.create_items(confirmation=confirmation, member=member)

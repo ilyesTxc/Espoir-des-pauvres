@@ -10,24 +10,16 @@ and the print date and page number in its footer. Documents of the design:
 - statistics: `statistics_report(year, sections)` (sequence diagram 5) and `annual_report` (use case
   "Archive year + annual report").
 
-Each method returns the PDF as bytes.
+Each method returns the PDF as bytes. The page layout (styles, header, footer, tables) is in
+pdf_layout.py.
 """
 
 from __future__ import annotations
 
-import datetime as dt
-from html import escape
-from io import BytesIO
-
 from django.conf import settings
-from django.utils import timezone
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import PageBreak, Paragraph, Spacer
 
-from app import clock
 from app.labels import label
 from app.models import (
     BiannualSale,
@@ -36,26 +28,9 @@ from app.models import (
     GardeMeubleDeparture,
     Item,
 )
+from app.services import pdf_layout as layout
+from app.services.pdf_layout import STYLES
 
-MARGIN = 18 * mm
-WIDTH = A4[0] - 2 * MARGIN  # width of the text
-GRID = colors.HexColor("#b8c0cc")
-HEAD = colors.HexColor("#e8edf3")
-
-_SAMPLE = getSampleStyleSheet()
-STYLES = {
-    "title": ParagraphStyle("title", parent=_SAMPLE["Title"], fontSize=17, alignment=0),
-    "big": ParagraphStyle("big", parent=_SAMPLE["Title"], fontSize=26, leading=30, alignment=0),
-    "h2": ParagraphStyle("h2", parent=_SAMPLE["Heading2"], fontSize=12, spaceBefore=12),
-    "body": ParagraphStyle("body", parent=_SAMPLE["BodyText"], fontSize=9.5, leading=12),
-    "note": ParagraphStyle(
-        "note", parent=_SAMPLE["BodyText"], fontSize=8.5, textColor=colors.HexColor("#5b6575")
-    ),
-    "cell": ParagraphStyle("cell", parent=_SAMPLE["BodyText"], fontSize=8.5, leading=10.5),
-    "head": ParagraphStyle(
-        "head", parent=_SAMPLE["BodyText"], fontSize=8.5, leading=10.5, fontName="Helvetica-Bold"
-    ),
-}
 DESTINATION_OF = {
     GardeMeubleDeparture: "GARDE_MEUBLE",
     BiannualSale: "BIANNUAL_SALE",
@@ -76,10 +51,10 @@ class PdfService:
         TODO(question): "tracking sheet" (fiche de suivi) is read as the sheet of the offer from
         its record to its delivery. Is that the paper sheet the team means?
         """
-        doc = _Document(f"Tracking sheet - offer {offer.reference}")
-        doc.add(Paragraph(f"Offer {_text(offer.reference)}", STYLES["title"]))
+        doc = layout.Document(f"Tracking sheet - offer {offer.reference}")
+        doc.add(Paragraph(f"Offer {layout.text(offer.reference)}", STYLES["title"]))
         doc.add(
-            _facts(
+            layout.facts(
                 [
                     ("Status", label(offer.status, "offer")),
                     ("Received on", offer.reception_date),
@@ -95,7 +70,7 @@ class PdfService:
         donor = offer.donor
         doc.section("Donor")
         doc.add(
-            _facts(
+            layout.facts(
                 [
                     ("Name", donor.name),
                     ("Phone", donor.phone),
@@ -106,7 +81,7 @@ class PdfService:
         )
         doc.section("Offered items")
         doc.add(
-            _table(
+            layout.table(
                 ["Category", "Nature", "Quantity", "Description", "Properties"],
                 [
                     [
@@ -127,7 +102,7 @@ class PdfService:
         if items:
             doc.section("Items that entered the stock")
             doc.add(
-                _table(
+                layout.table(
                     ["Reference", "Description", "Place", "Status"],
                     [
                         [
@@ -149,9 +124,9 @@ class PdfService:
         TODO(question): "referencing sheet" (fiche de référencement) is read as the list of the new
         references, to write them on the items. Is that what the paper process needs?
         """
-        doc = _Document(f"Referencing sheet - offer {offer.reference}")
-        doc.add(Paragraph(f"Referencing of offer {_text(offer.reference)}", STYLES["title"]))
-        doc.add(Paragraph(f"Donor: {_text(offer.donor.name)}", STYLES["body"]))
+        doc = layout.Document(f"Referencing sheet - offer {offer.reference}")
+        doc.add(Paragraph(f"Referencing of offer {layout.text(offer.reference)}", STYLES["title"]))
+        doc.add(Paragraph(f"Donor: {layout.text(offer.donor.name)}", STYLES["body"]))
         items = Item.objects.filter(line__offer=offer).select_related(
             "category", "current_location"
         )
@@ -168,7 +143,7 @@ class PdfService:
         doc.add(Spacer(1, 4 * mm))
         if rows:
             doc.add(
-                _table(
+                layout.table(
                     ["Reference", "Category", "Description", "Place", "Entered on"],
                     rows,
                     [0.17, 0.18, 0.35, 0.18, 0.12],
@@ -189,13 +164,13 @@ class PdfService:
         if not items:
             raise ValueError("No item to print.")
         title = f"Item sheet {items[0].reference}" if len(items) == 1 else "Item sheets"
-        doc = _Document(title)
+        doc = layout.Document(title)
         for index, item in enumerate(items):
             if index:
                 doc.add(PageBreak())
-            doc.add(Paragraph(_text(item.reference), STYLES["big"]))
+            doc.add(Paragraph(layout.text(item.reference), STYLES["big"]))
             doc.add(
-                _facts(
+                layout.facts(
                     [
                         ("Category", item.category.name),
                         ("Description", item.description),
@@ -208,10 +183,10 @@ class PdfService:
             )
             if item.properties:
                 doc.section("Properties")
-                doc.add(_facts(list(item.properties.items())))
+                doc.add(layout.facts(list(item.properties.items())))
             doc.section("History")
             doc.add(
-                _table(
+                layout.table(
                     ["Date", "Event", "Detail", "By"],
                     [
                         [e.date_time, label(e.event_type, "event"), e.description, _done_by(e)]
@@ -228,14 +203,14 @@ class PdfService:
         """The stock by place: `places` is a list of (StorageLocation, items), as
         StockService.stock_by_place gives it."""
         places = list(places)
-        doc = _Document("Stock report")
+        doc = layout.Document("Stock report")
         doc.add(Paragraph("Stock report", STYLES["title"]))
         total = sum(len(items) for _, items in places)
         doc.add(Paragraph(f"{total} item(s) present in {len(places)} place(s).", STYLES["body"]))
         for place, items in places:
             doc.section(f"{place.name} ({label(place.kind, 'location')}) - {len(items)} item(s)")
             doc.add(
-                _table(
+                layout.table(
                     ["Reference", "Category", "Description", "Status"],
                     [
                         [i.reference, i.category.name, i.description, label(i.status, "item")]
@@ -255,17 +230,19 @@ class PdfService:
         TODO(question): should the paper shuttle sheet have signature boxes (association, person
         who receives the item)? None today.
         """
-        r = redistribution.specific()
-        destination = next((d for cls, d in DESTINATION_OF.items() if isinstance(r, cls)), None)
-        doc = _Document(f"Shuttle sheet - redistribution {r.label}")
-        doc.add(Paragraph(f"Shuttle sheet {_text(r.label)}", STYLES["title"]))
-        item = r.item
+        redistribution = redistribution.specific()
+        destination = next(
+            (d for cls, d in DESTINATION_OF.items() if isinstance(redistribution, cls)), None
+        )
+        doc = layout.Document(f"Shuttle sheet - redistribution {redistribution.label}")
+        doc.add(Paragraph(f"Shuttle sheet {layout.text(redistribution.label)}", STYLES["title"]))
+        item = redistribution.item
         doc.add(
-            _facts(
+            layout.facts(
                 [
                     ("Destination", label(destination, "destination")),
-                    ("Status", label(r.status, "redistribution")),
-                    ("Date", r.date),
+                    ("Status", label(redistribution.status, "redistribution")),
+                    ("Date", redistribution.date),
                     ("Item", f"{item.reference} - {item.description}"),
                     ("Category", item.category.name),
                     ("Current place", item.current_location.name),
@@ -274,9 +251,9 @@ class PdfService:
             )
         )
         doc.section("Destination")
-        doc.add(_facts(_destination_rows(r)))
+        doc.add(layout.facts(_destination_rows(redistribution)))
         doc.section("Confirmations")
-        doc.add(_confirmations(r))
+        doc.add(_confirmations(redistribution))
         return doc.pdf()
 
     # --- statistics ----------------------------------------------------------------------
@@ -287,7 +264,7 @@ class PdfService:
         `sections` is a list of (title, column names, rows); computing them is StatisticsService's
         job (a later step). An empty list prints a report that says no part was chosen.
         """
-        doc = _Document(f"Statistics {year}")
+        doc = layout.Document(f"Statistics {year}")
         doc.add(Paragraph(f"Statistics of the year {year}", STYLES["title"]))
         _add_sections(doc, sections)
         return doc.pdf()
@@ -299,11 +276,12 @@ class PdfService:
         TODO(question): what must the annual report contain besides the statistics (activities,
         word of the president, accounts)? Today: a title, the period and the sections.
         """
-        doc = _Document(f"Annual report {year}")
+        doc = layout.Document(f"Annual report {year}")
         doc.add(Paragraph(f"Annual report {year}", STYLES["title"]))
         doc.add(
             Paragraph(
-                f"{_text(settings.ASSOCIATION_NAME)} - activity from 01/01/{year} to 31/12/{year}.",
+                f"{layout.text(settings.ASSOCIATION_NAME)} - "
+                f"activity from 01/01/{year} to 31/12/{year}.",
                 STYLES["body"],
             )
         )
@@ -311,121 +289,13 @@ class PdfService:
         return doc.pdf()
 
 
-# --- building a document -----------------------------------------------------------------------
-
-
-class _Document:
-    """An A4 document: the association's name and the title in the header of every page, the
-    print date and the page number in the footer."""
-
-    def __init__(self, title: str):
-        self.title = title
-        self.story: list = []
-        self.printed = _text(clock.now())
-
-    def add(self, *flowables) -> None:
-        self.story.extend(flowables)
-
-    def section(self, title: str) -> None:
-        self.story.append(Paragraph(_text(title), STYLES["h2"]))
-
-    def pdf(self) -> bytes:
-        buffer = BytesIO()
-        template = SimpleDocTemplate(
-            buffer,
-            pagesize=A4,
-            leftMargin=MARGIN,
-            rightMargin=MARGIN,
-            topMargin=28 * mm,
-            bottomMargin=20 * mm,
-            title=self.title,
-            author=settings.ASSOCIATION_NAME,
-            creator=settings.ASSOCIATION_NAME,
-        )
-        template.build(self.story, onFirstPage=self._frame, onLaterPages=self._frame)
-        return buffer.getvalue()
-
-    def _frame(self, canvas, template) -> None:
-        width, height = A4
-        canvas.saveState()
-        canvas.setFont("Helvetica-Bold", 13)
-        canvas.drawString(MARGIN, height - 15 * mm, settings.ASSOCIATION_NAME)
-        canvas.setFont("Helvetica", 9)
-        canvas.drawRightString(width - MARGIN, height - 15 * mm, self.title)
-        canvas.setStrokeColor(GRID)
-        canvas.line(MARGIN, height - 18 * mm, width - MARGIN, height - 18 * mm)
-        canvas.setFont("Helvetica", 8)
-        canvas.drawString(MARGIN, 11 * mm, f"Printed on {self.printed}")
-        canvas.drawRightString(width - MARGIN, 11 * mm, f"Page {template.page}")
-        canvas.restoreState()
-
-
-def _text(value) -> str:
-    """A value as safe paragraph text: dates as day/month/year, empty as a dash, and the text
-    escaped (reportlab reads a little HTML: a description must never be taken for markup)."""
-    if value is None or value == "":
-        return "—"
-    if isinstance(value, dt.datetime):
-        if timezone.is_aware(value):
-            value = timezone.localtime(value)
-        value = value.strftime("%d/%m/%Y %H:%M")
-    elif isinstance(value, dt.date):
-        value = value.strftime("%d/%m/%Y")
-    return escape(str(value), quote=False).replace("\n", "<br/>")
-
-
-def _cell(value, style="cell") -> Paragraph:
-    return Paragraph(_text(value), STYLES[style])
-
-
-def _facts(rows) -> Table:
-    """Name / value lines."""
-    table = Table(
-        [[_cell(name, "head"), _cell(value)] for name, value in rows] or [[_cell("—"), ""]],
-        colWidths=[WIDTH * 0.3, WIDTH * 0.7],
-    )
-    table.setStyle(
-        TableStyle(
-            [
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("LINEBELOW", (0, 0), (-1, -1), 0.25, GRID),
-                ("TOPPADDING", (0, 0), (-1, -1), 3),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-            ]
-        )
-    )
-    return table
-
-
-def _table(headers, rows, fractions=None):
-    """A table with a header row repeated on each page; "None." when there is no row."""
-    if not rows:
-        return Paragraph("None.", STYLES["note"])
-    fractions = fractions or [1 / len(headers)] * len(headers)
-    table = Table(
-        [[_cell(h, "head") for h in headers]] + [[_cell(v) for v in row] for row in rows],
-        colWidths=[WIDTH * f for f in fractions],
-        repeatRows=1,
-    )
-    table.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, 0), HEAD),
-                ("GRID", (0, 0), (-1, -1), 0.25, GRID),
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ]
-        )
-    )
-    return table
-
-
-def _add_sections(doc: _Document, sections) -> None:
+def _add_sections(doc: layout.Document, sections) -> None:
     sections = list(sections or [])
     if not sections:
         doc.add(Paragraph("No part of the statistics was chosen.", STYLES["note"]))
     for title, headers, rows in sections:
         doc.section(title)
-        doc.add(_table(list(headers), [list(row) for row in rows]))
+        doc.add(layout.table(list(headers), [list(row) for row in rows]))
 
 
 def _properties(properties) -> str:
@@ -446,7 +316,7 @@ def _transport(transport, *, needed: bool = True) -> str | None:
 
 
 def _confirmations(order):
-    return _table(
+    return layout.table(
         ["Party", "Name", "Status", "Answered on", "Expires on"],
         [
             [
@@ -471,39 +341,43 @@ def _done_by(event) -> str | None:
     return None
 
 
-def _destination_rows(r) -> list[tuple[str, object]]:
-    if isinstance(r, GardeMeubleDeparture):
+def _destination_rows(redistribution) -> list[tuple[str, object]]:
+    if isinstance(redistribution, GardeMeubleDeparture):
         return [
-            ("Hand-over date", r.deposit_date),
-            ("Collector", r.collector.name),
-            ("Phone", r.collector.phone),
+            ("Hand-over date", redistribution.deposit_date),
+            ("Collector", redistribution.collector.name),
+            ("Phone", redistribution.collector.phone),
         ]
-    if isinstance(r, BiannualSale):
+    if isinstance(redistribution, BiannualSale):
         return [
-            ("Buyer", r.buyer_name),
-            ("Phone", r.buyer_phone),
-            ("Estimated amount", f"{r.estimated_amount} DT"),
-            ("Obtained amount", f"{r.obtained_amount} DT"),
+            ("Buyer", redistribution.buyer_name),
+            ("Phone", redistribution.buyer_phone),
+            ("Estimated amount", f"{redistribution.estimated_amount} DT"),
+            ("Obtained amount", f"{redistribution.obtained_amount} DT"),
         ]
-    if isinstance(r, ConsignmentDeposit):
-        sale = f"on {r.sale_date.strftime('%d/%m/%Y')}, {r.paid_amount} DT" if r.sale_date else None
+    if isinstance(redistribution, ConsignmentDeposit):
+        sale = (
+            f"on {redistribution.sale_date.strftime('%d/%m/%Y')}, {redistribution.paid_amount} DT"
+            if redistribution.sale_date
+            else None
+        )
         return [
-            ("Dépôt-vente", r.shop.name),
-            ("Phone", r.shop.phone),
-            ("Address", r.shop.address),
-            ("Deposit date", r.deposit_date),
-            ("Estimated amount", f"{r.estimated_amount} DT"),
+            ("Dépôt-vente", redistribution.shop.name),
+            ("Phone", redistribution.shop.phone),
+            ("Address", redistribution.shop.address),
+            ("Deposit date", redistribution.deposit_date),
+            ("Estimated amount", f"{redistribution.estimated_amount} DT"),
             ("Sale", sale),
         ]
-    if isinstance(r, DirectGift):
+    if isinstance(redistribution, DirectGift):
         rows = [
-            ("Requester", r.requester.name),
-            ("Beneficiary", r.beneficiary.name),
-            ("Phone", r.beneficiary.phone),
-            ("Address", r.beneficiary.address),
-            ("Request date", r.request_date),
+            ("Requester", redistribution.requester.name),
+            ("Beneficiary", redistribution.beneficiary.name),
+            ("Phone", redistribution.beneficiary.phone),
+            ("Address", redistribution.beneficiary.address),
+            ("Request date", redistribution.request_date),
         ]
-        if r.transport_id:
-            rows.append(("Transport", _transport(r.transport)))
+        if redistribution.transport_id:
+            rows.append(("Transport", _transport(redistribution.transport)))
         return rows
     return []

@@ -2,13 +2,15 @@
 
 from django.core.management.base import BaseCommand
 
+from app.clock import LINK_VALIDITY
 from app.services import ConfirmationService
 
 
 class Command(BaseCommand):
     help = (
-        "Expire the offers and redistributions still waiting for answers 7 days after their links "
-        "were sent (ConfirmationService.check_expired). Run it every day."
+        "Expire the offers and redistributions still waiting for answers "
+        f"{LINK_VALIDITY.days} days after their links were sent "
+        "(ConfirmationService.check_expired). Run it every day."
     )
 
     def handle(self, *args, **options):

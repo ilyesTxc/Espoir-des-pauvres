@@ -25,6 +25,9 @@ from app.services.search_service import OPERATORS
 
 DATE = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 TEXT_AREA = forms.Textarea(attrs={"rows": 3})
+# Empty rows of the offer sheet and of the search form (more lines are added later on the sheet).
+NEW_OFFER_LINE_ROWS = 5
+PROPERTY_ROWS = 3
 
 
 def parse_value(text: str):
@@ -73,6 +76,10 @@ class DonorForm(forms.Form):
     address = forms.CharField(label="Address", required=False, widget=TEXT_AREA)
     email = forms.CharField(label="Email", required=False)
 
+    def donor_data(self) -> dict:
+        """The fields entered (empty ones left out), as OfferService.create_offer takes them."""
+        return {k: v for k, v in self.cleaned_data.items() if v}
+
 
 class OfferForm(forms.Form):
     transport_needed = forms.BooleanField(
@@ -103,7 +110,13 @@ class LineForm(forms.Form):
         return {k: v for k, v in self.cleaned_data.items() if v not in (None, "", {})}
 
 
-LineFormSet = forms.formset_factory(LineForm, extra=5)
+class BaseLineFormSet(forms.BaseFormSet):
+    def filled_lines(self) -> list[dict]:
+        """The lines the member filled in (untouched empty rows are ignored)."""
+        return [form.line() for form in self if form.has_changed()]
+
+
+LineFormSet = forms.formset_factory(LineForm, formset=BaseLineFormSet, extra=NEW_OFFER_LINE_ROWS)
 
 
 class DecisionForm(forms.Form):
@@ -163,6 +176,15 @@ class SearchForm(forms.Form):
     )
     keywords = forms.CharField(label="Keywords", required=False)
 
+    def criteria(self, properties) -> dict:
+        """The criteria for SearchService; `properties` (the property rows) count when bound."""
+        conditions = [row.condition() for row in properties] if properties.is_bound else []
+        return {
+            "category": self.cleaned_data["category"],
+            "keywords": self.cleaned_data["keywords"],
+            "properties": [c for c in conditions if c is not None],
+        }
+
 
 class PropertyForm(forms.Form):
     name = forms.CharField(label="Property", required=False)
@@ -183,7 +205,7 @@ class PropertyForm(forms.Form):
         )
 
 
-PropertyFormSet = forms.formset_factory(PropertyForm, extra=3)
+PropertyFormSet = forms.formset_factory(PropertyForm, extra=PROPERTY_ROWS)
 
 
 # ==================================== redistributions =========================================

@@ -82,25 +82,7 @@ class SearchService:
             return []
         if not isinstance(properties, (list, tuple)):
             raise InvalidSearchCriteria("The properties are a list of (name, operator, value).")
-        conditions = []
-        for condition in properties:
-            if not isinstance(condition, (list, tuple)) or len(condition) != 3:
-                raise InvalidSearchCriteria(
-                    f"A property condition is (name, operator, value), not {condition!r}."
-                )
-            name, op, value = condition
-            if not isinstance(name, str) or not name.strip():
-                raise InvalidSearchCriteria("A property condition needs the name of the property.")
-            if not isinstance(op, str) or op not in OPERATORS:
-                raise InvalidSearchCriteria(
-                    f"Unknown operator {op!r}: use one of {' '.join(OPERATORS)}."
-                )
-            # TODO(question): < > <= >= with a value that is not a number (e.g. "large") is an
-            # error now. Should it compare text alphabetically instead?
-            if op != "=" and _number(value) is None:
-                raise InvalidSearchCriteria(f"The operator {op} needs a number, not {value!r}.")
-            conditions.append((name.strip(), op, value))
-        return conditions
+        return [_checked_condition(condition) for condition in properties]
 
     @staticmethod
     def _category_and_below(category) -> set[int]:
@@ -122,6 +104,24 @@ class SearchService:
 
 
 # --- comparing the properties ----------------------------------------------------------------
+
+
+def _checked_condition(condition) -> tuple[str, str, object]:
+    """One (name, operator, value) condition, checked; the name without its spaces."""
+    if not isinstance(condition, (list, tuple)) or len(condition) != 3:
+        raise InvalidSearchCriteria(
+            f"A property condition is (name, operator, value), not {condition!r}."
+        )
+    name, op, value = condition
+    if not isinstance(name, str) or not name.strip():
+        raise InvalidSearchCriteria("A property condition needs the name of the property.")
+    if not isinstance(op, str) or op not in OPERATORS:
+        raise InvalidSearchCriteria(f"Unknown operator {op!r}: use one of {' '.join(OPERATORS)}.")
+    # TODO(question): < > <= >= with a value that is not a number (e.g. "large") is an
+    # error now. Should it compare text alphabetically instead?
+    if op != "=" and _number(value) is None:
+        raise InvalidSearchCriteria(f"The operator {op} needs a number, not {value!r}.")
+    return name.strip(), op, value
 
 
 def _number(value) -> Decimal | None:

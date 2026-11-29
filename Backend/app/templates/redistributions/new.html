@@ -10,7 +10,7 @@
   <input type="hidden" name="destination" value="{{ destination }}">
   {% include "includes/errors.html" with form=form %}
   <div class="grid">{% include "includes/fields.html" with form=form %}</div>
-  <p class="note">The item will be reserved and the person who receives it will get a confirmation link (valid 7 days).</p>
+  <p class="note">The item will be reserved and the person who receives it will get a confirmation link (valid {{ link_days }} days).</p>
   <button type="submit" class="button">Save the redistribution</button>
 </form>
 {% endblock %}

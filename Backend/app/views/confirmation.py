@@ -55,9 +55,9 @@ class RefusalForm(forms.Form):
 @require_http_methods(["GET", "POST"])
 def confirmation_view(request, token: str):
     """GET: the order and the two answers. POST `action=confirm`, or `action=refuse` + `reason`."""
-    links = ConfirmationService()
+    service = ConfirmationService()
     try:
-        confirmation = links.load(token)
+        confirmation = service.load(token)
     except ConfirmationError as error:
         return _closed(request, error)
     form = RefusalForm(request.POST or None)
@@ -65,10 +65,10 @@ def confirmation_view(request, token: str):
         action = request.POST.get("action")
         try:
             if action == "confirm":
-                links.confirm(token)
+                service.confirm(token)
             elif action == "refuse":
                 form.is_valid()
-                links.refuse(token, form.cleaned_data.get("reason", ""))
+                service.refuse(token, form.cleaned_data.get("reason", ""))
             else:
                 return HttpResponseBadRequest("Unknown answer.")
         except InvalidReason as error:

@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from django.core.exceptions import PermissionDenied
-
 from app.enums import ItemStatus, RedistributionDestination, RedistributionStatus
 from app.exceptions import InvalidItemState
 from app.models import (
@@ -15,6 +13,7 @@ from app.models import (
 )
 from app.models.consignment_deposit import SOLD
 from app.models.redistribution import NOT_IN_STOCK
+from app.permissions import require_active_member
 
 # For each destination: its class and the data the member enters (activity diagram 3). `date`
 # (the date of the redistribution, today by default) can be given for every destination.
@@ -71,8 +70,7 @@ class RedistributionService:
         The shuttle sheet (A4 PDF, sequence diagram 3) is PdfService.shuttle_sheet; the
         redistribution page prints it.
         """
-        if member is None or not member.is_active:
-            raise PermissionDenied("An active member is required.")
+        require_active_member(member)
         if destination not in DESTINATIONS:
             raise ValueError(f"Unknown destination: {destination!r}")
         cls, keys = DESTINATIONS[destination]

@@ -7,13 +7,15 @@ from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 
+from app.clock import LINK_VALIDITY
 from app.enums import RedistributionDestination, RedistributionStatus
 from app.exceptions import InvalidItemState
 from app.forms import BiannualSaleForm, ConsignmentForm, DirectGiftForm, GardeMeubleForm
-from app.models import ConsignmentDeposit, Item, Redistribution
+from app.models import ConsignmentDeposit, Item
 from app.services import RedistributionService, TransportService
 from app.views.access import member_required
 from app.views.errors import show_errors
+from app.views.lookups import redistribution_or_404
 
 FORMS = {
     RedistributionDestination.GARDE_MEUBLE: GardeMeubleForm,
@@ -54,7 +56,8 @@ def redistribution_new(request, reference):
         if redistribution is not None:
             messages.success(
                 request,
-                "Redistribution saved: the item is reserved, the link is sent (7 days). "
+                "Redistribution saved: the item is reserved, the link is sent "
+                f"({LINK_VALIDITY.days} days). "
                 "Print the shuttle sheet.",
             )
             return redirect("redistribution_detail", redistribution.pk)
@@ -68,10 +71,7 @@ def redistribution_new(request, reference):
 @member_required
 def redistribution_detail(request, pk):
     service = RedistributionService()
-    try:
-        redistribution = service.get(pk)
-    except Redistribution.DoesNotExist:
-        raise Http404("Unknown redistribution.") from None
+    redistribution = redistribution_or_404(pk)
     deposit = redistribution if isinstance(redistribution, ConsignmentDeposit) else None
     return render(
         request,

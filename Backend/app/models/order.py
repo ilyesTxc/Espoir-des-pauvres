@@ -170,7 +170,7 @@ class Order(models.Model):
             if not self._is_awaiting():
                 raise InvalidOrderState("The order is not waiting for confirmations.")
             if self.expires_at is None or clock.now() < self.expires_at:
-                raise InvalidOrderState("The 7 days are not over yet.")
+                raise InvalidOrderState(f"The {clock.LINK_VALIDITY.days} days are not over yet.")
             self._end_pending_confirmations(ConfirmationStatus.EXPIRED)
             self._mark_expired()
             self.save()

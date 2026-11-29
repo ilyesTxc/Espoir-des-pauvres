@@ -4,26 +4,27 @@ made by PdfService, shown in the browser (to print or save)."""
 import re
 
 from django.contrib import messages
-from django.http import Http404, HttpResponse
+from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.views.decorators.cache import never_cache
 
-from app.models import Item, Offer, Redistribution
-from app.services import OfferService, PdfService, RedistributionService, StockService
+from app.models import Item
+from app.services import PdfService, StockService
 from app.views.access import member_required
+from app.views.lookups import item_or_404, offer_or_404, redistribution_or_404
 
 
 @never_cache
 @member_required
 def offer_tracking_pdf(request, reference):
-    offer = _offer(reference)
+    offer = offer_or_404(reference)
     return pdf_response(PdfService().tracking_sheet(offer), f"offer-{offer.reference}")
 
 
 @never_cache
 @member_required
 def offer_referencing_pdf(request, reference):
-    offer = _offer(reference)
+    offer = offer_or_404(reference)
     return pdf_response(PdfService().referencing_sheet(offer), f"referencing-{offer.reference}")
 
 
@@ -31,7 +32,7 @@ def offer_referencing_pdf(request, reference):
 @member_required
 def offer_items_pdf(request, reference):
     """The A4 sheets of every item of the offer (activity diagram 2), one page each."""
-    offer = _offer(reference)
+    offer = offer_or_404(reference)
     items = list(Item.objects.filter(line__offer=offer).order_by("reference"))
     if not items:
         messages.error(request, "No item yet: the items are created at delivery.")
@@ -42,10 +43,7 @@ def offer_items_pdf(request, reference):
 @never_cache
 @member_required
 def item_pdf(request, reference):
-    try:
-        item = StockService().get_item(reference)
-    except Item.DoesNotExist:
-        raise Http404("Unknown item.") from None
+    item = item_or_404(reference)
     return pdf_response(PdfService().item_sheet(item), f"item-{item.reference}")
 
 
@@ -58,18 +56,8 @@ def stock_pdf(request):
 @never_cache
 @member_required
 def shuttle_sheet_pdf(request, pk):
-    try:
-        redistribution = RedistributionService().get(pk)
-    except Redistribution.DoesNotExist:
-        raise Http404("Unknown redistribution.") from None
+    redistribution = redistribution_or_404(pk)
     return pdf_response(PdfService().shuttle_sheet(redistribution), f"shuttle-sheet-{pk}")
-
-
-def _offer(reference) -> Offer:
-    try:
-        return OfferService().get_offer(reference)
-    except Offer.DoesNotExist:
-        raise Http404("Unknown offer.") from None
 
 
 def pdf_response(content: bytes, name: str) -> HttpResponse:

@@ -29,7 +29,6 @@ from django.utils import timezone
 
 from app import clock
 from app.enums import HistoryEventType, OfferStatus, RedistributionDestination, RedistributionStatus
-from app.labels import label
 from app.models import (
     BiannualSale,
     Category,
@@ -41,6 +40,9 @@ from app.models import (
     Item,
     Offer,
 )
+from app.services.statistics_tables import PARTS, StatisticsTables
+
+__all__ = ["PARTS", "StatisticsService"]  # PARTS is read by the statistics page
 
 ACCEPTED = (OfferStatus.CONFIRMED, OfferStatus.RECEIVED)
 PENDING = (OfferStatus.IN_PROGRESS, OfferStatus.AWAITING_CONFIRMATION)
@@ -50,16 +52,6 @@ DESTINATIONS = (
     (RedistributionDestination.DEPOT_VENTE, ConsignmentDeposit),
     (RedistributionDestination.DIRECT_GIFT, DirectGift),
 )
-# The parts of the statistics, in the order of sequence 5: key -> title (page and PDF).
-PARTS = {
-    "offers": "Offers received and their outcome",
-    "categories": "Offers by category",
-    "people": "Donors and beneficiaries",
-    "items": "Items that entered the stock",
-    "outflows": "Departures by type of redistribution",
-    "stock": "Main categories in stock",
-    "evolution": "Stock evolution",
-}
 MONTHS = (
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
@@ -266,80 +258,9 @@ class StatisticsService:
 
     def sections(self, year: int, parts=None) -> list[tuple[str, list[str], list[list]]]:
         """The chosen parts (all by default) as (title, column names, rows), in the order of
-        sequence 5: what the page shows and what PdfService.statistics_report prints."""
-        parts = [p for p in PARTS if parts is None or p in parts]
-        builders = {
-            "offers": self._offers_table,
-            "categories": self._categories_table,
-            "people": self._people_table,
-            "items": self._items_table,
-            "outflows": self._outflows_table,
-            "stock": self._stock_table,
-            "evolution": self._evolution_table,
-        }
-        return [(PARTS[p], *builders[p](year)) for p in parts]
-
-    def _offers_table(self, year):
-        o = self.offers_received(year)
-        rows = [
-            ["Received", o["received"]],
-            ["Accepted (confirmed by every party)", o["accepted"]],
-            ["Refused", o["refused"]],
-            ["Expired (7 days without every answer)", o["expired"]],
-            ["In progress", o["pending"]],
-        ]
-        return ["Offers", "Number"], rows
-
-    def _categories_table(self, year):
-        rows = [
-            [r["category"], r["received"], r["accepted"], r["refused"], r["expired"],
-             f"{round(r['ratio'] * 100)} %"]
-            for r in self.acceptance_ratio_by_category(year)
-        ]  # fmt: skip
-        return [
-            "Category",
-            "Received",
-            "Accepted",
-            "Refused",
-            "Expired",
-            "Acceptance rate",
-        ], rows
-
-    def _people_table(self, year):
-        rows = [
-            ["Donors", self.donors_count(year)],
-            ["Beneficiaries", self.beneficiaries_count(year)],
-        ]
-        return ["", "Number"], rows
-
-    def _items_table(self, year):
-        entered = self.items_entered(year)
-        rows = [[name, count] for name, count in entered["by_category"]]
-        rows.append(["Total", entered["total"]])
-        return ["Category", "Items entered"], rows
-
-    def _outflows_table(self, year):
-        rows = [
-            [label(r["destination"], "destination"), r["done"], r["cancelled"], r["expired"],
-             r["waiting"], _amount(r["estimated"]), _amount(r["obtained"])]
-            for r in self.outflows_by_destination(year)
-        ]  # fmt: skip
-        headers = [
-            "Type", "Left", "Refused", "Expired", "Awaiting",
-            "Estimated amount", "Obtained amount",
-        ]  # fmt: skip
-        return headers, rows
-
-    def _stock_table(self, year):
-        return ["Category", "Items in stock"], [
-            list(r) for r in self.main_categories_in_stock(year)
-        ]
-
-    def _evolution_table(self, year):
-        rows = [
-            [m["name"], m["entered"], m["left"], m["stock"]] for m in self.stock_evolution(year)
-        ]
-        return ["Month", "Entered", "Left", "Stock at the end of the month"], rows
+        sequence 5: what the page shows and what PdfService.statistics_report prints. The tables
+        are laid out by StatisticsTables (statistics_tables.py)."""
+        return StatisticsTables(self).sections(year, parts)
 
     # --- helpers -------------------------------------------------------------------------
 
@@ -366,7 +287,3 @@ def _start_of(day: dt.date) -> dt.datetime:
 
 def _next_month(first: dt.date) -> dt.date:
     return dt.date(first.year + first.month // 12, first.month % 12 + 1, 1)
-
-
-def _amount(value) -> str:
-    return "—" if value is None else f"{value:.3f} DT"

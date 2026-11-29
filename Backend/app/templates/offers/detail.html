@@ -64,7 +64,7 @@
     {% csrf_token %}
     {% include "includes/errors.html" with form=decision %}
     <div class="grid">{% include "includes/fields.html" with form=decision %}</div>
-    <p class="note">"Yes" sends the confirmation links to the donor and to each carrier (valid 7 days).</p>
+    <p class="note">"Yes" sends the confirmation links to the donor and to each carrier (valid {{ link_days }} days).</p>
     <button type="submit" class="button">Save the decision</button>
   </form>
 </section>

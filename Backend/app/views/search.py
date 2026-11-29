@@ -15,21 +15,19 @@ def search(request):
     present (rule of SearchService)."""
     sent = bool(request.GET)
     form = SearchForm(request.GET if sent else None)
-    # A shared address may carry only some criteria (e.g. ?keywords=chaise): no property rows.
-    with_rows = "p-TOTAL_FORMS" in request.GET
-    properties = PropertyFormSet(request.GET if with_rows else None, prefix="p")
+    properties = _property_rows(request.GET)
     results = None
-    if sent and form.is_valid() and (not with_rows or properties.is_valid()):
-        conditions = [p.condition() for p in properties] if with_rows else []
-        criteria = {
-            "category": form.cleaned_data["category"],
-            "keywords": form.cleaned_data["keywords"],
-            "properties": [c for c in conditions if c is not None],
-        }
+    if sent and form.is_valid() and (not properties.is_bound or properties.is_valid()):
         try:
-            results = SearchService().search(criteria)
+            results = SearchService().search(form.criteria(properties))
         except InvalidSearchCriteria as error:
             show_errors(form, error)
     return render(
         request, "search/search.html", {"form": form, "properties": properties, "results": results}
     )
+
+
+def _property_rows(query) -> PropertyFormSet:
+    """The property rows of the form. A shared address may carry only some criteria (e.g.
+    ?keywords=chaise): the rows are then not bound."""
+    return PropertyFormSet(query if "p-TOTAL_FORMS" in query else None, prefix="p")

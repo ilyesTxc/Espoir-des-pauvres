@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import models, transaction
 
 from app import clock
@@ -8,15 +8,11 @@ from app.enums import HistoryEventType, ItemStatus, RedistributionStatus
 from app.exceptions import InvalidItemState, InvalidOrderState
 from app.models.history_event import HistoryEvent
 from app.models.order import Order
+from app.permissions import require_active_member
 
 NOT_IN_STOCK = "This item is no longer in stock"  # message of sequence diagram 3
 # The four destinations (multi-table inheritance: one child row per redistribution).
 DESTINATIONS = ("gardemeubledeparture", "biannualsale", "consignmentdeposit", "directgift")
-
-
-def _require_active_member(member) -> None:
-    if member is None or not getattr(member, "is_active", False):
-        raise PermissionDenied("An active member is required.")
 
 
 class Redistribution(Order):
@@ -70,7 +66,7 @@ class Redistribution(Order):
         InvalidOrderState (already recorded).
         """
         self.full_clean()
-        _require_active_member(self.created_by)
+        require_active_member(self.created_by)
         if self.confirmation_round or self.status != RedistributionStatus.AWAITING_CONFIRMATION:
             raise InvalidOrderState("This redistribution was already recorded.")
         before = (self.confirmation_round, self.expires_at, self.status)

@@ -2,16 +2,15 @@
 its history, change of place, take back from a dépôt-vente."""
 
 from django.contrib import messages
-from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from app.enums import ItemStatus
 from app.exceptions import StockError
 from app.forms import MoveForm, TakeBackForm
-from app.models import Item
 from app.services import RedistributionService, StockService
 from app.views.access import member_required
+from app.views.lookups import item_or_404
 
 
 @member_required
@@ -21,7 +20,7 @@ def stock_by_place(request):
 
 @member_required
 def item_detail(request, reference):
-    item = _item(reference)
+    item = item_or_404(reference)
     return render(
         request,
         "stock/item.html",
@@ -39,7 +38,7 @@ def item_detail(request, reference):
 @require_POST
 @member_required
 def item_move(request, reference):
-    _item(reference)
+    item_or_404(reference)
     form = MoveForm(request.POST)
     if not form.is_valid():
         messages.error(request, "Choose the new place.")
@@ -56,7 +55,7 @@ def item_move(request, reference):
 @require_POST
 @member_required
 def item_take_back(request, reference):
-    _item(reference)
+    item_or_404(reference)
     form = TakeBackForm(request.POST)
     location = form.cleaned_data["location"] if form.is_valid() else None
     try:
@@ -66,10 +65,3 @@ def item_take_back(request, reference):
     else:
         messages.success(request, "Item taken back: in stock again at the garde-meuble.")
     return redirect("item_detail", reference)
-
-
-def _item(reference) -> Item:
-    try:
-        return StockService().get_item(reference)
-    except Item.DoesNotExist:
-        raise Http404("Unknown item.") from None
