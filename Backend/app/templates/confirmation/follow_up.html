@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block title %}Order {{ label }} - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Order {{ label }}</h1>
+  <p>Hello {{ confirmation.party_name }}. You confirmed this order.
+    {% if step == "delivery" %}When the items are delivered to the storage place, confirm the delivery below.{% else %}When the item is sold, confirm the sale and the amount paid back to the association below.{% endif %}</p>
+
+  <dl class="summary">
+    {% for name, value in rows %}<dt>{{ name }}</dt><dd>{{ value }}</dd>{% endfor %}
+  </dl>
+  {% if lines %}
+  <table class="lines">
+    <thead><tr><th>Item</th><th>Quantity</th><th>Description</th></tr></thead>
+    <tbody>
+      {% for line in lines %}<tr><td>{{ line.nature }}</td><td>{{ line.quantity }}</td><td>{{ line.description }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <form method="post" class="answer">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="{{ step }}">
+    {% if step == "delivery" %}
+    <button type="submit" class="button">I confirm the delivery</button>
+    {% else %}
+    {% include "includes/errors.html" with form=form %}
+    {% include "includes/fields.html" with form=form %}
+    <button type="submit" class="button">I confirm the sale</button>
+    {% endif %}
+  </form>
+</section>
+{% endblock %}

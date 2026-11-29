@@ -78,19 +78,7 @@ class ConfirmationService:
         of the current request) and InvalidOrderState (the offer is not CONFIRMED: not confirmed
         yet, or already received).
         """
-        if not isinstance(token, str) or not token:
-            raise InvalidToken("Invalid link.")
-        confirmation = Confirmation.objects.select_related("order").filter(token=token).first()
-        if confirmation is None:
-            raise InvalidToken("Invalid link.")
-        order = confirmation.order.specific()
-        if (
-            not isinstance(order, Offer)
-            or confirmation.party_type != PartyType.CARRIER
-            or confirmation.status != ConfirmationStatus.CONFIRMED
-            or confirmation.request_round != order.confirmation_round
-        ):
-            raise InvalidToken("Invalid link.")
+        confirmation, order = self._follow_up_link(token, PartyType.CARRIER, Offer)
         return order.receive(confirmation=confirmation)
 
     def confirm_sale(self, token: str, date, amount) -> None:
@@ -105,6 +93,33 @@ class ConfirmationService:
         current request), InvalidItemState (already sold, or the item is no longer there) and
         Django's ValidationError (date or amount).
         """
+        confirmation, order = self._follow_up_link(
+            token, PartyType.CONSIGNMENT_SHOP, ConsignmentDeposit
+        )
+        order.record_sale(date, amount, confirmation=confirmation)
+
+    def follow_up(self, token: str) -> tuple[str, Confirmation] | None:
+        """What an answered link can still do (Step 17, for the link page), with its
+        confirmation: ("delivery", ...) for the carrier of a CONFIRMED offer with transport,
+        ("sale", ...) for the dépôt-vente of a deposit still at the shop and not sold; None
+        otherwise (unknown token included). Never raises."""
+        steps = (
+            ("delivery", PartyType.CARRIER, Offer, _waits_for_delivery),
+            ("sale", PartyType.CONSIGNMENT_SHOP, ConsignmentDeposit, _waits_for_sale),
+        )
+        for step, party_type, order_class, waiting in steps:
+            try:
+                confirmation, order = self._follow_up_link(token, party_type, order_class)
+            except InvalidToken:
+                continue
+            if waiting(order):
+                return step, confirmation
+        return None
+
+    @staticmethod
+    def _follow_up_link(token, party_type, order_class):
+        """(confirmation, order) of a CONFIRMED link of `party_type` of the current request of an
+        order of `order_class`. Raises InvalidToken otherwise."""
         if not isinstance(token, str) or not token:
             raise InvalidToken("Invalid link.")
         confirmation = Confirmation.objects.select_related("order").filter(token=token).first()
@@ -112,13 +127,13 @@ class ConfirmationService:
             raise InvalidToken("Invalid link.")
         order = confirmation.order.specific()
         if (
-            not isinstance(order, ConsignmentDeposit)
-            or confirmation.party_type != PartyType.CONSIGNMENT_SHOP
+            not isinstance(order, order_class)
+            or confirmation.party_type != party_type
             or confirmation.status != ConfirmationStatus.CONFIRMED
             or confirmation.request_round != order.confirmation_round
         ):
             raise InvalidToken("Invalid link.")
-        order.record_sale(date, amount, confirmation=confirmation)
+        return confirmation, order
 
     def check_expired(self) -> list[Order]:
         """Daily job: expire the orders still waiting for answers 7 days after they were sent.
@@ -156,3 +171,11 @@ class ConfirmationService:
         """The order of the confirmation, locked so that two answers at once cannot both miss
         the other one (no effect on SQLite)."""
         return Order.objects.select_for_update().get(pk=confirmation.order_id).specific()
+
+
+def _waits_for_delivery(offer: Offer) -> bool:
+    return offer.status == OfferStatus.CONFIRMED and offer.transport_needed
+
+
+def _waits_for_sale(deposit: ConsignmentDeposit) -> bool:
+    return deposit.sale_date is None and deposit.is_current()

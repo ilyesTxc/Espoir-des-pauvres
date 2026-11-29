@@ -6,6 +6,7 @@ order) is ConfirmationService's; this view only shows its answers.
 """
 
 from django import forms
+from django.core.exceptions import ValidationError
 from django.http import HttpResponseBadRequest
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
@@ -20,6 +21,7 @@ from app.exceptions import (
     LinkCancelled,
     LinkExpired,
     OrderError,
+    StockError,
 )
 from app.models import (
     BiannualSale,
@@ -31,6 +33,7 @@ from app.models import (
 )
 from app.models.confirmation import MAX_REASON_LENGTH
 from app.services import ConfirmationService
+from app.views.errors import show_errors
 
 PARTY_LABELS = {
     PartyType.DONOR: "donor",
@@ -41,6 +44,15 @@ PARTY_LABELS = {
 }
 # A link that cannot be used any more: HTTP status of the page that says why.
 CLOSED_STATUS = {InvalidToken: 404, LinkExpired: 410, LinkCancelled: 410, AlreadyAnswered: 409}
+
+
+class SaleForm(forms.Form):
+    """The sale at the dépôt-vente: its date and the amount paid back (checked by the service)."""
+
+    sale_date = forms.DateField(
+        label="Sale date", required=False, widget=forms.DateInput(attrs={"type": "date"})
+    )
+    paid_amount = forms.DecimalField(label="Amount paid back (DT)", required=False)
 
 
 class RefusalForm(forms.Form):
@@ -58,6 +70,11 @@ def confirmation_view(request, token: str):
     service = ConfirmationService()
     try:
         confirmation = service.load(token)
+    except AlreadyAnswered as error:
+        follow_up = service.follow_up(token)  # the delivery or the sale, through the same link
+        if follow_up is None:
+            return _closed(request, error)
+        return _follow_up(request, service, token, *follow_up)
     except ConfirmationError as error:
         return _closed(request, error)
     form = RefusalForm(request.POST or None)
@@ -79,7 +96,7 @@ def confirmation_view(request, token: str):
             return render(
                 request,
                 "confirmation/done.html",
-                {"confirmed": action == "confirm", "label": confirmation.order.specific().label},
+                {"outcome": action, "label": confirmation.order.specific().label},
             )
     order = confirmation.order.specific()
     return render(
@@ -93,6 +110,46 @@ def confirmation_view(request, token: str):
             "lines": list(order.lines.order_by("pk")) if isinstance(order, Offer) else [],
             "form": form,
         },
+    )
+
+
+def _follow_up(request, service, token, step, confirmation):
+    """The second use of an answered link (Step 17): the carrier confirms the delivery of the
+    offer (the items enter the stock), the dépôt-vente the sale and the amount paid back."""
+    order = confirmation.order.specific()
+    form = SaleForm(request.POST or None)
+    if request.method == "POST":
+        if request.POST.get("action") != step:
+            return HttpResponseBadRequest("Unknown answer.")
+        try:
+            if step == "delivery":
+                items = service.confirm_delivery(token)
+                return _done(request, "delivered", order, count=len(items))
+            if form.is_valid():
+                data = form.cleaned_data
+                service.confirm_sale(token, data["sale_date"], data["paid_amount"])
+                return _done(request, "sold", order)
+        except ValidationError as error:  # date or amount of the sale
+            show_errors(form, error)
+        except (ConfirmationError, OrderError, StockError) as error:
+            return _closed(request, error)
+    return render(
+        request,
+        "confirmation/follow_up.html",
+        {
+            "step": step,
+            "confirmation": confirmation,
+            "label": order.label,
+            "rows": _summary(order),
+            "lines": list(order.lines.order_by("pk")) if isinstance(order, Offer) else [],
+            "form": form,
+        },
+    )
+
+
+def _done(request, outcome, order, **extra):
+    return render(
+        request, "confirmation/done.html", {"outcome": outcome, "label": order.label, **extra}
     )
 
 

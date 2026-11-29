@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load labels %}
+{% block title %}Notifications - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<h1>Notifications</h1>
+
+<section class="card">
+  <h2>Links to pass on</h2>
+  <p class="note">These parties have no email address, or their email could not be sent: give them their personal link (by phone or SMS) before it expires.</p>
+  {% if pending %}
+  <div class="scroll">
+  <table class="table">
+    <thead><tr><th>Order</th><th>Party</th><th>Name</th><th>Expires on</th><th>Link</th></tr></thead>
+    <tbody>
+      {% for n in pending %}
+      <tr><td>{{ n.confirmation.order.specific.label }}</td><td>{{ n.confirmation.party_type|label:"party" }}</td><td>{{ n.confirmation.party_name }}</td>
+        <td>{{ n.confirmation.expires_at|date:"d/m/Y H:i" }}</td><td><code>{{ n.link }}</code></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="note">No link to pass on.</p>{% endif %}
+</section>
+
+<section class="card">
+  <div class="page-head">
+    <h2>Notices</h2>
+    <form method="post" action="{% url 'notifications_read_all' %}">{% csrf_token %}<button type="submit" class="button secondary">Mark all as read</button></form>
+  </div>
+  {% if notices %}
+  <ul class="notices">
+    {% for n in notices %}
+    <li class="{% if n.is_read %}read{% else %}unread{% endif %}">
+      <strong>{{ n.title }}</strong> <small class="note">{{ n.created_at|date:"d/m/Y H:i" }}</small>
+      <p>{{ n.message }}</p>
+      {% if not n.is_read %}<form method="post" action="{% url 'notification_read' n.pk %}">{% csrf_token %}<button type="submit" class="button secondary">Mark as read</button></form>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="note">No notification.</p>{% endif %}
+</section>
+{% endblock %}

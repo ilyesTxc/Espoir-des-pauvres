@@ -4,6 +4,7 @@
 <h1>New offer</h1>
 <form method="post" action="{% url 'offer_new' %}" class="sheet">
   {% csrf_token %}
+  <input type="hidden" name="submission" value="{{ submission_key }}">
   {% include "includes/errors.html" with form=donor %}
   <fieldset>
     <legend>Donor</legend>

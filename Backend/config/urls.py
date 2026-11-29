@@ -11,6 +11,7 @@ from app.views import (
     administration,
     auth,
     confirmation,
+    notifications,
     offers,
     pages,
     pdf,
@@ -23,6 +24,7 @@ from app.views import (
 urlpatterns = [
     path("login/", auth.login_view, name="login"),
     path("logout/", auth.logout_view, name="logout"),
+    path("password/", auth.password_view, name="password"),
     path("", pages.home, name="home"),
     # Offers
     path("offers/", offers.offer_list, name="offers"),
@@ -87,6 +89,10 @@ urlpatterns = [
         administration.backup_restore,
         name="backup_restore",
     ),
+    # Notification panel of the member
+    path("notifications/", notifications.notification_list, name="notifications"),
+    path("notifications/read/", notifications.notification_read_all, name="notifications_read_all"),
+    path("notifications/<int:pk>/read/", notifications.notification_read, name="notification_read"),
     # Public page of a personal link
     path("confirmations/<str:token>", confirmation.confirmation_view, name="confirmation"),
 ]

@@ -16,6 +16,7 @@ from app.services import OfferService, TransportService
 from app.views.access import member_required
 from app.views.errors import show_errors
 from app.views.lookups import offer_or_404
+from app.views.once import AlreadySent, once
 
 # What IncompleteOffer names -> the field to highlight ("highlight missing fields", sequence 1).
 MISSING = {
@@ -47,12 +48,16 @@ def offer_new(request):
     lines = LineFormSet(data, prefix="lines")
     if request.method == "POST" and all([form.is_valid(), donor.is_valid(), lines.is_valid()]):
         try:
-            offer = OfferService().create_offer(
-                request.member,
-                donor.donor_data(),
-                lines.filled_lines(),
-                transport_needed=form.cleaned_data["transport_needed"],
-            )
+            with once(request):
+                offer = OfferService().create_offer(
+                    request.member,
+                    donor.donor_data(),
+                    lines.filled_lines(),
+                    transport_needed=form.cleaned_data["transport_needed"],
+                )
+        except AlreadySent:
+            messages.info(request, "This offer was already saved (the form was sent twice).")
+            return redirect("offers")
         except ValidationError as error:
             show_errors(donor, error)
         else:
@@ -99,7 +104,11 @@ def offer_add_line(request, reference):
     line = LineForm(request.POST, prefix="line")
     if line.is_valid():
         try:
-            OfferService().add_line(request.member, reference, line.line())
+            with once(request):
+                OfferService().add_line(request.member, reference, line.line())
+        except AlreadySent:
+            messages.info(request, "This line was already added (the form was sent twice).")
+            return redirect("offer_detail", reference)
         except (ValidationError, InvalidOrderState) as error:
             show_errors(line, error)
         else:

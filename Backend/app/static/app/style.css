@@ -201,3 +201,10 @@ details summary { cursor: pointer; font-weight: 600; }
   .summary dd { margin-bottom: 8px; }
   .property-row { grid-template-columns: 1fr; }
 }
+
+/* Notification panel (Step 17) */
+.badge { display: inline-block; min-width: 1.4em; padding: 0 .35em; border-radius: 1em; background: #c0392b; color: #fff; font-size: .8em; text-align: center; }
+.notices { list-style: none; padding: 0; }
+.notices li { border-bottom: 1px solid #dde3ea; padding: .6em 0; }
+.notices li.unread strong::before { content: "● "; color: #c0392b; }
+code { word-break: break-all; }

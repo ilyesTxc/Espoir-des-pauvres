@@ -71,7 +71,7 @@ class AuthService:
     def create_member(
         self, username: str, password: str, full_name: str, phone: str = "", email: str = ""
     ) -> Member:
-        """Create an account (open to any visitor).
+        """Create an account. Only the administration page calls it (admin_required, Step 17).
 
         The email address is optional but, if given, must be valid; the username must be free; the
         password must pass the password rules. Raises Django's ValidationError otherwise.

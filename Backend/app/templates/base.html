@@ -17,11 +17,12 @@
       <a href="{% url 'search' %}">Search</a>
       <a href="{% url 'redistributions' %}">Redistributions</a>
       <a href="{% url 'statistics' %}">Statistics</a>
+      <a href="{% url 'notifications' %}">Notifications{% if unread_notifications %} <span class="badge">{{ unread_notifications }}</span>{% endif %}</a>
       {% if user.is_admin %}<a href="{% url 'administration' %}">Administration</a>{% endif %}
     </nav>
     <form class="logout" method="post" action="{% url 'logout' %}">
       {% csrf_token %}
-      <span class="who">{{ user.full_name|default:user.username }}</span>
+      <a class="who" href="{% url 'password' %}" title="Change my password">{{ user.full_name|default:user.username }}</a>
       <button type="submit" class="button secondary">Log out</button>
     </form>
     {% endif %}

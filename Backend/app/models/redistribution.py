@@ -64,6 +64,10 @@ class Redistribution(Order):
         Raises Django's ValidationError (missing or wrong data), PermissionDenied (`created_by` is
         not an active member), InvalidItemState ("This item is no longer in stock") and
         InvalidOrderState (already recorded).
+
+        TODO(question) (Step 17 review): the dates are not compared (a hand-over or deposit date
+        before the item entered the stock, a request date after the redistribution date, a date in
+        the future are accepted). Which orders of dates must be refused?
         """
         self.full_clean()
         require_active_member(self.created_by)

@@ -52,6 +52,7 @@
   <summary>Add a line</summary>
   <form method="post" action="{% url 'offer_add_line' offer.reference %}">
     {% csrf_token %}
+    <input type="hidden" name="submission" value="{{ submission_key }}">
     {% include "includes/errors.html" with form=line %}
     <div class="grid">{% include "includes/fields.html" with form=line %}</div>
     <button type="submit" class="button">Add</button>

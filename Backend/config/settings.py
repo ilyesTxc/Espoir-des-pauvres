@@ -93,6 +93,8 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "app.context_processors.link_validity",
+                "app.context_processors.unread_notifications",
+                "app.context_processors.submission_key",
             ],
         },
     },

@@ -11,6 +11,10 @@ SECTIONS = {
     "search": ("Search", "Find an item by category, keywords and properties."),
     "redistributions": ("Redistributions", "Redistribute an item and follow the confirmations."),
     "statistics": ("Statistics", "Figures of the year, printing and PDF export."),
+    "notifications": (
+        "Notifications",
+        "Links to pass on to the parties, refusals, confirmed orders.",
+    ),
 }
 
 

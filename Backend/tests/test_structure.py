@@ -83,6 +83,8 @@ CLASSES = {
         "id ip_address failed_count locked_until",
         "is_blocked register_failure register_success",
     ),
+    # Not in the reference (Step 17): a web form already processed (double click).
+    "FormSubmission": ("id key created_at", ""),
 }
 SERVICES = {
     "AuthService": [],
@@ -116,8 +118,8 @@ def test_enums():
 def test_classes_match_reference():
     assert set(models.__all__) == set(CLASSES)
     assert (
-        len(models.__all__) == 25
-    )  # the 22 of the reference + LoginThrottle, Notification, ReferenceCounter
+        len(models.__all__) == 26
+    )  # the 22 of the reference + LoginThrottle, Notification, ReferenceCounter, FormSubmission
     for name, (attrs, methods) in CLASSES.items():
         cls = getattr(models, name)
         assert issubclass(cls, dj.Model)
