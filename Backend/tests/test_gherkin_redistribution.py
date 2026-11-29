@@ -2,14 +2,20 @@
 
 One test per scenario, with its Given/When/Then steps as comments. The member works through the
 web pages (Django test client over HTTPS, as in production); the beneficiary answers on the public
-page of the personal link. A scenario the application does not meet is marked xfail with the reason
-(the code is not changed in Step 15): see docs/gherkin-traceability.md.
+page of the personal link. Both scenarios pass (the direct gift scenario was corrected on
+2026-11-29, Step 15c): see docs/gherkin-traceability.md.
 """
 
 import pytest
 from django.urls import reverse
 
-from app.enums import HistoryEventType, ItemStatus, PartyType, RedistributionDestination
+from app.enums import (
+    HistoryEventType,
+    ItemStatus,
+    PartyType,
+    RedistributionDestination,
+    RedistributionStatus,
+)
 from app.models import Confirmation, HistoryEvent, Item, Redistribution
 from tests.factories import (
     BeneficiaryFactory,
@@ -35,51 +41,64 @@ def page(response) -> str:
     return response.content.decode()
 
 
-# Scenario: Direct gift confirmed by the beneficiary
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason=(
-        "With transport data, a direct gift also waits for each carrier's confirmation (Step 8, "
-        "F2.12 and US09: carriers confirm each delivery), so after the beneficiary alone confirms "
-        "the item stays RESERVED. The scenario says the beneficiary's confirmation is enough."
-    ),
-)
-def test_scenario_direct_gift_confirmed_by_the_beneficiary(browser):
+# Corrected on 2026-11-29 (team decision): carriers also confirm a direct gift, as in F2.12 and US09.  # noqa: E501 (the exact text of the note)
+# Scenario: Direct gift confirmed by the beneficiary and the carrier
+def test_scenario_direct_gift_confirmed_by_the_beneficiary_and_the_carrier(browser):
     # Given the item "REF-0042" is in stock
     item = ItemFactory(reference="REF-0042", description="kitchen table")
     assert item.status == ItemStatus.IN_STOCK
     # When the member records a direct gift with requester, beneficiary and transport data
     beneficiary = BeneficiaryFactory(name="Mounir")
+    carrier = CarrierFactory(name="Transports Ali")
     data = {
         "destination": RedistributionDestination.DIRECT_GIFT,
         "requester": RequesterFactory(name="Croissant Rouge").pk,
         "beneficiary": beneficiary.pk,
         "request_date": "2026-03-02",
         "transport_date": "2026-03-03",
-        "carriers": [CarrierFactory(name="Transports Ali").pk],
+        "carriers": [carrier.pk],
     }
     response = browser.post(reverse("redistribution_new", args=["REF-0042"]), data, follow=True)
     # Then the item is shown as "awaiting confirmation"
     shown = page(response)
     assert "REF-0042" in shown
-    assert "awaiting confirmation" in shown.lower()  # the state, as the page names it
+    assert "awaiting confirmation" in shown.lower()
     assert Item.objects.get(pk="REF-0042").status == ItemStatus.RESERVED
-    # When the beneficiary confirms receipt through the link
+    # And a confirmation link is sent to the beneficiary and to each carrier
     gift = Redistribution.objects.get().specific()
-    link = gift.current_confirmations().get(party_type=PartyType.BENEFICIARY)
-    answer = HttpsClient().post(reverse("confirmation", args=[link.token]), {"action": "confirm"})
-    assert "Votre confirmation de la commande" in page(answer)
-    # Then the item leaves the stock permanently
-    assert Item.objects.get(pk="REF-0042").status == ItemStatus.LEFT, (
-        "the item is still reserved after the beneficiary's confirmation"
+    links = {c.party_type: c for c in gift.current_confirmations()}
+    assert set(links) == {PartyType.BENEFICIARY, PartyType.CARRIER}
+    assert links[PartyType.CARRIER].party_name == "Transports Ali"
+    # When the beneficiary confirms receipt through the link
+    answer = HttpsClient().post(
+        reverse("confirmation", args=[links[PartyType.BENEFICIARY].token]), {"action": "confirm"}
     )
-    # And the departure and the confirmation appear in the item history
+    assert "Your confirmation of order" in page(answer)
+    # Then the redistribution stays "awaiting confirmation"
+    gift.refresh_from_db()
+    assert gift.status == RedistributionStatus.AWAITING_CONFIRMATION
+    detail = page(browser.get(reverse("redistribution_detail", args=[gift.pk])))
+    assert "Awaiting confirmation" in detail
+    # And the item is still reserved in the stock
+    assert Item.objects.get(pk="REF-0042").status == ItemStatus.RESERVED
+    assert "REF-0042" in page(browser.get(reverse("stock")))
+    # When the carrier confirms the delivery through the link
+    answer = HttpsClient().post(
+        reverse("confirmation", args=[links[PartyType.CARRIER].token]), {"action": "confirm"}
+    )
+    assert "Your confirmation of order" in page(answer)
+    # Then the item leaves the stock permanently
+    assert Item.objects.get(pk="REF-0042").status == ItemStatus.LEFT
+    gift.refresh_from_db()
+    assert gift.status == RedistributionStatus.DONE
+    assert "REF-0042" not in page(browser.get(reverse("stock")))
+    # And the departure and both confirmations appear in the item history
     kinds = [e.event_type for e in HistoryEvent.objects.filter(item_id="REF-0042")]
-    assert HistoryEventType.CONFIRMATION in kinds
+    assert kinds.count(HistoryEventType.CONFIRMATION) == 2
     assert HistoryEventType.LEFT in kinds
     sheet = page(browser.get(reverse("item_detail", args=["REF-0042"])))
     assert "Beneficiary Mounir" in sheet
+    assert "Carrier Transports Ali" in sheet
     assert "Departure" in sheet
 
 

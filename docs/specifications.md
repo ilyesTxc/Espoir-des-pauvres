@@ -322,13 +322,18 @@ Feature: Double verification of an accepted offer (US06, US07, US08, US10)
 ```gherkin
 Feature: Redistribute an item (US15, US16)
 
-  Scenario: Direct gift confirmed by the beneficiary
+  # Corrected on 2026-11-29 (team decision): carriers also confirm a direct gift, as in F2.12 and US09.
+  Scenario: Direct gift confirmed by the beneficiary and the carrier
     Given the item "REF-0042" is in stock
     When the member records a direct gift with requester, beneficiary and transport data
     Then the item is shown as "awaiting confirmation"
+    And a confirmation link is sent to the beneficiary and to each carrier
     When the beneficiary confirms receipt through the link
+    Then the redistribution stays "awaiting confirmation"
+    And the item is still reserved in the stock
+    When the carrier confirms the delivery through the link
     Then the item leaves the stock permanently
-    And the departure and the confirmation appear in the item history
+    And the departure and both confirmations appear in the item history
 
   Scenario: Item no longer in stock
     Given the item "REF-0042" has already left the association

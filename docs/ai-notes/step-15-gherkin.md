@@ -53,3 +53,13 @@ and no other error can hide behind the expected one.
 
 **Result:** ruff, ruff format and `makemigrations --check` clean; 908 tests green, 2 skipped (the concurrency
 tests, SQLite; they run in the MySQL CI job), 2 xfailed (the two scenarios above).
+
+**Decisions after Step 15**
+- Step 15b (interface language): the whole interface is in English, as the Gherkin. "No result" passes (the page
+  shows "No item found"); its `xfail` was removed. See `step-15b-english-ui.md`.
+- Step 15c, 2026-11-29 (open question 1): carriers also confirm a direct gift, as in F2.12 and US09. The code is
+  right and was not changed. The scenario of `docs/specifications.md` was rewritten as "Direct gift confirmed by
+  the beneficiary and the carrier", with a note "Corrected on 2026-11-29 (team decision)": the beneficiary
+  confirms and the redistribution stays awaiting confirmation, then the carrier confirms and the item leaves the
+  stock. `test_gherkin_redistribution.py` follows the new text (Given/When/Then as comments) and its `xfail` was
+  removed. Now 13 scenarios out of 13 pass, 0 xfailed.
