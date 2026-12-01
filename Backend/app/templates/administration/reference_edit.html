@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ element }} - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<h1>Administration</h1>
+{% include "administration/_nav.html" %}
+<p><a href="{% url 'reference_list' kind.key %}">← {{ kind.title }}</a></p>
+<section class="card">
+  <h2>Change the {{ kind.singular }} "{{ element }}"</h2>
+  <form method="post" action="{% url 'reference_edit' kind.key element.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="submission" value="{{ submission_key }}">
+    {% include "includes/errors.html" with form=form %}
+    <div class="grid">{% include "includes/fields.html" with form=form %}</div>
+    <button type="submit" class="button">Save</button>
+    <a class="button secondary" href="{% url 'reference_list' kind.key %}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

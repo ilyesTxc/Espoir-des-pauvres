@@ -13,9 +13,10 @@ from app.exceptions import InvalidCredentials
 class Member(AbstractUser):
     """Association member (the only account type; secondary actors have no account).
 
-    Anyone can create an account. An administrator (``is_staff``) manages accounts:
-    deactivation and reactivation, see AuthService. An administrator is created only with
-    ``python manage.py createsuperuser``; an existing member can never become one (see save).
+    An administrator (``is_staff``) manages accounts, see AuthService. The first administrator is
+    created with ``python manage.py createsuperuser``. Saving a member never turns it into an
+    administrator (see save); only `set_admin_role`, called by AuthService.update_member for an
+    administrator, changes the role (team decision of 2026-11-29, CR-09).
     """
 
     # Django's AbstractUser provides: id, username, password (hashed), is_active, last_login.
@@ -52,14 +53,29 @@ class Member(AbstractUser):
         return self.is_active and self.is_staff
 
     def save(self, *args, **kwargs):
-        """Save the member. An existing member can never be turned into an administrator."""
-        if (self.is_staff or self.is_superuser) and not self._state.adding:
+        """Save the member. An existing member is never turned into an administrator here (see
+        set_admin_role)."""
+        if (
+            (self.is_staff or self.is_superuser)
+            and not self._state.adding
+            and not getattr(self, "_role_change", False)
+        ):
             already = Member.objects.filter(pk=self.pk)
             if (self.is_staff and not already.filter(is_staff=True).exists()) or (
                 self.is_superuser and not already.filter(is_superuser=True).exists()
             ):
                 raise PermissionDenied("A member cannot be turned into an administrator.")
         super().save(*args, **kwargs)
+
+    def set_admin_role(self, is_admin: bool) -> None:
+        """Give or remove the administrator role (`is_staff`). Who may do it, and the rule of the
+        last administrator, are AuthService.update_member's."""
+        self._role_change = True
+        try:
+            self.is_staff = is_admin
+            self.save(update_fields=["is_staff"])
+        finally:
+            self._role_change = False
 
     def log_in(self, password: str) -> bool:
         """Check the password and record the login. Opening the session is the AuthService's job.

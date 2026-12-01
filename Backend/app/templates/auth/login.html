@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Log in - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Log in</h1>
+  <form method="post" action="{% url 'login' %}" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <p class="error" role="alert">{% for error in form.non_field_errors %}{{ error }}{% endfor %}</p>
+    {% endif %}
+    <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+    {{ form.username }}
+    {% for error in form.username.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+    <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+    {{ form.password }}
+    {% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="button">Log in</button>
+  </form>
+</section>
+{% endblock %}

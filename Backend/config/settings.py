@@ -1,22 +1,112 @@
-"""Django settings (backend only: no views, no frontend yet)."""
+"""Django settings (backend only: no views, no frontend yet).
+
+Everything that depends on the machine is read from the environment or from the git-ignored
+Backend/.env (see .env.example). Production is the default: DEBUG is false unless DEBUG=1, and
+without DEBUG the application refuses to start when SECRET_KEY is missing. The tests use
+config.settings_test.
+"""
 
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = "dev-only-change-me"
-DEBUG = True
-ALLOWED_HOSTS: list[str] = []
+
+def _load_dotenv(path: Path) -> None:
+    """Read KEY=VALUE lines from a git-ignored .env file (existing variables win)."""
+    if not path.exists():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
+
+
+def _env_bool(name: str) -> bool:
+    """True for 1, true, yes or on (any case); false otherwise, also when it is missing."""
+    return os.environ.get(name, "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _env_int(name: str, default: int) -> int:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        return default
+    try:
+        return int(value)
+    except ValueError:
+        raise ImproperlyConfigured(f"{name} must be a whole number, not {value!r}.") from None
+
+
+def _env_list(name: str) -> list[str]:
+    """A comma-separated list ("a.tn, b.tn"); empty entries are dropped."""
+    return [v.strip() for v in os.environ.get(name, "").split(",") if v.strip()]
+
+
+_load_dotenv(BASE_DIR / ".env")
+
+# Production unless DEBUG=1 (development machine only).
+DEBUG = _env_bool("DEBUG")
+SECRET_KEY = os.environ.get("SECRET_KEY", "").strip()
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            "SECRET_KEY is not set. Put it in Backend/.env (see .env.example), "
+            "or set DEBUG=1 on a development machine."
+        )
+    SECRET_KEY = "django-insecure-development-only"  # with DEBUG only, never in production
+ALLOWED_HOSTS = _env_list("ALLOWED_HOSTS")
 
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.auth",
     "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
     "app",
 ]
 
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+
+# HTML pages: Django templates in app/templates (no JavaScript framework).
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "app.context_processors.link_validity",
+                "app.context_processors.unread_notifications",
+                "app.context_processors.submission_key",
+            ],
+        },
+    },
+]
+
+# CSS in app/static. `collectstatic` copies it to STATIC_ROOT for the web server in production.
+STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
 AUTH_USER_MODEL = "app.Member"
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "home"
 
 # Django's standard password rules.
 AUTH_PASSWORD_VALIDATORS = [
@@ -31,23 +121,19 @@ SESSION_COOKIE_AGE = 60 * 60
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_COOKIE_HTTPONLY = True
 
+# HTTPS only in production (the development server has no HTTPS): cookies sent over HTTPS only,
+# HTTP redirected to HTTPS, and browsers told to use HTTPS only (HSTS, one year by default).
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = _env_int("SECURE_HSTS_SECONDS", 365 * 24 * 60 * 60)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+
 # Login lockout per IP address: 5 failed logins in a row block the address for 15 minutes.
 LOGIN_MAX_FAILED_ATTEMPTS = 5
 LOGIN_LOCKOUT_MINUTES = 15
-
-
-def _load_dotenv(path: Path) -> None:
-    """Read KEY=VALUE lines from a git-ignored .env file (existing variables win)."""
-    if not path.exists():
-        return
-    for line in path.read_text().splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            key, value = line.split("=", 1)
-            os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
-
-
-_load_dotenv(BASE_DIR / ".env")
 
 # SQLite by default (tests, CI). Set DB_ENGINE=mysql to use MySQL.
 if os.environ.get("DB_ENGINE") == "mysql":
@@ -71,17 +157,24 @@ else:
     }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-LANGUAGE_CODE = "fr"
+LANGUAGE_CODE = "en"  # the whole interface is in English (Step 15b), as the Gherkin
 TIME_ZONE = "Africa/Tunis"
 USE_I18N = True
 USE_TZ = True
+
+# Backup files (database exports, with personal data): a private folder, outside static/,
+# git-ignored, downloaded only by an administrator through the Administration page.
+BACKUP_DIR = Path(os.environ.get("BACKUP_DIR") or BASE_DIR / "backups")
+
+# Name printed in the header of every PDF document.
+ASSOCIATION_NAME = os.environ.get("ASSOCIATION_NAME", "L'espoir des Pauvres")
 
 # Confirmation links and notifications (emails only).
 CONFIRMATION_LINK_BASE_URL = os.environ.get(
     "CONFIRMATION_LINK_BASE_URL", "http://localhost:8000/confirmations/"
 )
 NOTIFICATION_GATEWAY = "app.gateways.DjangoEmailGateway"
-NOTIFICATION_LANGUAGE = os.environ.get("NOTIFICATION_LANGUAGE", "fr")  # "fr" or "en"
+NOTIFICATION_LANGUAGE = os.environ.get("NOTIFICATION_LANGUAGE", "en")  # "en" (default) or "fr"
 
 # Email: set EMAIL_HOST (and the credentials) to send for real through any SMTP provider;
 # otherwise emails are only printed in the console.

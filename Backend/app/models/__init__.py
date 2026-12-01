@@ -10,6 +10,7 @@ from app.models.consignment_deposit import ConsignmentDeposit
 from app.models.consignment_shop import ConsignmentShop
 from app.models.direct_gift import DirectGift
 from app.models.donor import Donor
+from app.models.form_submission import FormSubmission
 from app.models.garde_meuble_departure import GardeMeubleDeparture
 from app.models.history_event import HistoryEvent
 from app.models.item import Item
@@ -27,6 +28,7 @@ from app.models.transport import Transport
 from app.models.vehicle import Vehicle
 
 __all__ = [
+    "FormSubmission",
     "Member",
     "Donor",
     "Category",

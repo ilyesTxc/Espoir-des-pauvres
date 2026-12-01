@@ -75,3 +75,29 @@ class LocationRequired(StockError):
 
 class HistoryIsAppendOnly(ValueError):
     """A history entry can only be added: never changed or deleted."""
+
+
+class InvalidSearchCriteria(ValueError):
+    """The search criteria are wrong: unknown criterion or category, unknown operator, a
+    property condition that is not (name, operator, value), or a comparison without a number."""
+
+
+class BackupError(Exception):
+    """Base class of the errors raised by the backups."""
+
+
+class BackupFailed(BackupError):
+    """The backup file could not be written or checked (no backup was recorded)."""
+
+
+class BackupCorrupted(BackupError):
+    """The backup file is missing or damaged (its checksum or content is wrong)."""
+
+
+class ReferenceInUse(Exception):
+    """A reference data element (category, place, carrier...) still used cannot be deleted.
+    `usage` lists what uses it, e.g. ["3 items", "1 offer line"]."""
+
+    def __init__(self, name: str, usage: list[str]):
+        self.usage = usage
+        super().__init__(f'"{name}" cannot be deleted: it is used by {", ".join(usage)}.')

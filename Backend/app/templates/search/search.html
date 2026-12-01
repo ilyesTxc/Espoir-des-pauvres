@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load labels %}
+{% block title %}Search - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<h1>Search</h1>
+<form method="get" action="{% url 'search' %}" class="card">
+  {% include "includes/errors.html" with form=form %}
+  <div class="grid">{% include "includes/fields.html" with form=form %}</div>
+  <fieldset>
+    <legend>Properties (e.g. width &gt; 1)</legend>
+    {{ properties.management_form }}
+    {% for row in properties %}
+    <div class="property-row">
+      {% for field in row %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </fieldset>
+  <button type="submit" class="button">Search</button>
+  <p class="note">Without any criterion, the search lists every item still present (stock and dépôt-ventes).</p>
+</form>
+
+{% if results is not None %}
+<h2>Results</h2>
+{% if results %}
+<div class="scroll">
+<table class="table">
+  <thead><tr><th>Reference</th><th>Category</th><th>Description</th><th>Place</th><th>Status</th></tr></thead>
+  <tbody>
+    {% for item in results %}
+    <tr><td><a href="{% url 'item_detail' item.reference %}">{{ item.reference }}</a></td><td>{{ item.category.name }}</td>
+      <td>{{ item.description }}</td><td>{{ item.current_location.name }}</td><td><span class="status">{{ item.status|label:"item" }}</span></td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="note">No item found</p>
+{% endif %}
+{% endif %}
+{% endblock %}

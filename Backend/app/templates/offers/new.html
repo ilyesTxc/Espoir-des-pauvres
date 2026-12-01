@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}New offer - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<h1>New offer</h1>
+<form method="post" action="{% url 'offer_new' %}" class="sheet">
+  {% csrf_token %}
+  <input type="hidden" name="submission" value="{{ submission_key }}">
+  {% include "includes/errors.html" with form=donor %}
+  <fieldset>
+    <legend>Donor</legend>
+    <p class="note">A known donor is found by their phone number.</p>
+    <div class="grid">{% include "includes/fields.html" with form=donor %}</div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Offered items</legend>
+    {{ lines.management_form }}
+    {% for error in lines.non_form_errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+    <div class="scroll">
+    <table class="table lines-form">
+      <thead><tr><th>Category</th><th>Nature</th><th>Quantity</th><th>Description</th><th>Properties</th></tr></thead>
+      <tbody>
+        {% for line in lines %}
+        <tr>
+          {% for field in line %}
+          <td class="{% if field.errors %}has-error{% endif %}">
+            <label class="visually-hidden" for="{{ field.id_for_label }}">{{ field.label }} (line {{ forloop.parentloop.counter }})</label>
+            {{ field }}
+            {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="note">Empty lines are ignored. More lines can be added later from the offer sheet.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Transport</legend>
+    {% include "includes/fields.html" with form=form %}
+  </fieldset>
+  <button type="submit" class="button">Save the offer</button>
+</form>
+{% endblock %}

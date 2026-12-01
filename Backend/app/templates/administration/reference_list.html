@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load labels %}
+{% block title %}{{ kind.title }} - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<h1>Administration</h1>
+{% include "administration/_nav.html" %}
+<p><a href="{% url 'reference_index' %}">← Reference data</a></p>
+<h2>{{ kind.title }}</h2>
+{% if rows %}
+<div class="scroll">
+<table class="table">
+  <thead><tr><th>Name</th>{% if kind.key == "requesters" %}<th>Kind</th>{% endif %}<th></th><th></th></tr></thead>
+  <tbody>
+    {% for element, name in rows %}
+    <tr>
+      <td>{{ name }}</td>
+      {% if kind.key == "requesters" %}<td>{{ element.kind|label:"requester" }}</td>{% endif %}
+      <td><a href="{% url 'reference_edit' kind.key element.pk %}">Change</a></td>
+      <td><a href="{% url 'reference_delete' kind.key element.pk %}">Delete…</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="note">Nothing yet.</p>
+{% endif %}
+
+<section class="card">
+  <h2>New {{ kind.singular }}</h2>
+  <form method="post" action="{% url 'reference_list' kind.key %}">
+    {% csrf_token %}
+    <input type="hidden" name="submission" value="{{ submission_key }}">
+    {% include "includes/errors.html" with form=form %}
+    <div class="grid">{% include "includes/fields.html" with form=form %}</div>
+    <button type="submit" class="button">Add</button>
+  </form>
+</section>
+{% endblock %}

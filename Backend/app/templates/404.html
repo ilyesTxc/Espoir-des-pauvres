@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  <h1>Page not found</h1>
+  <p>This address does not exist.</p>
+  {% if user.is_authenticated %}<p><a href="{% url 'home' %}">Back to the home page</a></p>{% endif %}
+</section>
+{% endblock %}

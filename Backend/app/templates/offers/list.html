@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load labels %}
+{% block title %}Offers - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{% if to_process %}Offers to process{% else %}Offers{% endif %}</h1>
+  <a class="button" href="{% url 'offer_new' %}">New offer</a>
+</div>
+<form method="get" action="{% url 'offers' %}" class="inline-form">
+  <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+  {{ form.status }}
+  <button type="submit" class="button secondary">Filter</button>
+</form>
+{% if offers %}
+<div class="scroll">
+<table class="table">
+  <thead><tr><th>Reference</th><th>Received on</th><th>Donor</th><th>Status</th></tr></thead>
+  <tbody>
+    {% for offer in offers %}
+    <tr>
+      <td><a href="{% url 'offer_detail' offer.reference %}">{{ offer.reference }}</a></td>
+      <td>{{ offer.reception_date|date:"d/m/Y" }}</td>
+      <td>{{ offer.donor.name }}</td>
+      <td><span class="status">{{ offer.status|label:"offer" }}</span></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+{% if to_process %}<p class="note">No offer to process. Refused, expired and received offers stay in the database for the statistics: choose another filter to see them.</p>{% else %}<p class="note">No offer.</p>{% endif %}
+{% endif %}
+{% endblock %}

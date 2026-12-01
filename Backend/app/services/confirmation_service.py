@@ -5,18 +5,24 @@ import logging
 from django.db import transaction
 
 from app import clock
-from app.enums import ConfirmationStatus, NotificationKind, OfferStatus, PartyType
-from app.exceptions import InvalidToken, OrderError
+from app.enums import (
+    ConfirmationStatus,
+    NotificationKind,
+    OfferStatus,
+    PartyType,
+    RedistributionStatus,
+)
+from app.exceptions import InvalidToken, OrderError, StockError
 from app.messages import order_confirmed_message
-from app.models import Confirmation, Offer, Order
+from app.models import Confirmation, ConsignmentDeposit, Offer, Order, Redistribution
 from app.services.notification_service import NotificationService
 
 logger = logging.getLogger(__name__)
 
 
 class ConfirmationService:
-    """Business service: create confirmations, handle links, daily expiry check
-    (sequence diagram 2)."""
+    """Business service: create confirmations, handle links, daily expiry check of the offers
+    and the redistributions (sequence diagram 2)."""
 
     def request_confirmations(self, order: Order) -> None:
         """Ask every required party of the order to confirm (see Order.request_confirmations)."""
@@ -72,6 +78,48 @@ class ConfirmationService:
         of the current request) and InvalidOrderState (the offer is not CONFIRMED: not confirmed
         yet, or already received).
         """
+        confirmation, order = self._follow_up_link(token, PartyType.CARRIER, Offer)
+        return order.receive(confirmation=confirmation)
+
+    def confirm_sale(self, token: str, date, amount) -> None:
+        """The dépôt-vente confirms the sale of a deposited item and the amount paid back: the
+        item leaves (LEFT). See ConsignmentDeposit.record_sale.
+
+        The dépôt-vente uses the same personal link as for the deposit, after the deposit is
+        confirmed; the 7 days of the link do not apply (the sale can be months later).
+        TODO(question): same link, as decided for the carrier's delivery (Step 6)? Not decided for
+        the sale.
+        Raises InvalidToken (unknown token, or not the confirmed dépôt-vente of a deposit of the
+        current request), InvalidItemState (already sold, or the item is no longer there) and
+        Django's ValidationError (date or amount).
+        """
+        confirmation, order = self._follow_up_link(
+            token, PartyType.CONSIGNMENT_SHOP, ConsignmentDeposit
+        )
+        order.record_sale(date, amount, confirmation=confirmation)
+
+    def follow_up(self, token: str) -> tuple[str, Confirmation] | None:
+        """What an answered link can still do (Step 17, for the link page), with its
+        confirmation: ("delivery", ...) for the carrier of a CONFIRMED offer with transport,
+        ("sale", ...) for the dépôt-vente of a deposit still at the shop and not sold; None
+        otherwise (unknown token included). Never raises."""
+        steps = (
+            ("delivery", PartyType.CARRIER, Offer, _waits_for_delivery),
+            ("sale", PartyType.CONSIGNMENT_SHOP, ConsignmentDeposit, _waits_for_sale),
+        )
+        for step, party_type, order_class, waiting in steps:
+            try:
+                confirmation, order = self._follow_up_link(token, party_type, order_class)
+            except InvalidToken:
+                continue
+            if waiting(order):
+                return step, confirmation
+        return None
+
+    @staticmethod
+    def _follow_up_link(token, party_type, order_class):
+        """(confirmation, order) of a CONFIRMED link of `party_type` of the current request of an
+        order of `order_class`. Raises InvalidToken otherwise."""
         if not isinstance(token, str) or not token:
             raise InvalidToken("Invalid link.")
         confirmation = Confirmation.objects.select_related("order").filter(token=token).first()
@@ -79,13 +127,13 @@ class ConfirmationService:
             raise InvalidToken("Invalid link.")
         order = confirmation.order.specific()
         if (
-            not isinstance(order, Offer)
-            or confirmation.party_type != PartyType.CARRIER
+            not isinstance(order, order_class)
+            or confirmation.party_type != party_type
             or confirmation.status != ConfirmationStatus.CONFIRMED
             or confirmation.request_round != order.confirmation_round
         ):
             raise InvalidToken("Invalid link.")
-        return order.receive(confirmation=confirmation)
+        return confirmation, order
 
     def check_expired(self) -> list[Order]:
         """Daily job: expire the orders still waiting for answers 7 days after they were sent.
@@ -99,7 +147,7 @@ class ConfirmationService:
             try:
                 with transaction.atomic():
                     order.expire()
-            except OrderError:
+            except (OrderError, StockError):
                 logger.exception("Order %s could not be expired.", order.pk)
                 continue
             expired.append(order)
@@ -107,15 +155,27 @@ class ConfirmationService:
 
     @staticmethod
     def _waiting_orders() -> list[Order]:
-        # Redistributions join the offers in Step 7.
-        return list(
-            Offer.objects.filter(
-                status=OfferStatus.AWAITING_CONFIRMATION, expires_at__lte=clock.now()
-            ).order_by("expires_at", "pk")
+        """Offers and redistributions still waiting for answers whose 7 days are over."""
+        now = clock.now()
+        offers = Offer.objects.filter(status=OfferStatus.AWAITING_CONFIRMATION, expires_at__lte=now)
+        redistributions = Redistribution.objects.filter(
+            status=RedistributionStatus.AWAITING_CONFIRMATION,
+            confirmation_round__gt=0,
+            expires_at__lte=now,
         )
+        orders = [*offers, *(r.specific() for r in redistributions)]
+        return sorted(orders, key=lambda order: (order.expires_at, order.pk))
 
     @staticmethod
     def _lock_order(confirmation: Confirmation) -> Order:
         """The order of the confirmation, locked so that two answers at once cannot both miss
         the other one (no effect on SQLite)."""
         return Order.objects.select_for_update().get(pk=confirmation.order_id).specific()
+
+
+def _waits_for_delivery(offer: Offer) -> bool:
+    return offer.status == OfferStatus.CONFIRMED and offer.transport_needed
+
+
+def _waits_for_sale(deposit: ConsignmentDeposit) -> bool:
+    return deposit.sale_date is None and deposit.is_current()

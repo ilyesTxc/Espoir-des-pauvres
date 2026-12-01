@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from django.core.exceptions import PermissionDenied
 from django.db import models, transaction
 
 from app import clock
@@ -8,11 +7,7 @@ from app.enums import HistoryEventType, ItemStatus, LocationKind
 from app.exceptions import InvalidItemState, LocationRequired
 from app.models.history_event import HistoryEvent
 from app.models.reference_counter import ReferenceCounter
-
-
-def _require_active_member(member) -> None:
-    if member is None or not getattr(member, "is_active", False):
-        raise PermissionDenied("An active member is required.")
+from app.permissions import require_active_member
 
 
 class Item(models.Model):
@@ -49,15 +44,17 @@ class Item(models.Model):
         """
         return f"REF-{ReferenceCounter.next_value('item'):04d}"
 
-    def move_to(self, location, member) -> None:
+    def move_to(self, location, member=None, *, confirmation=None) -> None:
         """Move the item to another storage place.
 
         - to a garde-meuble: only an IN_STOCK item (it stays IN_STOCK);
         - to a dépôt-vente: only a RESERVED item, it becomes AT_CONSIGNMENT.
-        Raises PermissionDenied (no active member) and InvalidItemState (wrong state, or already
-        there).
+        Done by an active `member`, or by a party who confirmed through a link (`confirmation`, the
+        dépôt-vente of a confirmed deposit). Raises PermissionDenied (neither) and InvalidItemState
+        (wrong state, or already there).
         """
-        _require_active_member(member)
+        if confirmation is None:
+            require_active_member(member)
         to_shop = location.kind == LocationKind.DEPOT_VENTE
         self._change(
             allowed=(ItemStatus.RESERVED,) if to_shop else (ItemStatus.IN_STOCK,),
@@ -68,6 +65,7 @@ class Item(models.Model):
             describe=lambda before, after: f"From {before.name} to {after.name}",
             location=location,
             member=member,
+            confirmation=confirmation,
         )
 
     def reserve(self, *, member=None, confirmation=None) -> None:
@@ -117,7 +115,7 @@ class Item(models.Model):
         LocationRequired if there are none or several). Only an AT_CONSIGNMENT item: a sold
         item (LEFT) cannot be taken back. Raises PermissionDenied and InvalidItemState.
         """
-        _require_active_member(member)
+        require_active_member(member)
 
         def destination():
             place = location or self._only_garde_meuble()

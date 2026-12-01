@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Restore a backup - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<p><a href="{% url 'administration' %}">← Administration</a></p>
+<h1>Restore the backup of {{ backup.created_at|date:"d/m/Y \a\t H:i" }}</h1>
+<section class="card">
+  <p class="error" role="alert"><strong>Warning:</strong> all the current data (offers, stock, redistributions, accounts…) will be replaced by the data of this backup. Everything entered since {{ backup.created_at|date:"d/m/Y \a\t H:i" }} will be lost.</p>
+  <p>Before the restore, a backup of the current data is made automatically: it lets you go back. Everybody will have to log in again.</p>
+  <form method="post" action="{% url 'backup_restore' backup.pk %}">
+    {% csrf_token %}
+    {% include "includes/errors.html" with form=form %}
+    <div class="field{% if form.confirm.errors %} has-error{% endif %}">
+      <label>{{ form.confirm }} {{ form.confirm.label }}</label>
+      {% for error in form.confirm.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+    </div>
+    <button type="submit" class="button danger">Restore</button>
+    <a class="button secondary" href="{% url 'administration' %}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

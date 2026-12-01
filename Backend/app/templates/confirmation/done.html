@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Thank you</h1>
+  {% if outcome == "confirm" %}
+  <p>Your confirmation of order {{ label }} has been recorded.</p>
+  {% elif outcome == "refuse" %}
+  <p>Your refusal of order {{ label }} has been recorded. The association has been informed.</p>
+  {% elif outcome == "delivered" %}
+  <p>The delivery of order {{ label }} has been recorded: {{ count }} item{{ count|pluralize }} entered the stock.</p>
+  {% elif outcome == "sold" %}
+  <p>The sale of order {{ label }} and the amount paid back have been recorded.</p>
+  {% endif %}
+</section>
+{% endblock %}

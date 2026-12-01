@@ -15,12 +15,14 @@ ENUMS = {
     "ItemStatus": "IN_STOCK RESERVED AT_CONSIGNMENT LEFT",
     "ConfirmationStatus": "PENDING CONFIRMED REFUSED EXPIRED CANCELLED",
     "PartyType": "DONOR CARRIER BENEFICIARY CONSIGNMENT_SHOP BUYER",
-    "RedistributionStatus": "AWAITING_CONFIRMATION DONE EXPIRED",
+    "RedistributionStatus": "AWAITING_CONFIRMATION DONE EXPIRED CANCELLED",
     "LocationKind": "GARDE_MEUBLE DEPOT_VENTE",
     "RequesterKind": "ORGANISATION INDIVIDUAL",
     "BackupKind": "AUTO MANUAL",
     # Not in the reference: the Oui / Non / En cours choice of the member.
     "OfferDecision": "ACCEPT REFUSE PENDING",
+    # Not in the reference: where a redistribution sends the item (choice of the member).
+    "RedistributionDestination": "GARDE_MEUBLE BIANNUAL_SALE DEPOT_VENTE DIRECT_GIFT",
     # Not in the reference: kinds of history entries (the reference has `event_type: str`).
     "HistoryEventType": (
         "CONFIRMATION ENTERED_STOCK MOVED RESERVED RELEASED SENT_TO_CONSIGNMENT LEFT TAKEN_BACK"
@@ -81,6 +83,8 @@ CLASSES = {
         "id ip_address failed_count locked_until",
         "is_blocked register_failure register_success",
     ),
+    # Not in the reference (Step 17): a web form already processed (double click).
+    "FormSubmission": ("id key created_at", ""),
 }
 SERVICES = {
     "AuthService": [],
@@ -90,25 +94,11 @@ SERVICES = {
     "StockService": [],
     "RedistributionService": [],
     "SearchService": [],
-    "StatisticsService": [
-        "offers_received",
-        "donors_count",
-        "beneficiaries_count",
-        "acceptance_ratio_by_category",
-        "outflows_by_destination",
-        "main_categories_in_stock",
-        "stock_evolution",
-    ],
-    "PdfService": [
-        "tracking_sheet",
-        "referencing_sheet",
-        "shuttle_sheet",
-        "item_sheet",
-        "stock_sheet",
-        "statistics_report",
-        "annual_report",
-    ],
-    "BackupService": ["create", "verify_integrity", "restore"],
+    "StatisticsService": [],  # implemented in Step 12 (test_step12_statistics.py)
+    "PdfService": [],  # implemented in Step 11 (test_step11_pdf.py)
+    "BackupService": [],  # implemented in Step 13 (test_step13_backup.py)
+    "TransportService": [],  # not in the reference (Step 10)
+    "ReferenceDataService": [],  # not in the reference (Step 17b, F5.4 settings)
 }
 
 
@@ -129,8 +119,8 @@ def test_enums():
 def test_classes_match_reference():
     assert set(models.__all__) == set(CLASSES)
     assert (
-        len(models.__all__) == 25
-    )  # the 22 of the reference + LoginThrottle, Notification, ReferenceCounter
+        len(models.__all__) == 26
+    )  # the 22 of the reference + LoginThrottle, Notification, ReferenceCounter, FormSubmission
     for name, (attrs, methods) in CLASSES.items():
         cls = getattr(models, name)
         assert issubclass(cls, dj.Model)
@@ -150,17 +140,10 @@ def test_order_hierarchy_is_real_tables():
     assert issubclass(models.ConsignmentShop, models.StorageLocation)
 
 
-def test_required_parties_raises_everywhere():
-    for name in (
-        "Order",
-        "Redistribution",
-        "GardeMeubleDeparture",
-        "BiannualSale",
-        "ConsignmentDeposit",
-        "DirectGift",
-    ):
-        with pytest.raises(NotImplementedError):
-            getattr(models, name)().required_parties()
+def test_only_the_plain_order_leaves_required_parties_to_its_subclasses():
+    with pytest.raises(NotImplementedError):
+        models.Order().required_parties()
+    assert models.Redistribution().required_parties() == []  # no destination, nobody to ask
 
 
 def test_services():

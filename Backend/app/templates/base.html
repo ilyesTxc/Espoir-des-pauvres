@@ -1,0 +1,40 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% block meta %}{% endblock %}
+  <title>{% block title %}L'espoir des Pauvres{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'app/style.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% if user.is_authenticated %}{% url 'home' %}{% else %}#content{% endif %}">L'espoir des Pauvres</a>
+    {% if user.is_authenticated %}
+    <nav class="menu" aria-label="Main menu">
+      <a href="{% url 'offers' %}">Offers</a>
+      <a href="{% url 'stock' %}">Stock</a>
+      <a href="{% url 'search' %}">Search</a>
+      <a href="{% url 'redistributions' %}">Redistributions</a>
+      <a href="{% url 'statistics' %}">Statistics</a>
+      <a href="{% url 'notifications' %}">Notifications{% if unread_notifications %} <span class="badge">{{ unread_notifications }}</span>{% endif %}</a>
+      {% if user.is_admin %}<a href="{% url 'administration' %}">Administration</a>{% endif %}
+    </nav>
+    <form class="logout" method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <a class="who" href="{% url 'password' %}" title="Change my password">{{ user.full_name|default:user.username }}</a>
+      <button type="submit" class="button secondary">Log out</button>
+    </form>
+    {% endif %}
+  </header>
+
+  <main id="content">
+    {% if messages %}
+    <ul class="messages">
+      {% for message in messages %}<li class="message {{ message.tags }}">{{ message }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

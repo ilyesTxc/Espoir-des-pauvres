@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load labels %}
+{% block title %}Redistribute {{ item.reference }} - L'espoir des Pauvres{% endblock %}
+{% block content %}
+<p><a href="{% url 'redistribution_new' item.reference %}">← Other destination</a></p>
+<h1>{{ destination|label:"destination" }}</h1>
+<p>Item <a href="{% url 'item_detail' item.reference %}">{{ item.reference }}</a> - {{ item.description }}</p>
+<form method="post" action="{% url 'redistribution_new' item.reference %}" class="card sheet">
+  {% csrf_token %}
+  <input type="hidden" name="destination" value="{{ destination }}">
+  {% include "includes/errors.html" with form=form %}
+  <div class="grid">{% include "includes/fields.html" with form=form %}</div>
+  <p class="note">The item will be reserved and the person who receives it will get a confirmation link (valid {{ link_days }} days).</p>
+  <button type="submit" class="button">Save the redistribution</button>
+</form>
+{% endblock %}

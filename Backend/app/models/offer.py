@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ValidationError
 from django.db import models, transaction
 
 from app import clock
@@ -10,15 +10,11 @@ from app.enums import ConfirmationStatus, OfferStatus, PartyType
 from app.exceptions import IncompleteOffer, InvalidOrderState
 from app.models.order import Order
 from app.models.reference_counter import ReferenceCounter
+from app.permissions import require_active_member
 
 # What `accept(member, details)` may set.
 # TODO(question): the type of `details` is not specified in the reference.
 DETAIL_KEYS = {"acceptance_date", "planned_location", "transport", "transport_needed"}
-
-
-def _require_active_member(member) -> None:
-    if member is None or not getattr(member, "is_active", False):
-        raise PermissionDenied("An active member is required.")
 
 
 class Offer(Order):
@@ -121,10 +117,11 @@ class Offer(Order):
         AWAITING_CONFIRMATION. Nothing changes otherwise.
 
         Raises PermissionDenied (no active member), InvalidOrderState (not IN_PROGRESS),
-        ValueError (unknown key in `details`, or a transport given while none is needed) and
-        IncompleteOffer (missing information).
+        ValueError (unknown key in `details`, or a transport given while none is needed),
+        Django's ValidationError (the acceptance date is before the date of the offer: team
+        decision of 2026-11-29, CR-11) and IncompleteOffer (missing information).
         """
-        _require_active_member(member)
+        require_active_member(member)
         if self.status != OfferStatus.IN_PROGRESS:
             raise InvalidOrderState("Only an offer in progress can be accepted.")
         details = dict(details or {})
@@ -146,6 +143,7 @@ class Offer(Order):
             if not self.transport_needed:
                 self.transport = None
             self.acceptance_date = details.get("acceptance_date") or clock.today()
+            self._check_acceptance_date()
             missing = self.missing_fields()
             if missing:
                 raise IncompleteOffer(missing)
@@ -159,13 +157,23 @@ class Offer(Order):
             ) = before
             raise
 
+    def _check_acceptance_date(self) -> None:
+        reception = self._meta.get_field("reception_date").to_python(self.reception_date)
+        if self.acceptance_date < reception:
+            raise ValidationError(
+                {
+                    "acceptance_date": "The acceptance date cannot be before the date of the "
+                    f"offer ({reception:%d/%m/%Y})."
+                }
+            )
+
     def refuse(self, member) -> None:
         """Refuse the offer (kept in the database for the statistics).
 
         Only an offer still IN_PROGRESS can be refused. Raises PermissionDenied (no active member)
         and InvalidOrderState.
         """
-        _require_active_member(member)
+        require_active_member(member)
         if self.status != OfferStatus.IN_PROGRESS:
             raise InvalidOrderState("Only an offer in progress can be refused.")
         self.status = OfferStatus.REFUSED
@@ -194,7 +202,7 @@ class Offer(Order):
             if self.transport_needed:
                 self._check_delivery_confirmation(confirmation)
             else:
-                _require_active_member(member)
+                require_active_member(member)
             items = []
             for line in self.lines.order_by("pk"):
                 items += line.create_items(confirmation=confirmation, member=member)
