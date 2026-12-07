@@ -267,3 +267,28 @@ def test_the_stock_lists_each_place_with_a_link_to_it(browser):
     assert f'id="place-{place.pk}"' in page
     assert '<span class="status status-success">In stock</span>' in page
 
+
+# ========================================= search =============================================
+
+
+def test_no_result_shows_the_message_and_a_next_action(browser):
+    page = html(browser.get(reverse("search"), {"keywords": "nothing like this"}))
+    assert "No item found" in page
+    assert f'href="{reverse("search")}?keywords="' in page
+
+
+def test_the_properties_open_only_when_one_is_used(browser):
+    closed = html(browser.get(reverse("search"), {"keywords": "chair"}))
+    assert '<details class="properties">' in closed
+    used = {
+        "keywords": "",
+        "p-TOTAL_FORMS": "3",
+        "p-INITIAL_FORMS": "0",
+        "p-0-name": "width",
+        "p-0-operator": ">",
+        "p-0-value": "1",
+        "p-1-operator": "=",
+        "p-2-operator": "=",
+    }
+    page = html(browser.get(reverse("search"), used))
+    assert '<details class="properties" open>' in page

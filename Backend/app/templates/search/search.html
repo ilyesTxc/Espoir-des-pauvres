@@ -1,13 +1,16 @@
 {% extends "base.html" %}
-{% load labels %}
+{% load ui %}
 {% block title %}Search - L'espoir des Pauvres{% endblock %}
 {% block content %}
-<h1>Search</h1>
-<form method="get" action="{% url 'search' %}" class="card">
+<div class="page-head">
+  <h1>Search</h1>
+  <p class="lead">Someone phones in with a need: find the item by its category, words of its description or its properties.</p>
+</div>
+<form method="get" action="{% url 'search' %}" class="card search-form" role="search">
   {% include "includes/errors.html" with form=form %}
   <div class="grid">{% include "includes/fields.html" with form=form %}</div>
-  <fieldset>
-    <legend>Properties (e.g. width &gt; 1)</legend>
+  <details class="properties"{% for row in properties %}{% if row.name.value %}{% ifchanged %} open{% endifchanged %}{% endif %}{% endfor %}>
+    <summary>Properties (e.g. width &gt; 1)</summary>
     {{ properties.management_form }}
     {% for row in properties %}
     <div class="property-row">
@@ -18,27 +21,34 @@
       {% endfor %}
     </div>
     {% endfor %}
-  </fieldset>
-  <button type="submit" class="button">Search</button>
+  </details>
+  <div class="form-actions">
+    <button type="submit" class="button">{% include "includes/icon.html" with name="search" %}Search</button>
+    <a class="button secondary" href="{% url 'search' %}">Clear</a>
+  </div>
   <p class="note">Without any criterion, the search lists every item still present (stock and dépôt-ventes).</p>
 </form>
 
 {% if results is not None %}
-<h2>Results</h2>
+<h2>Results{% if results %} <small class="note">({{ results|length }})</small>{% endif %}</h2>
 {% if results %}
 <div class="scroll">
 <table class="table">
-  <thead><tr><th>Reference</th><th>Category</th><th>Description</th><th>Place</th><th>Status</th></tr></thead>
+  <thead><tr><th scope="col">Reference</th><th scope="col">Category</th><th scope="col">Description</th><th scope="col">Place</th><th scope="col">Status</th></tr></thead>
   <tbody>
     {% for item in results %}
     <tr><td><a href="{% url 'item_detail' item.reference %}">{{ item.reference }}</a></td><td>{{ item.category.name }}</td>
-      <td>{{ item.description }}</td><td>{{ item.current_location.name }}</td><td><span class="status">{{ item.status|label:"item" }}</span></td></tr>
+      <td>{{ item.description }}</td><td>{{ item.current_location.name }}</td><td>{% status item.status "item" %}</td></tr>
     {% endfor %}
   </tbody>
 </table>
 </div>
 {% else %}
-<p class="note">No item found</p>
+<div class="empty">
+  <strong>No item found</strong>
+  <p>Try fewer criteria, another category or other words.</p>
+  <a class="button secondary" href="{% url 'search' %}?keywords=">Show every item present</a>
+</div>
 {% endif %}
 {% endif %}
 {% endblock %}
