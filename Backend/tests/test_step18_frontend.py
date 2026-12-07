@@ -1,0 +1,204 @@
+"""Step 18: the redesign of the user interface. Same pages and rules; these tests cover what the
+design adds: the status badges, the menu, the home figures and the rules of the templates."""
+
+import re
+from pathlib import Path
+
+import pytest
+from django.template import Context, Template
+from django.urls import reverse
+
+from app import labels
+from app.enums import (
+    ConfirmationStatus,
+    ItemStatus,
+    OfferStatus,
+    RedistributionStatus,
+)
+from app.templatetags.ui import section_of
+from app.views.pages import counts
+from tests.factories import (
+    ItemFactory,
+    MemberFactory,
+    complete_offer,
+)
+from tests.test_step09_web_base import HttpsClient
+
+pytestmark = pytest.mark.django_db
+
+TEMPLATES = Path(__file__).resolve().parent.parent / "app" / "templates"
+TONES = {"success", "warning", "danger", "info", "accent", "neutral"}
+
+
+def html(response) -> str:
+    return response.content.decode()
+
+
+@pytest.fixture
+def member():
+    return MemberFactory(username="sami")
+
+
+@pytest.fixture
+def browser(member):
+    client = HttpsClient()
+    client.force_login(member)
+    return client
+
+
+@pytest.fixture
+def admin_browser():
+    client = HttpsClient()
+    client.force_login(MemberFactory(username="boss", is_staff=True))
+    return client
+
+
+# ===================================== status badges ==========================================
+
+
+@pytest.mark.parametrize(
+    "kind, enum",
+    [
+        ("offer", OfferStatus),
+        ("item", ItemStatus),
+        ("confirmation", ConfirmationStatus),
+        ("redistribution", RedistributionStatus),
+    ],
+)
+def test_every_status_has_one_tone_of_the_design_system(kind, enum):
+    assert set(labels.TONES[kind]) == set(enum.values)
+    assert set(labels.TONES[kind].values()) <= TONES
+
+
+def test_the_badge_shows_the_label_with_the_colour_of_the_status():
+    page = Template('{% load ui %}{% status value "offer" %}').render(
+        Context({"value": OfferStatus.REFUSED})
+    )
+    assert page == '<span class="status status-danger">Refused</span>'
+
+
+def test_an_unknown_status_is_a_neutral_badge_with_its_value():
+    page = Template('{% load ui %}{% status value "offer" %}').render(Context({"value": "ODD<b>"}))
+    assert page == '<span class="status status-neutral">ODD&lt;b&gt;</span>'  # escaped
+
+
+# ======================================== the menu ============================================
+
+
+@pytest.mark.parametrize(
+    "url_name, section",
+    [
+        ("home", "home"),
+        ("offers", "offers"),
+        ("offer_detail", "offers"),
+        ("offer_items_pdf", "offers"),
+        ("stock", "stock"),
+        ("item_detail", "stock"),
+        ("search", "search"),
+        ("redistributions", "redistributions"),
+        ("redistribution_new", "redistributions"),
+        ("shuttle_sheet_pdf", "redistributions"),
+        ("statistics", "statistics"),
+        ("notifications", "notifications"),
+        ("administration", "administration"),
+        ("account_edit", "administration"),
+        ("reference_list", "administration"),
+        ("annual_report", "administration"),
+        ("backup_restore", "administration"),
+        ("password", ""),
+        ("login", ""),
+        (None, ""),
+    ],
+)
+def test_each_page_belongs_to_its_module_of_the_menu(url_name, section):
+    assert section_of(url_name) == section
+
+
+def test_the_current_module_is_marked_in_the_menu(browser):
+    page = html(browser.get(reverse("stock")))
+    assert f'<a href="{reverse("stock")}" aria-current="page">' in page
+    assert page.count('aria-current="page"') == 1
+
+
+def test_the_menu_collapses_without_javascript_on_small_screens(browser):
+    page = html(browser.get(reverse("home")))
+    assert '<details class="menu-toggle"><summary>Menu</summary></details>' in page
+    assert '<nav class="sidebar" aria-label="Main menu">' in page
+    assert "<script" not in page
+
+
+def test_the_page_has_the_landmarks_and_one_title(browser):
+    page = html(browser.get(reverse("home")))
+    for landmark in ("<header", "<nav", '<main id="content"'):
+        assert landmark in page
+    assert page.count("<h1") == 1
+    assert 'href="#content"' in page  # skip link
+
+
+def test_the_name_and_the_log_out_button_stay_in_the_top_bar(browser, member):
+    page = html(browser.get(reverse("home")))
+    top = page[page.index('<header class="topbar">') : page.index("</header>")]
+    assert member.full_name in top
+    assert "Log out" in top
+
+
+# ===================================== the home page ==========================================
+
+
+def test_the_home_figures_come_from_the_services(member):
+    offer = complete_offer(created_by=member)
+    ItemFactory(line=offer.lines.get())
+    ItemFactory(line=offer.lines.get())
+    assert counts() == {"offers": 1, "stock": 2, "redistributions": 0}
+
+
+def test_the_home_page_shows_the_figures_on_the_tiles(browser, member):
+    complete_offer(created_by=member)
+    page = html(browser.get(reverse("home")))
+    assert "<b>1</b> to process" in page
+    assert "<b>0</b> items present" in page
+    assert "<b>0</b> awaiting confirmation" in page
+    assert "<b>0</b> unread" in page
+
+
+def test_a_member_sees_no_administration_tile(browser):
+    assert "Administration" not in html(browser.get(reverse("home")))
+
+
+def test_an_administrator_sees_the_administration_tile(admin_browser):
+    page = html(admin_browser.get(reverse("home")))
+    assert 'class="tile administration"' in page
+
+
+# ================================== rules of the templates ====================================
+
+
+def all_templates():
+    return sorted(TEMPLATES.rglob("*.html"))
+
+
+@pytest.mark.parametrize("path", all_templates(), ids=lambda p: str(p.relative_to(TEMPLATES)))
+def test_the_templates_keep_the_security_rules(path):
+    text = path.read_text()
+    assert "|safe" not in text
+    assert "{% autoescape off" not in text
+    for form in re.findall(r"<form[^>]*>", text):
+        if 'method="post"' in form:
+            end = text.index("</form>", text.index(form))
+            assert "{% csrf_token %}" in text[text.index(form) : end], form
+
+
+@pytest.mark.parametrize("path", all_templates(), ids=lambda p: str(p.relative_to(TEMPLATES)))
+def test_the_pages_extend_the_base_template(path):
+    text = path.read_text()
+    if path.name.startswith("_") or path.parent.name == "includes" or path.name == "base.html":
+        return
+    assert text.startswith('{% extends "base.html" %}')
+
+
+def test_the_stylesheet_is_one_file_with_the_design_tokens():
+    css = (TEMPLATES.parent / "static" / "app" / "style.css").read_text()
+    for token in ("--c-primary", "--c-success", "--c-warning", "--c-danger", "--c-info", "--s6"):
+        assert token in css
+    assert "@media print" in css
+    assert "@import" not in css and "url(http" not in css  # no external font or file

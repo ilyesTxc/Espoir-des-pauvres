@@ -1,13 +1,26 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Home</h1>
-<p>Hello {{ user.full_name|default:user.username }}. Choose a module.</p>
+<div class="hello">
+  <h1>Home</h1>
+  <p>Hello {{ user.full_name|default:user.username }}. Choose a module.</p>
+</div>
 <div class="tiles">
   {% for name, section in sections.items %}
-  <a class="tile" href="{% url name %}"><strong>{{ section.0 }}</strong><span>{{ section.1 }}</span></a>
+  <a class="tile {{ name }}" href="{% url name %}">
+    <span class="tile-icon">{% include "includes/icon.html" with name=name %}</span>
+    <strong>{{ section.0 }}</strong><span>{{ section.1 }}</span>
+    {% if name == "offers" %}<span class="count"><b>{{ counts.offers }}</b> to process</span>
+    {% elif name == "stock" %}<span class="count"><b>{{ counts.stock }}</b> item{{ counts.stock|pluralize }} present</span>
+    {% elif name == "redistributions" %}<span class="count"><b>{{ counts.redistributions }}</b> awaiting confirmation</span>
+    {% elif name == "notifications" %}<span class="count"><b>{{ unread_notifications|default:0 }}</b> unread</span>
+    {% endif %}
+  </a>
   {% endfor %}
   {% if user.is_admin %}
-  <a class="tile" href="{% url 'administration' %}"><strong>Administration</strong><span>Accounts, backup and restore, reference data, annual report.</span></a>
+  <a class="tile administration" href="{% url 'administration' %}">
+    <span class="tile-icon">{% include "includes/icon.html" with name="administration" %}</span>
+    <strong>Administration</strong><span>Accounts, backup and restore, reference data, annual report.</span>
+  </a>
   {% endif %}
 </div>
 {% endblock %}

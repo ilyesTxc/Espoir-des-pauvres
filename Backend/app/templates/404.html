@@ -1,8 +1,10 @@
 {% extends "base.html" %}
+{% block title %}Page not found - L'espoir des Pauvres{% endblock %}
 {% block content %}
-<section class="card narrow">
+<section class="card narrow problem">
+  <p class="problem-code" aria-hidden="true">404</p>
   <h1>Page not found</h1>
   <p>This address does not exist.</p>
-  {% if user.is_authenticated %}<p><a href="{% url 'home' %}">Back to the home page</a></p>{% endif %}
+  {% if user.is_authenticated %}<p><a class="button" href="{% url 'home' %}">Back to the home page</a></p>{% endif %}
 </section>
 {% endblock %}

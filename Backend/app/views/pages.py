@@ -2,6 +2,8 @@
 
 from django.shortcuts import render
 
+from app.enums import RedistributionStatus
+from app.services import OfferService, RedistributionService, StockService
 from app.views.access import member_required
 
 # The modules of the menu (README): page name -> title and what the page offers.
@@ -20,4 +22,18 @@ SECTIONS = {
 
 @member_required
 def home(request):
-    return render(request, "pages/home.html", {"sections": SECTIONS})
+    return render(request, "pages/home.html", {"sections": SECTIONS, "counts": counts()})
+
+
+def counts() -> dict[str, int]:
+    """The figures of the home tiles (Step 18), read from the existing services: the offers to
+    process, the items present (stock and dépôt-ventes) and the redistributions awaiting their
+    confirmations. The unread notifications are already in every page (context processor)."""
+    waiting = RedistributionStatus.AWAITING_CONFIRMATION
+    return {
+        "offers": OfferService().offers_to_process().count(),
+        "stock": sum(len(items) for _, items in StockService().stock_by_place()),
+        "redistributions": sum(
+            1 for r in RedistributionService().to_follow() if r.status == waiting
+        ),
+    }

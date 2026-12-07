@@ -1,7 +1,8 @@
 {% for field in form %}{% if field.is_hidden %}{{ field }}{% else %}
-<div class="field{% if field.errors %} has-error{% endif %}">
-  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+{% if field.use_fieldset %}<fieldset class="field{% if field.errors %} has-error{% endif %}">
+  <legend>{{ field.label }}</legend>{% else %}<div class="field{% if field.errors %} has-error{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>{% endif %}
   {{ field }}
-  {% if field.help_text %}<small class="help">{{ field.help_text }}</small>{% endif %}
-  {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-</div>{% endif %}{% endfor %}
+  {% if field.help_text %}<small class="help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+  {% if field.errors %}<div id="{{ field.auto_id }}_error">{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>{% endif %}
+{% if field.use_fieldset %}</fieldset>{% else %}</div>{% endif %}{% endif %}{% endfor %}

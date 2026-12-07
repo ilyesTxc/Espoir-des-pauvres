@@ -61,6 +61,45 @@ LABELS = {
 }
 
 
+# The colour of each status badge (Step 18), the same on every page: a tone of the design system
+# (app/static/app/style.css, `.status-<tone>`). Display only, like LABELS; the badge always shows
+# the label too, never the colour alone.
+TONES = {
+    "offer": {
+        "IN_PROGRESS": "info",
+        "AWAITING_CONFIRMATION": "warning",
+        "CONFIRMED": "accent",
+        "RECEIVED": "success",
+        "REFUSED": "danger",
+        "EXPIRED": "neutral",
+    },
+    "item": {
+        "IN_STOCK": "success",
+        "RESERVED": "warning",
+        "AT_CONSIGNMENT": "accent",
+        "LEFT": "neutral",
+    },
+    "confirmation": {
+        "PENDING": "warning",
+        "CONFIRMED": "success",
+        "REFUSED": "danger",
+        "EXPIRED": "neutral",
+        "CANCELLED": "neutral",
+    },
+    "redistribution": {
+        "AWAITING_CONFIRMATION": "warning",
+        "DONE": "success",
+        "EXPIRED": "neutral",
+        "CANCELLED": "danger",
+    },
+}
+
+
+def tone(value, kind: str) -> str:
+    """The colour tone of the status `value` in the list `kind`; "neutral" if it has none."""
+    return TONES.get(kind, {}).get(str(value), "neutral")
+
+
 def label(value, kind: str) -> str:
     """The display name of `value` in the list `kind`; the value itself if it has none."""
     return LABELS.get(kind, {}).get(str(value), value)

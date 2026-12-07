@@ -1,4 +1,4 @@
-{% load static %}<!doctype html>
+{% load static ui %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -6,35 +6,47 @@
   {% block meta %}{% endblock %}
   <title>{% block title %}L'espoir des Pauvres{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'app/style.css' %}">
+  {% block scripts %}{% endblock %}
 </head>
 <body>
+  <a class="skip-link" href="#content">Skip to the content</a>
   <header class="topbar">
-    <a class="brand" href="{% if user.is_authenticated %}{% url 'home' %}{% else %}#content{% endif %}">L'espoir des Pauvres</a>
+    <a class="brand" href="{% if user.is_authenticated %}{% url 'home' %}{% else %}#content{% endif %}">{% include "includes/icon.html" with name="heart" %}L'espoir des Pauvres</a>
     {% if user.is_authenticated %}
-    <nav class="menu" aria-label="Main menu">
-      <a href="{% url 'offers' %}">Offers</a>
-      <a href="{% url 'stock' %}">Stock</a>
-      <a href="{% url 'search' %}">Search</a>
-      <a href="{% url 'redistributions' %}">Redistributions</a>
-      <a href="{% url 'statistics' %}">Statistics</a>
-      <a href="{% url 'notifications' %}">Notifications{% if unread_notifications %} <span class="badge">{{ unread_notifications }}</span>{% endif %}</a>
-      {% if user.is_admin %}<a href="{% url 'administration' %}">Administration</a>{% endif %}
-    </nav>
     <form class="logout" method="post" action="{% url 'logout' %}">
       {% csrf_token %}
-      <a class="who" href="{% url 'password' %}" title="Change my password">{{ user.full_name|default:user.username }}</a>
-      <button type="submit" class="button secondary">Log out</button>
+      <a class="who" href="{% url 'password' %}" title="Change my password"><span class="avatar" aria-hidden="true">{{ user.full_name|default:user.username|make_list|first|upper }}</span><span class="name">{{ user.full_name|default:user.username }}</span></a>
+      <button type="submit" class="button secondary small">Log out</button>
     </form>
     {% endif %}
   </header>
 
-  <main id="content">
-    {% if messages %}
-    <ul class="messages">
-      {% for message in messages %}<li class="message {{ message.tags }}">{{ message }}</li>{% endfor %}
-    </ul>
+  <div class="layout{% if not user.is_authenticated %} public{% endif %}">
+    {% if user.is_authenticated %}
+    {% current_section as section %}
+    <details class="menu-toggle"><summary>Menu</summary></details>
+    <nav class="sidebar" aria-label="Main menu">
+      <ul>
+        <li><a href="{% url 'home' %}"{% if section == "home" %} aria-current="page"{% endif %}>{% include "includes/icon.html" with name="home" %}Home</a></li>
+        <li><a href="{% url 'offers' %}"{% if section == "offers" %} aria-current="page"{% endif %}>{% include "includes/icon.html" with name="offers" %}Offers</a></li>
+        <li><a href="{% url 'stock' %}"{% if section == "stock" %} aria-current="page"{% endif %}>{% include "includes/icon.html" with name="stock" %}Stock</a></li>
+        <li><a href="{% url 'search' %}"{% if section == "search" %} aria-current="page"{% endif %}>{% include "includes/icon.html" with name="search" %}Search</a></li>
+        <li><a href="{% url 'redistributions' %}"{% if section == "redistributions" %} aria-current="page"{% endif %}>{% include "includes/icon.html" with name="redistributions" %}Redistributions</a></li>
+        <li><a href="{% url 'statistics' %}"{% if section == "statistics" %} aria-current="page"{% endif %}>{% include "includes/icon.html" with name="statistics" %}Statistics</a></li>
+        <li><a href="{% url 'notifications' %}"{% if section == "notifications" %} aria-current="page"{% endif %}>{% include "includes/icon.html" with name="notifications" %}Notifications{% if unread_notifications %} <span class="badge">{{ unread_notifications }}</span><span class="visually-hidden"> unread</span>{% endif %}</a></li>
+        {% if user.is_admin %}<li><a href="{% url 'administration' %}"{% if section == "administration" %} aria-current="page"{% endif %}>{% include "includes/icon.html" with name="administration" %}Administration</a></li>{% endif %}
+      </ul>
+    </nav>
     {% endif %}
-    {% block content %}{% endblock %}
-  </main>
+
+    <main id="content" tabindex="-1">
+      {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}<li class="message {{ message.tags }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
 </body>
 </html>
