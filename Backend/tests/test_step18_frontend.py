@@ -292,3 +292,20 @@ def test_the_properties_open_only_when_one_is_used(browser):
     }
     page = html(browser.get(reverse("search"), used))
     assert '<details class="properties" open>' in page
+
+
+# ===================================== redistributions ========================================
+
+
+def test_the_four_destinations_are_four_cards(browser):
+    item = ItemFactory()
+    page = html(browser.get(reverse("redistribution_new", args=[item.reference])))
+    assert page.count('class="tile destination') == 4
+    for destination in ("GARDE_MEUBLE", "BIANNUAL_SALE", "DEPOT_VENTE", "DIRECT_GIFT"):
+        assert f'href="?destination={destination}"' in page
+
+
+def test_an_empty_redistributions_list_offers_the_next_action(browser):
+    page = html(browser.get(reverse("redistributions")))
+    assert "No redistribution." in page
+    assert 'class="empty"' in page

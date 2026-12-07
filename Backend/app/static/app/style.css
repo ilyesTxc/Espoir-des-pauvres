@@ -483,9 +483,12 @@ fieldset.field > legend { padding: 0; margin-bottom: var(--s1); font-size: var(-
 .tile.administration { --tile: var(--m-administration); }
 
 /* choice cards (redistribution destinations, reference data) */
-.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s4); }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s4); }
 .choices .tile { grid-template-columns: 1fr; }
 .choices .tile .tile-icon { grid-row: auto; }
+.choices .tile strong { font-size: 1.375rem; }
+.choose-note { margin-top: var(--s4); }
+.take-back { margin-top: var(--s4); }
 
 /* === 12. Item history: a timeline ======================================================== */
 

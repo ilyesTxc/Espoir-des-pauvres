@@ -2,15 +2,20 @@
 {% load labels %}
 {% block title %}Redistribute {{ item.reference }} - L'espoir des Pauvres{% endblock %}
 {% block content %}
-<p><a href="{% url 'redistribution_new' item.reference %}">← Other destination</a></p>
-<h1>{{ destination|label:"destination" }}</h1>
-<p>Item <a href="{% url 'item_detail' item.reference %}">{{ item.reference }}</a> - {{ item.description }}</p>
+<p class="back"><a href="{% url 'redistribution_new' item.reference %}">← Other destination</a></p>
+<div class="page-head">
+  <h1>{{ destination|label:"destination" }}</h1>
+  <p class="lead">Item <a href="{% url 'item_detail' item.reference %}">{{ item.reference }}</a> - {{ item.description }}</p>
+</div>
 <form method="post" action="{% url 'redistribution_new' item.reference %}" class="card sheet">
   {% csrf_token %}
   <input type="hidden" name="destination" value="{{ destination }}">
   {% include "includes/errors.html" with form=form %}
   <div class="grid">{% include "includes/fields.html" with form=form %}</div>
-  <p class="note">The item will be reserved and the person who receives it will get a confirmation link (valid {{ link_days }} days).</p>
-  <button type="submit" class="button">Save the redistribution</button>
+  <p class="callout">The item will be reserved and the person who receives it will get a confirmation link (valid {{ link_days }} days).</p>
+  <div class="form-actions">
+    <button type="submit" class="button">Save the redistribution</button>
+    <a class="button secondary" href="{% url 'item_detail' item.reference %}">Cancel</a>
+  </div>
 </form>
 {% endblock %}
