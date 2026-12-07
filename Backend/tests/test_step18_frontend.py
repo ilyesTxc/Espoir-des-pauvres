@@ -346,3 +346,18 @@ def test_without_notice_there_is_nothing_to_mark_as_read(browser):
     page = html(browser.get(reverse("notifications")))
     assert "No notification." in page
     assert "Mark all as read" not in page
+
+
+# ================================ the public confirmation page ================================
+
+
+def test_the_confirmation_page_has_two_large_answers_and_no_menu(member):
+    offer = complete_offer(created_by=member)
+    offer = OfferService().decide(member, offer.pk, OfferDecision.ACCEPT)
+    donor = offer.current_confirmations().get(party_type="DONOR")
+    page = html(HttpsClient().get(reverse("confirmation", args=[donor.token])))
+    assert '<meta name="robots" content="noindex, nofollow">' in page
+    assert '<button type="submit" class="button large">I confirm</button>' in page
+    assert '<button type="submit" class="button danger large">I refuse</button>' in page
+    assert 'class="sidebar"' not in page
+    assert offer.donor.phone not in page and offer.donor.email not in page

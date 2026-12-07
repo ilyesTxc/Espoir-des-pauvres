@@ -583,6 +583,17 @@ meter.bar::-moz-meter-bar { background: linear-gradient(90deg, var(--c-primary),
 
 .public-card { padding: var(--s6); }
 .public-card .note { font-size: var(--fs-body); }
+.public-card { font-size: 1.0625rem; }
+.public-card .summary { margin: var(--s5) 0; }
+.greeting { font-size: 1.125rem; }
+.answer p { margin: 0 0 var(--s3); font-weight: 600; }
+.follow-up { margin-top: var(--s5); }
+.outcome { text-align: center; }
+.outcome-mark {
+  display: inline-grid; place-items: center; width: 64px; height: 64px; margin-bottom: var(--s3);
+  border-radius: 50%; background: var(--c-success-bg); color: var(--c-success); font-size: 2rem; font-weight: 800;
+}
+.outcome-mark.refused { background: var(--c-danger-bg); color: var(--c-danger); }
 .answers { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); margin-top: var(--s5); align-items: start; }
 .answer { padding: var(--s5); border: 1px solid var(--c-line); border-radius: var(--radius); background: var(--c-stripe); }
 .answer .button { width: 100%; min-height: 56px; font-size: 1.125rem; }
@@ -592,6 +603,8 @@ meter.bar::-moz-meter-bar { background: linear-gradient(90deg, var(--c-primary),
 .answer.confirm .button { background: #15803d; border-color: #15803d; }
 .answer.confirm .button:hover { background: #166534; border-color: #166534; }
 .lines { width: 100%; border-collapse: collapse; margin-top: var(--s4); }
+.scroll > .lines { margin-top: 0; }
+.public-card .scroll { box-shadow: none; }
 .lines th, .lines td { text-align: left; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--c-line); }
 .lines th { background: var(--c-head); font-size: var(--fs-small); }
 

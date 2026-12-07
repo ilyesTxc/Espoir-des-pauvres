@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block title %}Thank you - L'espoir des Pauvres{% endblock %}
 {% block content %}
-<section class="card narrow">
+<section class="card narrow public-card outcome">
+  <span class="outcome-mark{% if outcome == 'refuse' %} refused{% endif %}" aria-hidden="true">{% if outcome == "refuse" %}✕{% else %}✓{% endif %}</span>
   <h1>Thank you</h1>
   {% if outcome == "confirm" %}
   <p>Your confirmation of order {{ label }} has been recorded.</p>
