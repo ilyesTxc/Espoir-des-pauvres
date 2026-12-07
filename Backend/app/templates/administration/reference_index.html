@@ -3,11 +3,13 @@
 {% block content %}
 <h1>Administration</h1>
 {% include "administration/_nav.html" %}
-<h2>Reference data</h2>
-<p class="note">The lists used by the forms of the offers, the stock and the redistributions.</p>
+<div class="page-head">
+  <h2>Reference data</h2>
+  <p class="lead">The lists used by the forms of the offers, the stock and the redistributions.</p>
+</div>
 <div class="tiles">
   {% for kind in kinds %}
-  <a class="tile" href="{% url 'reference_list' kind.key %}"><strong>{{ kind.title }}</strong><span>List, add, change, delete an unused {{ kind.singular }}.</span></a>
+  <a class="tile administration" href="{% url 'reference_list' kind.key %}"><span class="tile-icon">{% include "includes/icon.html" with name="administration" %}</span><strong>{{ kind.title }}</strong><span>List, add, change, delete an unused {{ kind.singular }}.</span></a>
   {% endfor %}
 </div>
 {% endblock %}

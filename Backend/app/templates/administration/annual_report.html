@@ -9,7 +9,7 @@
   <form method="get" action="{% url 'annual_report' %}">
     {% include "includes/errors.html" with form=form %}
     {% include "includes/fields.html" with form=form %}
-    <button type="submit" class="button">Download the PDF</button>
+    <div class="form-actions"><button type="submit" class="button">{% include "includes/icon.html" with name="print" %}Download the PDF</button></div>
   </form>
 </section>
 {% endblock %}

@@ -199,6 +199,8 @@ main { width: 100%; max-width: 1200px; margin: 0 auto; padding: var(--s6) var(--
 .page-head h1, .page-head h2 { margin: 0; }
 .page-head .lead { flex-basis: 100%; margin: 0; color: var(--c-muted); }
 .print { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.section-head { margin-top: var(--s6); }
+.page-head h2 + .button, .page-head h2 + form { margin-left: auto; }
 
 .back { margin: 0 0 var(--s3); font-size: var(--fs-small); }
 .back a { font-weight: 600; text-decoration: none; }
@@ -253,7 +255,7 @@ form.inline { display: inline; margin: 0; }
   box-shadow: var(--shadow);
   padding: var(--s5);
 }
-.card + .card, .card + h2, .scroll + .card, details.card, .card + .scroll, .card + form.card { margin-top: var(--s4); }
+.card + .card, .card + h2, .scroll + .card, .empty + .card, .empty + h2, details.card, .card + .scroll, .card + form.card { margin-top: var(--s4); }
 .card > h2:first-child, .card > h3:first-child, .card > :first-child, .card > h2:first-of-type { margin-top: 0; }
 .card > :last-child { margin-bottom: 0; }
 .card.narrow { max-width: 480px; margin-left: auto; margin-right: auto; }
@@ -605,7 +607,7 @@ meter.bar::-moz-meter-bar { background: linear-gradient(90deg, var(--c-primary),
   .who .name { display: none; }
   .button { white-space: normal; }
   .topbar .button { white-space: nowrap; }
-  .layout { grid-template-columns: minmax(0, 1fr); }
+  .layout { grid-template-columns: minmax(0, 1fr); align-content: start; }
 
   /* the menu collapses: <details> toggles it without JavaScript */
   .menu-toggle { display: block; background: var(--c-nav-bg); }

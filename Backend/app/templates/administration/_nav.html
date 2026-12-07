@@ -1,5 +1,7 @@
+{% with name=request.resolver_match.url_name %}
 <nav class="subnav" aria-label="Administration">
-  <a href="{% url 'administration' %}">Accounts and backups</a>
-  <a href="{% url 'reference_index' %}">Reference data</a>
-  <a href="{% url 'annual_report' %}">Annual report</a>
+  <a href="{% url 'administration' %}"{% if name == "administration" or name == "account_create" or name == "account_edit" or name == "account_password" %} aria-current="page"{% endif %}>Accounts and backups</a>
+  <a href="{% url 'reference_index' %}"{% if name == "reference_index" or name == "reference_list" or name == "reference_edit" or name == "reference_delete" %} aria-current="page"{% endif %}>Reference data</a>
+  <a href="{% url 'annual_report' %}"{% if name == "annual_report" %} aria-current="page"{% endif %}>Annual report</a>
 </nav>
+{% endwith %}

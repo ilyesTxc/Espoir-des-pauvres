@@ -330,3 +330,19 @@ def test_the_statistics_page_has_the_print_export_button(browser):
     assert "Print / Export" in page
     assert f'href="{reverse("statistics_pdf")}?year=' in page
     assert 'class="table stats"' in page
+
+
+# ============================== notifications and administration =============================
+
+
+def test_the_administration_tabs_mark_the_current_one(admin_browser):
+    page = html(admin_browser.get(reverse("reference_list", args=["carriers"])))
+    assert "<h1>Administration</h1>" in page
+    assert f'<a href="{reverse("reference_index")}" aria-current="page">Reference data</a>' in page
+    assert page.count('aria-current="page"') == 2  # the menu and the tab
+
+
+def test_without_notice_there_is_nothing_to_mark_as_read(browser):
+    page = html(browser.get(reverse("notifications")))
+    assert "No notification." in page
+    assert "Mark all as read" not in page

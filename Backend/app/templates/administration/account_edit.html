@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Administration</h1>
 {% include "administration/_nav.html" %}
-<p><a href="{% url 'administration' %}">← Accounts</a></p>
+<p class="back"><a href="{% url 'administration' %}">← Accounts</a></p>
 <section class="card">
   <h2>Account "{{ account.username }}"</h2>
   <p class="note">The username cannot be changed. The last administrator keeps the administrator role.</p>
@@ -12,8 +12,10 @@
     <input type="hidden" name="submission" value="{{ submission_key }}">
     {% include "includes/errors.html" with form=form %}
     <div class="grid">{% include "includes/fields.html" with form=form %}</div>
-    <button type="submit" class="button">Save</button>
-    <a class="button secondary" href="{% url 'account_password' account.pk %}">Set a new password…</a>
+    <div class="form-actions">
+      <button type="submit" class="button">Save</button>
+      <a class="button secondary" href="{% url 'account_password' account.pk %}">Set a new password…</a>
+    </div>
   </form>
 </section>
 {% endblock %}
