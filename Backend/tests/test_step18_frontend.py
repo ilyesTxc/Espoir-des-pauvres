@@ -22,6 +22,7 @@ from app.views.pages import counts
 from tests.factories import (
     ItemFactory,
     MemberFactory,
+    StorageLocationFactory,
     complete_offer,
 )
 from tests.test_step09_web_base import HttpsClient
@@ -242,3 +243,27 @@ def test_the_offer_sheet_groups_the_documents_and_shows_the_confirmations(browse
     assert reverse("offer_reception_pdf", args=[offer.reference]) in group
     assert '<span class="status status-warning">Pending</span>' in page
     assert '<span class="status status-warning">Awaiting confirmation</span>' in page
+
+
+# ========================================= stock ==============================================
+
+
+def test_the_item_history_is_a_timeline_with_date_event_and_who(browser, member):
+    item = ItemFactory()
+    item.move_to(StorageLocationFactory(name="Garde-meuble Sud"), member)
+    page = html(browser.get(reverse("item_detail", args=[item.reference])))
+    timeline = page[page.index('<ol class="timeline">') : page.index("</ol>")]
+    assert "<time datetime=" in timeline
+    assert '<span class="event">Change of place</span>' in timeline
+    assert f"By {member}" in timeline
+    assert '<span class="status status-success">In stock</span>' in page
+
+
+def test_the_stock_lists_each_place_with_a_link_to_it(browser):
+    item = ItemFactory()
+    page = html(browser.get(reverse("stock")))
+    place = item.current_location
+    assert f'href="#place-{place.pk}"' in page
+    assert f'id="place-{place.pk}"' in page
+    assert '<span class="status status-success">In stock</span>' in page
+

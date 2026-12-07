@@ -1,23 +1,31 @@
 {% extends "base.html" %}
-{% load labels %}
+{% load labels ui %}
 {% block title %}Stock - L'espoir des Pauvres{% endblock %}
 {% block content %}
 <div class="page-head">
   <h1>Stock by place</h1>
-  <a class="button secondary" href="{% url 'stock_pdf' %}" target="_blank" rel="noopener">Print as PDF</a>
+  <a class="button secondary" href="{% url 'stock_pdf' %}" target="_blank" rel="noopener">{% include "includes/icon.html" with name="print" %}Print as PDF</a>
+  <p class="lead">Items present: in stock, reserved for a redistribution, or at a dépôt-vente.</p>
 </div>
-<p class="note">Items present: in stock, reserved for a redistribution, or at a dépôt-vente.</p>
+{% if places %}
+<nav class="jump" aria-label="Places">
+  {% for place, items in places %}<a href="#place-{{ place.pk }}">{{ place.name }} <span class="jump-count">{{ items|length }}</span></a>{% endfor %}
+</nav>
+{% endif %}
 {% for place, items in places %}
-<section class="card place">
-  <h2>{{ place.name }} <small class="note">({{ place.kind|label:"location" }}, {{ items|length }} item{{ items|length|pluralize }})</small></h2>
+<section class="card place" id="place-{{ place.pk }}" aria-labelledby="place-{{ place.pk }}-title">
+  <div class="place-head">
+    <h2 id="place-{{ place.pk }}-title">{{ place.name }}</h2>
+    <p class="note">{% if place.kind %}{{ place.kind|label:"location" }} · {% endif %}{{ items|length }} item{{ items|length|pluralize }}</p>
+  </div>
   {% if items %}
   <div class="scroll">
   <table class="table">
-    <thead><tr><th>Reference</th><th>Category</th><th>Description</th><th>Status</th></tr></thead>
+    <thead><tr><th scope="col">Reference</th><th scope="col">Category</th><th scope="col">Description</th><th scope="col">Status</th></tr></thead>
     <tbody>
       {% for item in items %}
       <tr><td><a href="{% url 'item_detail' item.reference %}">{{ item.reference }}</a></td><td>{{ item.category.name }}</td>
-        <td>{{ item.description }}</td><td><span class="status">{{ item.status|label:"item" }}</span></td></tr>
+        <td>{{ item.description }}</td><td>{% status item.status "item" %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -25,6 +33,9 @@
   {% else %}<p class="note">Empty.</p>{% endif %}
 </section>
 {% empty %}
-<p class="note">No storage place.</p>
+<div class="empty">
+  <p class="note">No storage place.</p>
+  {% if user.is_admin %}<a class="button" href="{% url 'reference_list' 'storage-places' %}">Add a storage place</a>{% endif %}
+</div>
 {% endfor %}
 {% endblock %}

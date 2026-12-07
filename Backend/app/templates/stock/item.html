@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% load labels %}
+{% load labels ui %}
 {% block title %}Item {{ item.reference }} - L'espoir des Pauvres{% endblock %}
 {% block content %}
-<p><a href="{% url 'stock' %}">← Stock</a></p>
+<p class="back"><a href="{% url 'stock' %}">← Stock</a></p>
 <div class="page-head">
   <h1>Item {{ item.reference }}</h1>
-  <a class="button secondary" href="{% url 'item_pdf' item.reference %}" target="_blank" rel="noopener">Print as PDF</a>
+  <a class="button secondary" href="{% url 'item_pdf' item.reference %}" target="_blank" rel="noopener">{% include "includes/icon.html" with name="print" %}Print as PDF</a>
 </div>
 
-<section class="card">
-  <dl class="summary">
-    <dt>Status</dt><dd><span class="status">{{ item.status|label:"item" }}</span></dd>
+<section class="card" aria-label="The item">
+  <dl class="summary two-columns">
+    <dt>Status</dt><dd>{% status item.status "item" %}</dd>
     <dt>Place</dt><dd>{{ item.current_location.name }}</dd>
     <dt>Category</dt><dd>{{ item.category.name }}</dd>
     <dt>Description</dt><dd>{{ item.description }}</dd>
@@ -20,18 +20,19 @@
   </dl>
 </section>
 
+{% if in_stock or at_consignment %}
 <div class="actions">
   {% if in_stock %}
   <form method="post" action="{% url 'item_move' item.reference %}" class="card">
     {% csrf_token %}
     <h2>Change the place</h2>
     {% include "includes/fields.html" with form=move %}
-    <button type="submit" class="button">Move</button>
+    <div class="form-actions"><button type="submit" class="button">Move</button></div>
   </form>
   <div class="card">
     <h2>Redistribute</h2>
     <p>Garde-meuble, bi-annual sale, dépôt-vente or direct gift.</p>
-    <a class="button" href="{% url 'redistribution_new' item.reference %}">Redistribute this item</a>
+    <div class="form-actions"><a class="button" href="{% url 'redistribution_new' item.reference %}">Redistribute this item</a></div>
   </div>
   {% endif %}
   {% if at_consignment %}
@@ -40,23 +41,27 @@
     <h2>Take back from the dépôt-vente</h2>
     <p>The item is not sold yet: it goes back to the stock at the garde-meuble.</p>
     {% include "includes/fields.html" with form=take_back %}
-    <button type="submit" class="button">Take back</button>
+    <div class="form-actions"><button type="submit" class="button">Take back</button></div>
   </form>
   {% endif %}
 </div>
+{% endif %}
 
 <h2>History</h2>
-<div class="scroll">
-<table class="table">
-  <thead><tr><th>Date</th><th>Event</th><th>Detail</th><th>By</th></tr></thead>
-  <tbody>
+<section class="card">
+  {% if history %}
+  <ol class="timeline">
     {% for event in history %}
-    <tr><td>{{ event.date_time|date:"d/m/Y H:i" }}</td><td>{{ event.event_type|label:"event" }}</td><td>{{ event.description }}</td>
-      <td>{% if event.member %}{{ event.member }}{% elif event.confirmation %}{{ event.confirmation.party_type|label:"party" }} {{ event.confirmation.party_name }}{% else %}—{% endif %}</td></tr>
-    {% empty %}
-    <tr><td colspan="4" class="note">No event.</td></tr>
+    <li>
+      <time datetime="{{ event.date_time|date:'c' }}">{{ event.date_time|date:"d/m/Y H:i" }}</time>
+      <span class="event">{{ event.event_type|label:"event" }}</span>
+      {% if event.description %}<p>{{ event.description }}</p>{% endif %}
+      <span class="by">By {% if event.member %}{{ event.member }}{% elif event.confirmation %}{{ event.confirmation.party_type|label:"party" }} {{ event.confirmation.party_name }}{% else %}—{% endif %}</span>
+    </li>
     {% endfor %}
-  </tbody>
-</table>
-</div>
+  </ol>
+  {% else %}
+  <p class="note">No event.</p>
+  {% endif %}
+</section>
 {% endblock %}
