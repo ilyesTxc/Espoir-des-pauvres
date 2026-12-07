@@ -2,7 +2,8 @@
 
 {% load ui %}
 - {% status offer.status "offer" %}: the status badge (label and colour, app/labels.py TONES);
-- {% current_section as section %}: the module of the page, to highlight it in the menu.
+- {% current_section as section %}: the module of the page, to highlight it in the menu;
+- {{ rows|chart }}: the bars of a statistics table.
 
 Fields need no tag: Django (6.x) already gives a field with errors `aria-invalid` and an
 `aria-describedby` with the ids "<id>_helptext" and "<id>_error", which includes/fields.html uses.
@@ -53,3 +54,16 @@ def current_section(context) -> str:
     request = context.get("request")
     match = getattr(request, "resolver_match", None)
     return section_of(match.url_name if match else None)
+
+
+@register.filter
+def chart(rows) -> list[tuple]:
+    """The bars of a statistics table: (label, value, highest) for each row whose second column
+    is a whole number, the "Total" row left out. Drawn with <meter> (pure HTML and CSS)."""
+    bars = [
+        (row[0], row[1])
+        for row in rows
+        if len(row) > 1 and type(row[1]) is int and row[0] != "Total"
+    ]
+    highest = max((value for _, value in bars), default=0) or 1
+    return [(name, value, highest) for name, value in bars]

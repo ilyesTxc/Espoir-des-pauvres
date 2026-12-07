@@ -540,7 +540,13 @@ details.properties[open] > summary { margin-bottom: var(--s3); }
 /* search: property rows */
 .property-row { display: grid; grid-template-columns: 2fr 1fr 2fr; gap: 0 var(--s3); }
 
-/* === 14. Statistics bars (pure HTML and CSS: <meter>) ===================================== */
+/* === 14. Statistics: tables and bars (pure HTML and CSS: <meter>) */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: var(--s4); margin-bottom: var(--s4); }
+.stats-grid { align-items: start; }
+.stats-grid .card + .card { margin-top: 0; }
+.stats-part.wide { grid-column: 1 / -1; }
+.stats-part h2 { font-size: var(--fs-h3); }
+@media (max-width: 767px) { .stats-grid { grid-template-columns: minmax(0, 1fr); } }
 
 .chart { margin-top: var(--s4); }
 .chart h3 { margin: 0 0 var(--s2); font-size: 1rem; color: var(--c-muted); }

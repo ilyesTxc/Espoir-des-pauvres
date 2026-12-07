@@ -17,7 +17,7 @@ from app.enums import (
     RedistributionStatus,
 )
 from app.services import OfferService
-from app.templatetags.ui import section_of
+from app.templatetags.ui import chart, section_of
 from app.views.pages import counts
 from tests.factories import (
     ItemFactory,
@@ -184,6 +184,7 @@ def all_templates():
 def test_the_templates_keep_the_security_rules(path):
     text = path.read_text()
     assert "|safe" not in text
+    assert 'style="' not in text  # every style is in style.css
     assert "{% autoescape off" not in text
     for form in re.findall(r"<form[^>]*>", text):
         if 'method="post"' in form:
@@ -309,3 +310,23 @@ def test_an_empty_redistributions_list_offers_the_next_action(browser):
     page = html(browser.get(reverse("redistributions")))
     assert "No redistribution." in page
     assert 'class="empty"' in page
+
+
+# ======================================= statistics ===========================================
+
+
+def test_a_chart_has_one_bar_per_row_and_leaves_out_the_total():
+    rows = [["Chairs", 3], ["Tables", 6], ["Total", 9]]
+    assert chart(rows) == [("Chairs", 3, 6), ("Tables", 6, 6)]
+
+
+def test_a_chart_ignores_the_rows_without_a_number_and_never_divides_by_zero():
+    assert chart([["Estimated", "12.000 DT"], ["Ratio", "33 %"]]) == []
+    assert chart([["A", 0], ["B", 0]]) == [("A", 0, 1), ("B", 0, 1)]
+
+
+def test_the_statistics_page_has_the_print_export_button(browser):
+    page = html(browser.get(reverse("statistics")))
+    assert "Print / Export" in page
+    assert f'href="{reverse("statistics_pdf")}?year=' in page
+    assert 'class="table stats"' in page

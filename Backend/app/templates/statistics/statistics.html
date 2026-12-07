@@ -1,38 +1,56 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Statistics {{ year }} - L'espoir des Pauvres{% endblock %}
 {% block content %}
 <div class="page-head">
   <h1>Statistics {{ year }}</h1>
-  <form method="get" action="{% url 'statistics' %}" class="inline-form">
-    <label for="{{ form.year.id_for_label }}">{{ form.year.label }}</label>
-    {{ form.year }}
-    <button type="submit" class="button secondary">Show</button>
-  </form>
+  <div class="print">
+    <form method="get" action="{% url 'statistics' %}" class="inline-form">
+      <div class="field">
+        <label for="{{ form.year.id_for_label }}">{{ form.year.label }}</label>
+        {{ form.year }}
+      </div>
+      <button type="submit" class="button secondary">Show</button>
+    </form>
+    <a class="button" href="{% url 'statistics_pdf' %}?year={{ year }}" target="_blank" rel="noopener">{% include "includes/icon.html" with name="print" %}Print / Export</a>
+  </div>
+  <p class="lead">Offers count in the year they were received, redistributions in the year of their date. Refused and expired orders are still counted.</p>
 </div>
 {% include "includes/errors.html" with form=form %}
-{% for error in form.year.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-<p class="note">Offers count in the year they were received, redistributions in the year of their date. Refused and expired orders are still counted.</p>
+{% for error in form.year.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
 
+<div class="stats-grid">
 {% for title, headers, rows in sections %}
-<section class="card">
+<section class="card stats-part{% if headers|length > 2 %} wide{% endif %}">
   <h2>{{ title }}</h2>
   {% if rows %}
   <div class="scroll">
-  <table class="table">
-    <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+  <table class="table stats">
+    <thead><tr>{% for h in headers %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
     <tbody>{% for row in rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
   </table>
   </div>
+  {% if headers.0 != "Month" %}{% with bars=rows|chart %}{% if bars|length > 1 %}
+  <div class="chart">
+    <h3>{{ headers.1 }}</h3>
+    <ul class="bars">
+      {% for name, value, highest in bars %}
+      <li><span class="bar-label">{{ name }}</span><meter class="bar" min="0" max="{{ highest }}" value="{{ value }}" aria-hidden="true"></meter><span class="bar-value">{{ value }}</span></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}{% endwith %}{% endif %}
   {% else %}<p class="note">No data for this year.</p>{% endif %}
 </section>
 {% endfor %}
+</div>
 
 {% if bars %}
 <section class="card">
   <h2>Stock at the end of each month</h2>
   <ul class="bars">
     {% for month, stock, width in bars %}
-    <li><span class="bar-label">{{ month }}</span><span class="bar" style="width: {{ width }}%"></span><span class="bar-value">{{ stock }}</span></li>
+    <li><span class="bar-label">{{ month }}</span><meter class="bar" min="0" max="100" value="{{ width }}" aria-hidden="true"></meter><span class="bar-value">{{ stock }}</span></li>
     {% endfor %}
   </ul>
 </section>
@@ -40,9 +58,13 @@
 
 <form method="get" action="{% url 'statistics_pdf' %}" class="card" target="_blank">
   <h2>Print as PDF</h2>
+  <p class="note">Choose the parts to print, or use "Print / Export" at the top for all of them.</p>
   <input type="hidden" name="year" value="{{ year }}">
   <input type="hidden" name="sent" value="1">
-  <div class="field">{{ print_form.parts }}</div>
-  <button type="submit" class="button">Print as PDF</button>
+  <fieldset class="field">
+    <legend>{{ print_form.parts.label }}</legend>
+    {{ print_form.parts }}
+  </fieldset>
+  <div class="form-actions"><button type="submit" class="button">Print as PDF</button></div>
 </form>
 {% endblock %}

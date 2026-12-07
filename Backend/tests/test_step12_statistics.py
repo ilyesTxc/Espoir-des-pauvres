@@ -357,7 +357,8 @@ def test_the_page_draws_the_stock_month_by_month(client):
     bars = response.context["bars"]
     assert bars[1] == ("February", 7, 100)  # the highest month is the full width
     assert bars[-1] == ("December", 2, 29)
-    assert 'style="width: 29%"' in response.content.decode()
+    # drawn with <meter> since Step 18 (no inline style): the width in % is its value
+    assert 'min="0" max="100" value="29"' in response.content.decode()
 
 
 def test_a_year_not_in_the_list_shows_the_current_year_and_an_error(client):
