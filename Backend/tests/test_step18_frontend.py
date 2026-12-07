@@ -12,9 +12,11 @@ from app import labels
 from app.enums import (
     ConfirmationStatus,
     ItemStatus,
+    OfferDecision,
     OfferStatus,
     RedistributionStatus,
 )
+from app.services import OfferService
 from app.templatetags.ui import section_of
 from app.views.pages import counts
 from tests.factories import (
@@ -202,3 +204,41 @@ def test_the_stylesheet_is_one_file_with_the_design_tokens():
         assert token in css
     assert "@media print" in css
     assert "@import" not in css and "url(http" not in css  # no external font or file
+
+
+# ======================================== offers ==============================================
+
+
+def test_the_offers_list_shows_the_status_as_a_badge(browser, member):
+    offer = complete_offer(created_by=member)
+    page = html(browser.get(reverse("offers")))
+    assert '<span class="status status-info">In progress</span>' in page
+    assert offer.reference in page
+
+
+def test_an_empty_offers_list_offers_the_next_action(browser):
+    page = html(browser.get(reverse("offers")))
+    assert 'class="empty"' in page
+    assert reverse("offer_new") in page
+
+
+def test_the_new_offer_shows_every_line_row_without_javascript(browser):
+    page = html(browser.get(reverse("offer_new")))
+    assert page.count("data-line>") == 5  # the script only hides the empty ones
+    assert '<script src="/static/app/lines.js" defer></script>' in page
+    assert 'id="add-line" hidden' in page  # the button appears with the script only
+
+
+def test_the_offer_sheet_groups_the_documents_and_shows_the_confirmations(browser, member):
+    offer = complete_offer(created_by=member)
+    OfferService().decide(member, offer.pk, OfferDecision.ACCEPT)
+    page = html(browser.get(reverse("offer_detail", args=[offer.reference])))
+    group = page[
+        page.index('aria-label="Documents to print"') : page.index(
+            "</div>", page.index('aria-label="Documents to print"')
+        )
+    ]
+    assert reverse("offer_tracking_pdf", args=[offer.reference]) in group
+    assert reverse("offer_reception_pdf", args=[offer.reference]) in group
+    assert '<span class="status status-warning">Pending</span>' in page
+    assert '<span class="status status-warning">Awaiting confirmation</span>' in page

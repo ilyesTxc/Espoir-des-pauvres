@@ -1,15 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Correct the offer {{ offer.reference }} - L'espoir des Pauvres{% endblock %}
 {% block content %}
-<p><a href="{% url 'offer_detail' offer.reference %}">← Offer {{ offer.reference }}</a></p>
-<h1>Correct the offer {{ offer.reference }}</h1>
-<p class="note">An offer can be corrected only while it is in progress, before its acceptance. The donor's record is corrected for all their offers. The lines are corrected one by one from the offer sheet.</p>
+<p class="back"><a href="{% url 'offer_detail' offer.reference %}">← Offer {{ offer.reference }}</a></p>
+<div class="page-head">
+  <h1>Correct the offer {{ offer.reference }}</h1>
+  <p class="lead">An offer can be corrected only while it is in progress, before its acceptance. The donor's record is corrected for all their offers. The lines are corrected one by one from the offer sheet.</p>
+</div>
 <form method="post" action="{% url 'offer_edit' offer.reference %}" class="card sheet">
   {% csrf_token %}
   <input type="hidden" name="submission" value="{{ submission_key }}">
   {% include "includes/errors.html" with form=form %}
   <div class="grid">{% include "includes/fields.html" with form=form %}</div>
-  <button type="submit" class="button">Save the correction</button>
-  <a class="button secondary" href="{% url 'offer_detail' offer.reference %}">Cancel</a>
+  <div class="form-actions">
+    <button type="submit" class="button">Save the correction</button>
+    <a class="button secondary" href="{% url 'offer_detail' offer.reference %}">Cancel</a>
+  </div>
 </form>
 {% endblock %}
