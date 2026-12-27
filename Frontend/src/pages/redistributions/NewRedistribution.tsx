@@ -100,6 +100,8 @@ function RedistributionForm({ reference, lookups }: { reference: string; lookups
                   type="radio"
                   name="destination"
                   className="size-5 accent-primary"
+                  aria-labelledby={`${value}-name`}
+                  aria-describedby={`${value}-text`}
                   checked={chosen === value}
                   onChange={() => {
                     setChosen(value);
@@ -108,8 +110,8 @@ function RedistributionForm({ reference, lookups }: { reference: string; lookups
                   }}
                 />
               </span>
-              <span className="font-semibold">{label}</span>
-              <span className="text-muted">{text}</span>
+              <span id={`${value}-name`} className="font-semibold">{label}</span>
+              <span id={`${value}-text`} className="text-muted">{text}</span>
             </label>
           ))}
         </div>

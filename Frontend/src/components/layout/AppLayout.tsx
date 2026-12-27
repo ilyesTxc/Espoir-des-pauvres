@@ -51,6 +51,7 @@ export function AppLayout({ me, onLogout }: { me: Me; onLogout: () => void }) {
   useEffect(() => {
     if (previous.current === pathname) return;
     previous.current = pathname;
+    dialog.current?.close(); // first: the page behind an open modal cannot be focused
     setDrawer(false);
     main.current?.focus(); // keyboard and screen reader users start at the new page
   }, [pathname]);

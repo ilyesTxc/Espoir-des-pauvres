@@ -9,7 +9,7 @@ export function BarChart({ bars }: { bars: { label: string; value: number }[] })
     <ul aria-hidden className="flex flex-col gap-2">
       {bars.map((bar) => (
         <li key={bar.label} title={`${bar.label}: ${bar.value}`} className="grid grid-cols-[minmax(6rem,12rem)_1fr] items-center gap-3">
-          <span className="truncate text-muted">{bar.label}</span>
+          <span className="break-words text-muted">{bar.label}</span>
           <span className="flex items-center gap-2 border-l-2 border-control">
             <span className="h-4 rounded-r bg-primary" style={{ width: `${(bar.value / highest) * 85}%` }} />
             <span className="font-semibold tabular-nums">{bar.value}</span>
