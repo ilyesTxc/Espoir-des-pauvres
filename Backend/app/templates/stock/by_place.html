@@ -9,14 +9,14 @@
 </div>
 {% if places %}
 <nav class="jump" aria-label="Places">
-  {% for place, items in places %}<a href="#place-{{ place.pk }}">{{ place.name }} <span class="jump-count">{{ items|length }}</span></a>{% endfor %}
+  {% for row in places %}<a href="{% if not row.shown %}{% querystring page=row.page %}{% endif %}#place-{{ row.place.pk }}">{{ row.place.name }} <span class="jump-count">{{ row.count }}</span></a>{% endfor %}
 </nav>
 {% endif %}
-{% for place, items in places %}
+{% for row in places %}{% if row.shown %}{% with place=row.place items=row.items %}
 <section class="card place" id="place-{{ place.pk }}" aria-labelledby="place-{{ place.pk }}-title">
   <div class="place-head">
     <h2 id="place-{{ place.pk }}-title">{{ place.name }}</h2>
-    <p class="note">{% if place.kind %}{{ place.kind|label:"location" }} · {% endif %}{{ items|length }} item{{ items|length|pluralize }}</p>
+    <p class="note">{% if place.kind %}{{ place.kind|label:"location" }} · {% endif %}{{ row.count }} item{{ row.count|pluralize }}</p>
   </div>
   {% if items %}
   <div class="scroll">
@@ -32,10 +32,12 @@
   </div>
   {% else %}<p class="note">Empty.</p>{% endif %}
 </section>
+{% endwith %}{% endif %}
 {% empty %}
 <div class="empty">
   <p class="note">No storage place.</p>
   {% if user.is_admin %}<a class="button" href="{% url 'reference_list' 'storage-places' %}">Add a storage place</a>{% endif %}
 </div>
 {% endfor %}
+{% include "includes/pagination.html" %}
 {% endblock %}

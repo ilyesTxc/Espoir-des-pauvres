@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import operator
+from collections.abc import Sequence
 from decimal import Decimal
+from functools import cached_property
 
 from app.enums import ItemStatus
 from app.exceptions import InvalidSearchCriteria
@@ -20,6 +22,41 @@ OPERATORS = {
 }
 
 
+class SearchResults(Sequence):
+    """The items found, read from the database only when used: one page of results reads only
+    its own rows (except with property conditions, compared in Python). Equal to the list of
+    the same items."""
+
+    def __init__(self, items, conditions):
+        self._items = items
+        self._conditions = conditions
+
+    @cached_property
+    def _found(self):
+        if not self._conditions:
+            return self._items
+        return [i for i in self._items if all(_matches(i, *c) for c in self._conditions)]
+
+    @cached_property
+    def _length(self) -> int:
+        return len(self._found) if self._conditions else self._items.count()
+
+    def __len__(self) -> int:
+        return self._length
+
+    def __getitem__(self, index):
+        found = self._found[index]
+        return list(found) if isinstance(index, slice) else found
+
+    def __iter__(self):
+        return iter(self._found)
+
+    def __eq__(self, other):
+        if not isinstance(other, (list, SearchResults)):
+            return NotImplemented
+        return list(self) == list(other)
+
+
 class SearchService:
     """Business service: search the items by category, keywords and properties (sequence
     diagram 4).
@@ -28,7 +65,7 @@ class SearchService:
     # below (a dictionary with `category`, `keywords`, `properties`) is ours.
     """
 
-    def search(self, criteria: dict | None = None) -> list[Item]:
+    def search(self, criteria: dict | None = None) -> SearchResults:
         """The items still at the association that match every criterion, by category then
         reference (sequence 4). No criterion: every item still present.
 
@@ -64,7 +101,7 @@ class SearchService:
         items = items.select_related("category", "current_location").order_by(
             "category__name", "reference"
         )
-        return [item for item in items if all(_matches(item, *c) for c in conditions)]
+        return SearchResults(items, conditions)
 
     # --- checking the criteria -----------------------------------------------------------
 

@@ -28,6 +28,7 @@ from app.views.access import member_required
 from app.views.errors import show_errors
 from app.views.lookups import offer_or_404
 from app.views.once import AlreadySent, once
+from app.views.pagination import page_of
 
 # What IncompleteOffer names -> the field to highlight ("highlight missing fields", sequence 1).
 MISSING = {
@@ -54,7 +55,7 @@ def offer_list(request):
     return render(
         request,
         "offers/list.html",
-        {"offers": offers, "form": form, "to_process": key == TO_PROCESS_FILTER},
+        {"offers": page_of(request, offers), "form": form, "to_process": key == TO_PROCESS_FILTER},
     )
 
 

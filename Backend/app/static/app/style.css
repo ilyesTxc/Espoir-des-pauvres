@@ -521,6 +521,8 @@ fieldset.field > legend { padding: 0; margin-bottom: var(--s1); font-size: var(-
 .line-row[hidden] { display: none; }
 
 /* stock: jump to a place */
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s3); margin: var(--s4) 0; }
+.pagination .note { margin: 0; }
 .jump { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s4); }
 .jump a {
   display: inline-flex; align-items: center; gap: var(--s2); padding: 6px 12px;
@@ -664,7 +666,7 @@ meter.bar::-moz-meter-bar { background: linear-gradient(90deg, var(--c-primary),
   @page { size: A4; margin: 15mm; }
   :root { --shadow: none; }
   body { display: block; background: #fff; color: #000; font-size: 11pt; }
-  .topbar, .sidebar, .menu-toggle, .skip-link, .button, button, .form-actions, .print,
+  .topbar, .sidebar, .menu-toggle, .skip-link, .button, button, .form-actions, .pagination, .print,
   .back, .subnav, .messages, .answers, form .field, .inline-form, details:not([open]) { display: none !important; }
   .layout { display: block; }
   main { max-width: none; padding: 0; }

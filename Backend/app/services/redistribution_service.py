@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from django.db.models import Case, Q, When
+
 from app.enums import ItemStatus, RedistributionDestination, RedistributionStatus
 from app.exceptions import InvalidItemState
 from app.models import (
@@ -96,6 +98,27 @@ class RedistributionService:
         ]
         waiting = RedistributionStatus.AWAITING_CONFIRMATION
         return sorted(found, key=lambda r: (r.status != waiting, -r.pk))
+
+    def follow_query(self):
+        """What to_follow lists, in the same order, as a query (to read one page of it). Its rows
+        are plain Redistributions: see as_destinations."""
+        with_destination = Q()
+        for cls, _ in DESTINATIONS.values():
+            with_destination |= Q(**{f"{cls._meta.model_name}__isnull": False})
+        waiting_first = Case(
+            When(status=RedistributionStatus.AWAITING_CONFIRMATION, then=0), default=1
+        )
+        return Redistribution.objects.filter(with_destination).order_by(waiting_first, "-pk")
+
+    def as_destinations(self, redistributions) -> list[Redistribution]:
+        """These redistributions as their destination classes, in the same order."""
+        ids = [r.pk for r in redistributions]
+        found = {
+            r.pk: r
+            for cls, _ in DESTINATIONS.values()
+            for r in cls.objects.select_related("item").filter(pk__in=ids)
+        }
+        return [found[pk] for pk in ids]
 
     def destination(self, redistribution: Redistribution) -> str:
         """The RedistributionDestination of a redistribution."""

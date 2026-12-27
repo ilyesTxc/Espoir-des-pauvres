@@ -30,7 +30,7 @@
 </form>
 
 {% if results is not None %}
-<h2>Results{% if results %} <small class="note">({{ results|length }})</small>{% endif %}</h2>
+<h2>Results{% if results %} <small class="note">({{ page.paginator.count }})</small>{% endif %}</h2>
 {% if results %}
 <div class="scroll">
 <table class="table">
@@ -43,6 +43,7 @@
   </tbody>
 </table>
 </div>
+{% include "includes/pagination.html" %}
 {% else %}
 <div class="empty">
   <strong>No item found</strong>

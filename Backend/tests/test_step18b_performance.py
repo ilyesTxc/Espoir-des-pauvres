@@ -1,10 +1,23 @@
 """Step 18b: the fixes of the performance review."""
 
+import datetime as dt
+import time
+
 import pytest
 from django.urls import reverse
 
-from app.services import StockService
-from tests.factories import CategoryFactory, ItemFactory, MemberFactory, StorageLocationFactory
+from app.models import GardeMeubleDeparture, Item
+from app.services import RedistributionService, StockService
+from tests.factories import (
+    BeneficiaryFactory,
+    CategoryFactory,
+    DonorFactory,
+    ItemFactory,
+    MemberFactory,
+    OfferFactory,
+    OfferLineFactory,
+    StorageLocationFactory,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -49,5 +62,113 @@ def test_the_stock_by_place_takes_a_fixed_number_of_queries(django_assert_max_nu
 
 def test_the_stock_page_takes_a_fixed_number_of_queries(browser, django_assert_max_num_queries):
     _stock()
-    with django_assert_max_num_queries(10):
+    with django_assert_max_num_queries(12):
         assert browser.get(reverse("stock")).status_code == 200
+
+
+# ================================ 2. paginated lists ======================================
+
+
+def _items(count, **fields):
+    """`count` items inserted in one go, numbered from REF-000001."""
+    place = fields.pop("current_location", None) or StorageLocationFactory()
+    category, line = CategoryFactory(), OfferLineFactory()
+    Item.objects.bulk_create(
+        [
+            Item(
+                reference=f"REF-{n:06d}",
+                category=category,
+                description=f"kitchen chair {n}",
+                properties={"width": n % 300},
+                current_location=place,
+                line=line,
+                **fields,
+            )
+            for n in range(1, count + 1)
+        ],
+        batch_size=2000,
+    )
+
+
+def _rows(response):
+    return response.content.decode().count("<tr><td>")
+
+
+@pytest.mark.parametrize("query", ["keywords=", "p-TOTAL_FORMS=1&p-INITIAL_FORMS=0&p-0-name=width"
+                                   "&p-0-operator=%3E%3D&p-0-value=0"])  # fmt: skip
+def test_the_search_page_shows_50_rows_a_page(browser, query):
+    _items(120)
+    first = browser.get(f"{reverse('search')}?{query}")
+    last = browser.get(f"{reverse('search')}?{query}&page=3")
+    assert [_rows(first), _rows(last)] == [50, 20]
+    assert [i.reference for i in last.context["results"]][0] == "REF-000101"
+    html = first.content.decode()
+    assert "(120)" in html and "page=2" in html and "Page 1 of 3" in html
+
+
+def test_the_stock_page_shows_50_items_a_page_over_the_places(browser):
+    north, south, empty = (StorageLocationFactory(name=n) for n in ("A north", "B south", "C"))
+    _items(60, current_location=north)
+    ItemFactory(current_location=south, description="the last one")
+    first = browser.get(reverse("stock"))
+    second = browser.get(reverse("stock") + "?page=2")
+    assert [_rows(first), _rows(second)] == [50, 11]
+    one, two = first.content.decode(), second.content.decode()
+    assert "60 items" in one and "60 items" in two  # the whole place, not only the page
+    assert f'id="place-{south.pk}"' not in one and f'id="place-{empty.pk}"' not in one
+    assert f'id="place-{south.pk}"' in two and f'id="place-{empty.pk}"' in two
+    assert f'href="?page=2#place-{south.pk}"' in one  # the menu lists every place
+
+
+def test_an_empty_stock_still_shows_every_place(browser):
+    place = StorageLocationFactory()
+    assert f'id="place-{place.pk}"' in browser.get(reverse("stock")).content.decode()
+
+
+def test_the_offers_list_shows_50_rows_a_page(browser):
+    for _ in range(51):
+        OfferFactory()
+    first = browser.get(reverse("offers"))
+    second = browser.get(reverse("offers") + "?page=2")
+    assert [len(first.context["offers"]), len(second.context["offers"])] == [50, 1]
+    assert "51 offers" in first.content.decode()
+
+
+def test_the_redistributions_list_shows_50_rows_a_page_in_the_same_order(browser):
+    collector = BeneficiaryFactory()
+    for n in range(51):
+        GardeMeubleDeparture.objects.create(
+            created_by=MemberFactory(),
+            item=ItemFactory(),
+            deposit_date=dt.date(2026, 3, 1),
+            collector=collector,
+            status="DONE" if n % 2 else "AWAITING_CONFIRMATION",
+        )
+    pages = [browser.get(reverse("redistributions") + f"?page={n}") for n in (1, 2)]
+    shown = [r.pk for page in pages for r, _ in page.context["rows"]]
+    assert len(pages[0].context["rows"]) == 50
+    assert shown == [r.pk for r in RedistributionService().to_follow()]
+
+
+def test_every_list_answers_in_under_2_seconds_with_50000_items(browser, member):
+    _items(50_000)
+    donor = DonorFactory()
+    for _ in range(300):
+        OfferFactory(donor=donor, created_by=member)
+    collector = BeneficiaryFactory()
+    for item in Item.objects.order_by("reference")[:300]:
+        GardeMeubleDeparture.objects.create(
+            created_by=member, item=item, deposit_date=dt.date(2026, 3, 1), collector=collector
+        )
+    for url in (
+        reverse("stock"),
+        reverse("search") + "?keywords=",
+        reverse("offers") + "?status=all",
+        reverse("redistributions"),
+    ):
+        start = time.perf_counter()
+        response = browser.get(url)
+        seconds = time.perf_counter() - start
+        assert response.status_code == 200
+        assert seconds < 2, f"{url} took {seconds:.2f} s"
+        assert len(response.content) < 100_000, url

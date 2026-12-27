@@ -11,11 +11,13 @@ from app.forms import MoveForm, TakeBackForm
 from app.services import RedistributionService, StockService
 from app.views.access import member_required
 from app.views.lookups import item_or_404
+from app.views.pagination import PAGE_SIZE
 
 
 @member_required
 def stock_by_place(request):
-    return render(request, "stock/by_place.html", {"places": StockService().stock_by_place()})
+    page, places = StockService().stock_page(request.GET.get("page"), PAGE_SIZE)
+    return render(request, "stock/by_place.html", {"page": page, "places": places})
 
 
 @member_required

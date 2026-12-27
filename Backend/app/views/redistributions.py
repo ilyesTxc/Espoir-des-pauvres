@@ -16,6 +16,7 @@ from app.services import RedistributionService, TransportService
 from app.views.access import member_required
 from app.views.errors import show_errors
 from app.views.lookups import redistribution_or_404
+from app.views.pagination import page_of
 
 FORMS = {
     RedistributionDestination.GARDE_MEUBLE: GardeMeubleForm,
@@ -28,8 +29,9 @@ FORMS = {
 @member_required
 def redistribution_list(request):
     service = RedistributionService()
-    rows = [(r, service.destination(r)) for r in service.to_follow()]
-    return render(request, "redistributions/list.html", {"rows": rows})
+    page = page_of(request, service.follow_query())
+    rows = [(r, service.destination(r)) for r in service.as_destinations(page)]
+    return render(request, "redistributions/list.html", {"rows": rows, "page": page})
 
 
 @member_required

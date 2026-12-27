@@ -14,7 +14,7 @@
   <button type="submit" class="button secondary">Filter</button>
 </form>
 {% if offers %}
-<p class="note count-line">{{ offers|length }} offer{{ offers|length|pluralize }}</p>
+<p class="note count-line">{{ offers.paginator.count }} offer{{ offers.paginator.count|pluralize }}</p>
 <div class="scroll">
 <table class="table">
   <thead><tr><th scope="col">Reference</th><th scope="col">Received on</th><th scope="col">Donor</th><th scope="col">Status</th></tr></thead>
@@ -30,6 +30,7 @@
   </tbody>
 </table>
 </div>
+{% include "includes/pagination.html" with page=offers %}
 {% else %}
 <div class="empty">
   {% if to_process %}<p class="note">No offer to process. Refused, expired and received offers stay in the database for the statistics: choose another filter to see them.</p>{% else %}<p class="note">No offer.</p>{% endif %}

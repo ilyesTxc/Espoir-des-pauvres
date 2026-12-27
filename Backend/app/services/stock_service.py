@@ -1,7 +1,23 @@
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+
+from django.core.paginator import Page, Paginator
+from django.db.models import Count
+
 from app.enums import ItemStatus
 from app.models import Item, StorageLocation
+
+
+@dataclass
+class PlaceStock:
+    """One place on a page of the stock."""
+
+    place: StorageLocation
+    count: int  # every item of the place, not only those of the page
+    page: int  # the page where the place starts
+    shown: bool  # whether the place has its section on this page
+    items: list[Item] = field(default_factory=list)  # its items of this page
 
 
 class StockService:
@@ -33,6 +49,29 @@ class StockService:
             if item.current_location_id in found:  # a place added since the first query
                 found[item.current_location_id].append(item)
         return [(place, found[place.pk]) for place in places]
+
+    def stock_page(self, number, per_page: int) -> tuple[Page, list[PlaceStock]]:
+        """One page of the stock by place (`per_page` items, in the order of stock_by_place) and
+        every place. An empty place is shown on the page where it falls in that order."""
+        present = Item.objects.exclude(status=ItemStatus.LEFT)
+        ordered = present.select_related("category", "current_location").order_by(
+            "current_location__name", "current_location_id", "category__name", "reference"
+        )
+        paginator = Paginator(ordered, per_page)
+        page = paginator.get_page(number)
+        items = {}
+        for item in page:
+            items.setdefault(item.current_location_id, []).append(item)
+        counts = dict(present.values_list("current_location").annotate(Count("pk")))
+        places, start = [], 0
+        for place in StorageLocation.objects.order_by("name", "pk"):
+            count = counts.get(place.pk, 0)
+            first = min(start // per_page + 1, paginator.num_pages)
+            found = items.get(place.pk, [])
+            shown = bool(found) if count else first == page.number
+            places.append(PlaceStock(place, count, first, shown, found))
+            start += count
+        return page, places
 
     def change_place(self, member, reference: str, location: StorageLocation) -> Item:
         """Move an item to another place (written in its history). See Item.move_to."""
