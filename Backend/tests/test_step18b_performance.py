@@ -414,3 +414,24 @@ def test_the_perf_tests_are_left_out_of_the_default_run_and_have_their_own_ci_jo
     job = workflow.split("\n  backend-perf:\n")[1]
     job = re.split(r"\n  [a-z-]+:\n", job)[0]
     assert "continue-on-error: true" in job and "pytest -m perf" in job
+
+
+# ============================== HTTPS ended by a proxy (option) ===========================
+
+
+@pytest.mark.parametrize(
+    ("value", "header"), [("", None), ("0", None), ("1", ("HTTP_X_FORWARDED_PROTO", "https"))]
+)
+def test_the_proxy_header_is_trusted_only_when_asked(value, header):
+    environment = {
+        **os.environ,
+        "DEBUG": "0",
+        "SECRET_KEY": secrets.token_urlsafe(50),
+        "SECURE_PROXY_SSL_HEADER": value,
+    }
+    code = "from config import settings; print(getattr(settings, 'SECURE_PROXY_SSL_HEADER', None))"
+    result = subprocess.run(
+        [sys.executable, "-c", code], cwd=BACKEND, env=environment, capture_output=True, text=True
+    )
+    assert result.stdout.strip() == str(header), result.stderr
+    assert "SECURE_PROXY_SSL_HEADER" in (BACKEND / ".env.example").read_text()

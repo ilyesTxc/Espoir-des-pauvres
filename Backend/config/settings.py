@@ -132,6 +132,12 @@ if not DEBUG:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
 
+# Behind a proxy that ends HTTPS, Django sees plain HTTP and would redirect for ever: it can then
+# read the X-Forwarded-Proto header. Off by default: without a proxy that sets the header itself,
+# anyone could send it and pass for HTTPS.
+if _env_bool("SECURE_PROXY_SSL_HEADER"):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 # Login lockout per IP address: 5 failed logins in a row block the address for 15 minutes.
 LOGIN_MAX_FAILED_ATTEMPTS = 5
 LOGIN_LOCKOUT_MINUTES = 15
