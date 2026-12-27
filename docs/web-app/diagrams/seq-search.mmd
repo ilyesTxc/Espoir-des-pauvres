@@ -1,0 +1,16 @@
+sequenceDiagram
+  actor M as Member
+  participant R as React
+  participant A as API
+  participant S as SearchService
+  M->>R: category, keywords, properties
+  R->>A: GET /api/search/?...&page=1
+  A->>S: search(criteria)
+  S-->>A: lazy sequence
+  A->>A: paginate (builds 50 items only)
+  A-->>R: {results, page, pages, count}
+  alt count = 0
+    R-->>M: "No item found"
+  else
+    R-->>M: table and pagination
+  end

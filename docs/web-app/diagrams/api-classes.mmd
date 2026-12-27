@@ -1,0 +1,121 @@
+classDiagram
+  direction LR
+  class ApiEndpoint {
+    <<decorator>>
+    +methods: tuple
+    +access: public | member | admin
+    +__call__(view) view
+    -authenticate(request) Member
+    -error_response(exception) JsonResponse
+  }
+  class ApiError {
+    +status: int
+    +message: str
+    +fields: dict
+  }
+  class Payload {
+    <<helpers: http.py>>
+    +body(request) dict
+    +paginate(request, rows, serialize) dict
+    +valid(form) dict
+    +status(value, kind) Status
+  }
+  class SessionApi {
+    +csrf()
+    +login()
+    +logout()
+    +me()
+    +password()
+    +dashboard()
+    +lookups()
+  }
+  class OffersApi {
+    +offers()
+    +offer()
+    +decision()
+    +lines()
+    +line()
+    +receipt()
+    +document()
+  }
+  class StockApi {
+    +stock()
+    +item()
+    +place()
+    +take_back()
+    +item_pdf()
+    +stock_pdf()
+    +search()
+  }
+  class RedistributionsApi {
+    +redistributions()
+    +redistribution()
+    +record()
+    +shuttle_sheet()
+  }
+  class StatisticsApi {
+    +years()
+    +statistics()
+    +pdf()
+  }
+  class NotificationsApi {
+    +notifications()
+    +read()
+    +read_all()
+  }
+  class AdministrationApi {
+    +accounts()
+    +account()
+    +account_action()
+    +reference_list()
+    +reference_item()
+    +annual_report()
+    +backups()
+    +restore()
+  }
+  class ConfirmationApi {
+    <<public>>
+    +confirmation(token)
+    +confirm(token)
+    +refuse(token, reason)
+    +delivery(token)
+    +sale(token, date, amount)
+  }
+  class Services {
+    <<existing, unchanged>>
+    AuthService
+    OfferService
+    StockService
+    SearchService
+    RedistributionService
+    StatisticsService
+    NotificationService
+    ReferenceDataService
+    BackupService
+    ConfirmationService
+    PdfService
+  }
+  class Forms {
+    <<existing>>
+  }
+  ApiEndpoint ..> ApiError : maps errors
+  SessionApi ..> ApiEndpoint
+  OffersApi ..> ApiEndpoint
+  StockApi ..> ApiEndpoint
+  RedistributionsApi ..> ApiEndpoint
+  StatisticsApi ..> ApiEndpoint
+  NotificationsApi ..> ApiEndpoint
+  AdministrationApi ..> ApiEndpoint
+  ConfirmationApi ..> ApiEndpoint
+  SessionApi --> Services
+  OffersApi --> Services
+  StockApi --> Services
+  RedistributionsApi --> Services
+  StatisticsApi --> Services
+  NotificationsApi --> Services
+  AdministrationApi --> Services
+  ConfirmationApi --> Services
+  OffersApi --> Forms
+  RedistributionsApi --> Forms
+  AdministrationApi --> Forms
+  ApiEndpoint ..> Payload

@@ -1,0 +1,21 @@
+sequenceDiagram
+  actor M as Member
+  participant R as React
+  participant A as API
+  participant O as OfferService
+  participant T as TransportService
+  M->>R: donor and lines
+  R->>A: POST /api/offers/ (submission key)
+  A->>O: create_offer(member, donor, lines)
+  A-->>R: 201 {reference}
+  M->>R: acceptance "Yes", place, transport, carriers
+  R->>A: POST /api/offers/{ref}/decision/
+  A->>T: plan(date, carriers, vehicles)
+  A->>O: decide(member, offer, ACCEPT, details)
+  alt incomplete
+    O-->>A: IncompleteOffer (transport undone)
+    A-->>R: 400 {fields}
+  else
+    O->>O: request_confirmations (links sent)
+    A-->>R: 200 offer "Awaiting confirmation"
+  end

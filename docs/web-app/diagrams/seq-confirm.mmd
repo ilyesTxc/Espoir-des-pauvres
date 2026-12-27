@@ -1,0 +1,21 @@
+sequenceDiagram
+  actor P as Party
+  participant R as React /confirm/token
+  participant A as API (public)
+  participant C as ConfirmationService
+  P->>R: opens the link
+  R->>A: GET /api/confirmations/{token}/
+  A->>C: load(token)
+  alt unknown, expired, cancelled
+    C-->>A: ConfirmationError
+    A-->>R: 404 / 410 {error}
+  else already answered
+    A->>C: follow_up(token)
+    A-->>R: delivery or sale step, else 409
+  else open
+    A-->>R: 200 order summary (no contact details)
+  end
+  P->>R: Confirm (or Refuse with a reason)
+  R->>A: POST .../confirm/ or .../refuse/
+  A->>C: confirm(token) / refuse(token, reason)
+  A-->>R: 200 outcome

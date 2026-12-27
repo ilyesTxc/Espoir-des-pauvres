@@ -1,0 +1,19 @@
+sequenceDiagram
+  actor M as Member
+  participant R as React (Login)
+  participant A as API
+  participant S as AuthService
+  R->>A: GET /api/csrf/
+  A-->>R: csrftoken cookie
+  M->>R: username, password
+  R->>A: POST /api/login/ (X-CSRFToken)
+  A->>S: login(request, username, password)
+  alt wrong login or address locked
+    S-->>A: InvalidCredentials
+    A-->>R: 401 {error}
+    R-->>M: message
+  else
+    S-->>A: Member (session opened)
+    A-->>R: 200 {name, is_admin, unread}
+    R-->>M: dashboard
+  end

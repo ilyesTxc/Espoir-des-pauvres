@@ -1,0 +1,17 @@
+sequenceDiagram
+  actor M as Member
+  participant R as React
+  participant A as API
+  participant S as RedistributionService
+  M->>R: item sheet, "Redistribute", destination card
+  R->>A: POST /api/items/{ref}/redistributions/
+  A->>S: start(reference)
+  alt not in stock
+    S-->>A: InvalidItemState
+    A-->>R: 409 "This item is no longer in stock"
+  else
+    A->>S: record(member, ref, destination, data)
+    S->>S: item reserved, links sent
+    A-->>R: 201 {id}
+    R-->>M: redistribution sheet, shuttle sheet PDF
+  end

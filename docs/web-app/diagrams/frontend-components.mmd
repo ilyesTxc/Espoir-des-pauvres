@@ -1,0 +1,36 @@
+flowchart TB
+  subgraph browser[React application]
+    Router[App: routes]
+    subgraph guard[Session]
+      RequireMember
+      RequireAdmin
+      Layout[Layout: sidebar, top bar, bell]
+    end
+    subgraph pages[Pages by module]
+      Login
+      Dashboard
+      Offers[Offers: list, new, detail, edit]
+      Stock[Stock: places, item]
+      Search
+      Redis[Redistributions: list, new, detail]
+      Stats[Statistics + charts]
+      Notif[Notifications]
+      Admin[Admin: accounts, reference data, report, backups]
+      Password
+      Confirm[Public confirmation]
+    end
+    subgraph shared[Shared]
+      UI[components: Button, Field, DataTable, Pagination, StatusBadge, ConfirmDialog, Toast, Skeleton, ErrorBanner]
+      Hooks[hooks: useApi, useSubmit, useMe]
+      Client[api/client: fetch, CSRF, errors, 401]
+    end
+    Query[(TanStack Query cache)]
+  end
+  Router --> guard --> pages
+  Router --> Login
+  Router --> Confirm
+  pages --> UI
+  pages --> Hooks
+  Hooks --> Query --> Client
+  Client -- "/api (session cookie + CSRF)" --> API[Django app/api]
+  API --> Services[existing services] --> DB[(MySQL)]
