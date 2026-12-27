@@ -13,6 +13,7 @@ import { Button, buttonClass } from "../../components/ui/Button";
 import { SITE } from "../../config/site";
 import { prefersReducedMotion } from "../../lib/motion";
 import { useReveal } from "../../lib/useReveal";
+import { Contact } from "./Contact";
 import { LiveFigures } from "./LiveFigures";
 
 const DESCRIPTION = "L'espoir des Pauvres is a Tunisian charity that helps people in difficulty with furniture and household goods given by donors.";
@@ -135,14 +136,7 @@ export function Home() {
           </ul>
         </section>
         <LiveFigures />
-        <section aria-labelledby="contact" className="flex flex-col gap-3">
-          <h2 id="contact">Contact</h2>
-          <address className="not-italic">
-            <p>{SITE.contact.address}</p>
-            <p>{SITE.contact.phone}</p>
-            <p>{SITE.contact.email}</p>
-          </address>
-        </section>
+        <Contact contact={SITE.contact} />
       </main>
       <footer className="border-t border-line bg-surface">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-6">

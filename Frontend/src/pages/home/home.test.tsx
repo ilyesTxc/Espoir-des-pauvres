@@ -3,6 +3,7 @@ import { http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderApp } from "../../test/render";
 import { failure, server, url } from "../../test/server";
+import { Contact } from "./Contact";
 import { LiveFigures } from "./LiveFigures";
 
 const anonymous = () => server.use(http.get(url("me/"), () => failure(401, "You are not logged in.")));
@@ -40,6 +41,20 @@ describe("public home page", () => {
     expect(scroll).toHaveBeenCalledWith({ behavior: "auto" });
     expect(screen.getByRole("heading", { name: "How a donation travels" })).toHaveFocus();
     expect(document.querySelectorAll(".reveal:not(.reveal-shown)")).toHaveLength(0);
+  });
+
+  it("has no contact section until real details are set", async () => {
+    anonymous();
+    renderApp("/app");
+    expect(screen.queryByRole("heading", { name: "Contact" })).not.toBeInTheDocument();
+    const { container } = render(<Contact contact={{ address: "", phone: " ", email: "" }} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows the contact details that are set, and only those", () => {
+    render(<Contact contact={{ address: "1 rue de Tunis", phone: "", email: "a@example.tn" }} />);
+    expect(screen.getByRole("heading", { name: "Contact" })).toBeInTheDocument();
+    expect(screen.getByText("1 rue de Tunis").parentElement?.children).toHaveLength(2);
   });
 
   it("hides the live figures while there is none", () => {
