@@ -4,9 +4,11 @@ from django.urls import path, re_path
 
 from app.api import (
     http,
+    notifications,
     offers,
     redistributions,
     session,
+    statistics,
     stock,
 )
 
@@ -41,6 +43,14 @@ urlpatterns = [
     path("redistributions/", redistributions.redistributions),
     path("redistributions/<int:pk>/", redistributions.redistribution),
     path("redistributions/<int:pk>/pdf/", redistributions.shuttle_sheet),
+    # Statistics
+    path("statistics/", statistics.statistics),
+    path("statistics/years/", statistics.years),
+    path("statistics/pdf/", statistics.pdf),
+    # Notifications
+    path("notifications/", notifications.notifications),
+    path("notifications/read/", notifications.read_all),
+    path("notifications/<int:pk>/read/", notifications.read),
     # Anything else under /api/ is unknown (never the HTML 404 page).
     re_path(r"^.*$", lambda request: http.error_response(404, "Unknown address.")),
 ]
