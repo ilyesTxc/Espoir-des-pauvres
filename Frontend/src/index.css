@@ -107,7 +107,24 @@ a.link {
   .badge-neutral { color: var(--neutral); }
 }
 
+/* Revealed as the visitor scrolls (lib/useReveal.ts). */
+.reveal {
+  opacity: 0;
+  transform: translateY(0.75rem);
+  transition: opacity 250ms ease-out, transform 250ms ease-out;
+}
+
+.reveal-shown {
+  opacity: 1;
+  transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+
   *,
   *::before,
   *::after {

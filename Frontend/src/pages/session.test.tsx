@@ -36,7 +36,7 @@ describe("session", () => {
 
   it("logs out", async () => {
     server.use(http.post(url("logout/"), () => HttpResponse.json({})));
-    const { user } = renderApp("/app");
+    const { user } = renderApp("/app/dashboard");
     await user.click(await screen.findByRole("button", { name: "Log out" }));
     await waitFor(() => expect(address()).toBe("/app/login"));
   });
@@ -44,7 +44,7 @@ describe("session", () => {
   it("says that the server cannot be reached, and tries again", async () => {
     let down = true;
     server.use(http.get(url("me/"), () => (down ? HttpResponse.error() : HttpResponse.json(me))));
-    const { user } = renderApp("/app");
+    const { user } = renderApp("/app/dashboard");
     expect(await screen.findByRole("alert", {}, { timeout: 4000 })).toHaveTextContent("cannot be reached");
     down = false;
     await user.click(screen.getByRole("button", { name: "Try again" }));
@@ -54,7 +54,7 @@ describe("session", () => {
 
 describe("layout and dashboard", () => {
   it("shows the counts with links, the member and the unread notifications", async () => {
-    renderApp("/app");
+    renderApp("/app/dashboard");
     expect(await screen.findByRole("link", { name: /120\s*Items in stock/ })).toHaveAttribute("href", "/app/stock");
     expect(screen.getByText("Sami Ben Ali")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Notifications: 2 unread" })).toBeInTheDocument();
@@ -62,7 +62,7 @@ describe("layout and dashboard", () => {
   });
 
   it("shows Administration to administrators only, and opens the menu drawer", async () => {
-    const { user } = renderApp("/app");
+    const { user } = renderApp("/app/dashboard");
     await screen.findByRole("heading", { name: "Dashboard" });
     expect(screen.queryByRole("link", { name: "Administration" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Open the menu" }));
@@ -70,7 +70,7 @@ describe("layout and dashboard", () => {
   });
 
   it("opens the help from the top bar", async () => {
-    const { user } = renderApp("/app");
+    const { user } = renderApp("/app/dashboard");
     await user.click(await screen.findByRole("link", { name: "Help" }));
     expect(screen.getByRole("heading", { level: 1, name: "Help" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Frequent questions" })).toBeInTheDocument();

@@ -20,7 +20,7 @@ export function Login() {
   const me = useApi<Me>("me/");
   const form = useFields({ username: "", password: "" });
   // Only a page of the application: never an address given from outside.
-  const target = state.from?.startsWith("/app") ? state.from : "/app";
+  const target = state.from?.startsWith("/app/") ? state.from : "/app/dashboard";
   const login = useSubmit<{ username: string; password: string }, Me & { message?: string }>({
     path: "login/",
     onSuccess: (member) => {

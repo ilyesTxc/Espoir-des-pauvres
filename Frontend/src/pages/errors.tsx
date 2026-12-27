@@ -6,7 +6,7 @@ function ErrorPage({ title, text }: { title: string; text: string }) {
     <div className="flex flex-col items-start gap-4">
       <PageHeader title={title} />
       <p>{text}</p>
-      <ButtonLink to="/app">Back to the dashboard</ButtonLink>
+      <ButtonLink to="/app/dashboard">Back to the dashboard</ButtonLink>
     </div>
   );
 }

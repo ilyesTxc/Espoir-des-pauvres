@@ -13,6 +13,7 @@ import { ReferenceData } from "./pages/admin/ReferenceData";
 import { Dashboard } from "./pages/Dashboard";
 import { Forbidden, NotFound } from "./pages/errors";
 import { Help } from "./pages/Help";
+import { Home } from "./pages/home/Home";
 import { Login } from "./pages/Login";
 import { EditOffer } from "./pages/offers/EditOffer";
 import { Notifications } from "./pages/Notifications";
@@ -82,9 +83,10 @@ export function App() {
     <Routes>
       <Route path="/" element={<Navigate to="/app" replace />} />
       <Route path="/confirm/:token" element={<PublicConfirmation />} />
+      <Route path="/app" element={<Home />} />
       <Route path="/app/login" element={<Login />} />
       <Route path="/app" element={<Protected />}>
-        <Route index element={<Dashboard />} />
+        <Route path="dashboard" element={<Dashboard />} />
         <Route path="offers" element={<OfferList />} />
         <Route path="offers/new" element={<NewOffer />} />
         <Route path="offers/:reference" element={<OfferDetail />} />

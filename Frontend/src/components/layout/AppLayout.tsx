@@ -5,7 +5,7 @@ import type { Me } from "../../api/types";
 import { Button } from "../ui/Button";
 
 const MODULES = [
-  { to: "/app", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/app/offers", label: "Offers", icon: Gift },
   { to: "/app/stock", label: "Stock", icon: PackageOpen },
   { to: "/app/search", label: "Search", icon: Search },
@@ -20,11 +20,10 @@ function Modules({ me, collapsed }: { me: Me; collapsed: boolean }) {
   return (
     <nav aria-label="Modules">
       <ul className="flex flex-col gap-1">
-        {MODULES.filter((module) => !module.admin || me.is_admin).map(({ to, label, icon: Icon, end }) => (
+        {MODULES.filter((module) => !module.admin || me.is_admin).map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <NavLink
               to={to}
-              end={end}
               title={collapsed ? label : undefined}
               className={({ isActive }) =>
                 `flex min-h-11 items-center gap-3 rounded-lg px-3 ${isActive ? "bg-primary font-semibold text-on-primary" : "hover:bg-surface-2"}`

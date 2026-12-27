@@ -41,7 +41,7 @@ test("No result", async ({ page }) => {
 });
 
 const PAGES = [
-  { path: "/app", ready: "Items in stock" },
+  { path: "/app/dashboard", ready: "Items in stock" },
   { path: "/app/stock", ready: "Page 1 of" },
   { path: "/app/search?keywords=bulk&p-TOTAL_FORMS=0&p-INITIAL_FORMS=0", ready: "Page 1 of" },
   { path: "/app/offers", ready: "in total" },

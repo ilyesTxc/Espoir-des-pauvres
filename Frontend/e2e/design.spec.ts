@@ -36,6 +36,9 @@ async function check(page: Page, name: string) {
 }
 
 test("public pages", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); // nothing is measured half faded
+  await page.goto("/app");
+  await check(page, "home-visitor");
   await page.goto("/app/login");
   await check(page, "login");
   const reference = newOffer();
@@ -53,6 +56,7 @@ print(json.dumps(True))`);
 
 test("pages of a member and of an administrator", async ({ page }) => {
   test.setTimeout(240_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const reference = newOffer();
   const redistribution = django<number | null>(`
 r = Redistribution.objects.order_by("pk").first()
@@ -68,7 +72,8 @@ print(json.dumps(r.pk))`);
     await page.waitForLoadState("networkidle");
     await check(page, name);
   };
-  await visit("dashboard", "/app");
+  await visit("home", "/app");
+  await visit("dashboard", "/app/dashboard");
   await visit("offers", "/app/offers");
   await visit("offer-new", "/app/offers/new");
   await visit("offer", `/app/offers/${reference}`);
