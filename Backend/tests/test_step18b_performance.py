@@ -1,7 +1,9 @@
 """Step 18b: the fixes of the performance review."""
 
 import datetime as dt
+import os
 import re
+import secrets
 import subprocess
 import sys
 import time
@@ -285,3 +287,31 @@ def test_bandit_finds_nothing():
     command = [sys.executable, "-m", "bandit", "-q", "-r", "app", "config", "manage.py"]
     result = subprocess.run(command, cwd=BACKEND, capture_output=True, text=True)
     assert result.returncode == 0, result.stdout
+
+
+# ================================ 7. production settings ==================================
+
+PRODUCTION_VARIABLES = ("DEBUG=0", "SECRET_KEY=", "ALLOWED_HOSTS=")
+
+
+def test_check_deploy_passes_with_the_settings_from_the_environment():
+    environment = {
+        **os.environ,
+        "DJANGO_SETTINGS_MODULE": "config.settings",
+        "DEBUG": "0",
+        "SECRET_KEY": secrets.token_urlsafe(50),
+        "ALLOWED_HOSTS": "espoir.example.tn",
+        "SECURE_HSTS_SECONDS": "",  # the default, whatever the .env of this machine says
+    }
+    command = [sys.executable, "manage.py", "check", "--deploy", "--fail-level", "WARNING"]
+    result = subprocess.run(command, cwd=BACKEND, env=environment, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("document", ["../README.md", ".env.example"])
+def test_the_production_variables_are_documented(document):
+    text = (BACKEND / document).read_text()
+    block = text[text.index("Production variables") :][:900]
+    for variable in PRODUCTION_VARIABLES:
+        assert variable in block
+    assert "check --deploy" in block

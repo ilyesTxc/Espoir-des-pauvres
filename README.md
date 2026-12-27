@@ -107,6 +107,21 @@ ruff check . && ruff format --check .
 `DEBUG=1` on a development machine. In production set `DEBUG=0`, a long random `SECRET_KEY` and
 `ALLOWED_HOSTS` (see `.env.example`). `pytest` needs no `.env`.
 
+### Production variables
+
+Set these in the environment (or in `Backend/.env`; the environment wins):
+
+```
+DEBUG=0
+SECRET_KEY=<at least 50 random characters>
+ALLOWED_HOSTS=espoir.example.tn,www.espoir.example.tn
+```
+
+Then check the settings: `python manage.py check --deploy` reports no issue. `SECURE_HSTS_SECONDS`
+is optional (default one year). To run the site, also set the database (`DB_ENGINE`, `DB_NAME`,
+`DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`), the email (`EMAIL_HOST`, ...) and
+`CONFIRMATION_LINK_BASE_URL` variables: see `.env.example`.
+
 ### Scheduled jobs (cron)
 
 Two jobs run on the server, from the `Backend` folder with its virtual environment:
