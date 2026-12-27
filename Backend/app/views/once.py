@@ -8,6 +8,7 @@ from django.db import IntegrityError, transaction
 from app.models import FormSubmission
 
 SUBMISSION_FIELD = "submission"
+SUBMISSION_HEADER = "X-Submission-Key"
 
 
 class AlreadySent(Exception):
@@ -20,7 +21,8 @@ def once(request):
     succeeds (a form refused by a service can be corrected and sent again). Two requests with the
     same key at the same moment: the database's unique key lets one through. Raises AlreadySent.
     A form sent without a key is processed as before."""
-    key = request.POST.get(SUBMISSION_FIELD, "")[:64]
+    # The pages send the key as a form field; the JSON API sends it as a header.
+    key = (request.POST.get(SUBMISSION_FIELD) or request.headers.get(SUBMISSION_HEADER, ""))[:64]
     with transaction.atomic():
         if key:
             try:

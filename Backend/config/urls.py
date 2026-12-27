@@ -5,7 +5,7 @@ personal link. The confirmation address is CONFIRMATION_LINK_BASE_URL + token (n
 written in the emails. The addresses are in English, as the interface (Step 15b).
 """
 
-from django.urls import path
+from django.urls import include, path
 
 from app.views import (
     administration,
@@ -23,6 +23,8 @@ from app.views import (
 )
 
 urlpatterns = [
+    # JSON API of the web application (Frontend/)
+    path("api/", include("app.api.urls")),
     path("login/", auth.login_view, name="login"),
     path("logout/", auth.logout_view, name="logout"),
     path("password/", auth.password_view, name="password"),

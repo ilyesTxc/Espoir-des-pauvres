@@ -138,6 +138,9 @@ if not DEBUG:
 if _env_bool("SECURE_PROXY_SSL_HEADER"):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+# A refused CSRF token: JSON for the API, Django's page elsewhere.
+CSRF_FAILURE_VIEW = "app.api.http.csrf_failure"
+
 # Login lockout per IP address: 5 failed logins in a row block the address for 15 minutes.
 LOGIN_MAX_FAILED_ATTEMPTS = 5
 LOGIN_LOCKOUT_MINUTES = 15
