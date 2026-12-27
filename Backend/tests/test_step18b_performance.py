@@ -1,5 +1,6 @@
 """Step 18b: the fixes of the performance review."""
 
+import ast
 import datetime as dt
 import os
 import re
@@ -170,6 +171,7 @@ def test_the_redistributions_list_shows_50_rows_a_page_in_the_same_order(browser
     assert shown == [r.pk for r in RedistributionService().to_follow()]
 
 
+@pytest.mark.perf
 def test_every_list_answers_in_under_2_seconds_with_50000_items(browser, member):
     _items(50_000)
     donor = DonorFactory()
@@ -387,3 +389,28 @@ def test_the_pdf_of_a_place_is_for_members_and_known_places(browser, client):
     place = StorageLocationFactory()
     response = client.get(reverse("stock_place_pdf", args=[place.pk]))
     assert response.status_code == 302 and reverse("login") in response.url
+
+
+# ============================ the real-time tests run apart ===============================
+
+
+def test_every_real_time_test_is_marked_perf():
+    unmarked = []
+    for path in sorted((BACKEND / "tests").glob("test_*.py")):
+        for node in ast.parse(path.read_text()).body:
+            if not isinstance(node, ast.FunctionDef) or not node.name.startswith("test_"):
+                continue
+            timed = any(getattr(n, "attr", "") == "perf_counter" for n in ast.walk(node))
+            marked = any("perf" in ast.unparse(d).split(".") for d in node.decorator_list)
+            if timed and not marked:
+                unmarked.append(f"{path.name}::{node.name}")
+    assert unmarked == []
+
+
+def test_the_perf_tests_are_left_out_of_the_default_run_and_have_their_own_ci_job():
+    config = (BACKEND / "pytest.ini").read_text()
+    assert '-m "not perf"' in config and "perf:" in config
+    workflow = (BACKEND.parent / ".github/workflows/ci.yml").read_text()
+    job = workflow.split("\n  backend-perf:\n")[1]
+    job = re.split(r"\n  [a-z-]+:\n", job)[0]
+    assert "continue-on-error: true" in job and "pytest -m perf" in job

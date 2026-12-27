@@ -39,7 +39,7 @@ def search(browser, **criteria):
 
 
 # Scenario: Search by property
-def test_scenario_search_by_property(browser):
+def _the_stock_of_the_scenario():
     tables = CategoryFactory(name="Tables")
     # Given the stock contains table "T1" 1.2 m wide in the garde-meuble
     t1 = ItemFactory(
@@ -60,12 +60,19 @@ def test_scenario_search_by_property(browser):
     t3 = ItemFactory(
         category=tables, description="table T3", properties={"width": 1.5}, status=ItemStatus.LEFT
     )
-    # When the member searches category "Tables" with width greater than 1 m
-    started = time.perf_counter()
-    response = search(
+    return tables, t1, t2, t3
+
+
+def _search_tables_wider_than_1_m(browser, tables):
+    return search(
         browser, category=tables.pk, **{"p-0-name": "width", "p-0-operator": ">", "p-0-value": "1"}
     )
-    elapsed = time.perf_counter() - started
+
+
+def test_scenario_search_by_property(browser):
+    tables, t1, t2, t3 = _the_stock_of_the_scenario()
+    # When the member searches category "Tables" with width greater than 1 m
+    response = _search_tables_wider_than_1_m(browser, tables)
     # Then only "T1" is listed with its reference and location
     assert [item.reference for item in response.context["results"]] == [t1.reference]
     shown = response.content.decode()
@@ -73,7 +80,16 @@ def test_scenario_search_by_property(browser):
     assert "Garde-meuble Nord" in shown
     assert t2.reference not in shown
     assert t3.reference not in shown
+
+
+@pytest.mark.perf
+def test_scenario_search_by_property_is_shown_in_under_2_seconds(browser):
+    tables = _the_stock_of_the_scenario()[0]
+    started = time.perf_counter()
+    response = _search_tables_wider_than_1_m(browser, tables)
+    elapsed = time.perf_counter() - started
     # And the result is shown in under 2 seconds
+    assert response.status_code == 200
     assert elapsed < 2
 
 

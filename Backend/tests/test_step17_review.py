@@ -426,7 +426,8 @@ def test_the_review_knows_every_address():
 # ============================ R6: the search with 1000 items ================================
 
 
-def test_the_search_answers_in_under_2_seconds_with_1000_items(browser):
+def _search_among_1000_items(browser):
+    """The search page over 1000 items: its response and the time it took."""
     tables = CategoryFactory(name="Tables")
     line = OfferLineFactory()
     place = ItemFactory(category=tables).current_location
@@ -454,11 +455,21 @@ def test_the_search_answers_in_under_2_seconds_with_1000_items(browser):
     }
     started = time.perf_counter()
     response = browser.get(reverse("search"), criteria)
-    elapsed = time.perf_counter() - started
+    return response, time.perf_counter() - started
+
+
+def test_the_search_with_1000_items_finds_the_right_ones(browser):
+    response = _search_among_1000_items(browser)[0]
     assert response.status_code == 200
     results = response.context["results"]
     assert results and all("bois" in item.description for item in results)
     assert all(item.properties["width"] > 1 for item in results)
+
+
+@pytest.mark.perf
+def test_the_search_answers_in_under_2_seconds_with_1000_items(browser):
+    response, elapsed = _search_among_1000_items(browser)
+    assert response.status_code == 200
     assert elapsed < 2, f"{elapsed:.2f} s"
 
 

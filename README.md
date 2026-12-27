@@ -100,6 +100,7 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
 pytest
+pytest -m perf --no-cov   # the real-time tests, not in the default run
 ruff check . && ruff format --check .
 ```
 

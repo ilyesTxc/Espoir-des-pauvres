@@ -80,8 +80,8 @@ passes. See "Decisions" below.
     verification" are shown as "In progress", "Awaiting confirmation" and "Yes" (that feature is checked on the
     stored states, so its tests did not change).
   - "1.2 m wide": the property `width` with the value 1.2 (metres); "width greater than 1 m": `width > 1`.
-  - "under 2 seconds": the time of the search request in the test, on the test data. It is not a load test on
-    the real stock.
+  - "under 2 seconds": the time of the search request, on the test data, checked by a separate test marked
+    `perf` (`pytest -m perf`, not in the default run). It is not a load test on the real stock.
 - **Failures are not fixed in the validation step:** a failing scenario is marked `pytest.mark.xfail(strict=True,
   raises=AssertionError, reason=...)` until the team decides. `strict=True` makes the test fail the day the
   scenario passes, so the mark is then removed; `raises=AssertionError` makes sure no other error hides behind
