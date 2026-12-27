@@ -59,6 +59,8 @@ export interface OfferList extends Page<OfferRow> {
 
 export interface Line {
   id: number;
+  /** Sent back with a correction: an older one is refused (409). */
+  version: number;
   category: Named | null;
   nature: string;
   quantity: number;
@@ -81,6 +83,7 @@ export interface Confirmation {
 
 export interface OfferDetail {
   reference: string;
+  version: number;
   status: Status;
   reception_date: string;
   acceptance_date: string | null;

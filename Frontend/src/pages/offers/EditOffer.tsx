@@ -2,13 +2,14 @@ import { useNavigate, useParams } from "react-router";
 import { useApi, useSubmit } from "../../api/hooks";
 import type { OfferDetail } from "../../api/types";
 import { Button, ButtonLink } from "../../components/ui/Button";
-import { ErrorBanner, FormError, QueryView } from "../../components/ui/feedback";
+import { ErrorBanner, FormError, QueryView, Skeleton } from "../../components/ui/feedback";
 import { Checkbox, TextField } from "../../components/ui/fields";
 import { Card, PageHeader } from "../../components/ui/layout";
+import { ReloadOnConflict } from "../../components/ui/ReloadOnConflict";
 import { DonorFields, type Donor } from "./DonorFields";
 import { useFields } from "../../lib/useFields";
 
-type Body = Donor & { reception_date: string; transport_needed: boolean };
+type Body = Donor & { reception_date: string; transport_needed: boolean; version: number };
 
 function EditForm({ offer }: { offer: OfferDetail }) {
   const navigate = useNavigate();
@@ -17,11 +18,13 @@ function EditForm({ offer }: { offer: OfferDetail }) {
     ...offer.donor,
     reception_date: offer.reception_date,
     transport_needed: offer.transport_needed,
+    version: offer.version,
   });
   const save = useSubmit<Body>({ path: `offers/${offer.reference}/`, method: "PUT", onSuccess: () => navigate(back) });
   return (
     <form onSubmit={form.onSubmit(save.submit)} className="flex flex-col gap-6" noValidate>
       <FormError error={save.error} />
+      <ReloadOnConflict error={save.error} />
       <Card title="Donor">
         <DonorFields value={form.values} onChange={(donor) => (Object.keys(donor) as (keyof Donor)[]).forEach((name) => form.set(name, donor[name]))} errors={(name) => save.fields[name]} />
         <div className="max-w-xs">
@@ -46,7 +49,11 @@ export function EditOffer() {
     <>
       <PageHeader title={`Edit offer ${reference}`} />
       <QueryView query={offer}>
-        {(data) => (data.can_correct ? <EditForm offer={data} /> : <ErrorBanner message="This offer can no longer be corrected." />)}
+        {(data) => {
+          // The form takes the version it corrects: never from an earlier visit's cache.
+          if (!offer.isFetchedAfterMount) return <Skeleton />;
+          return data.can_correct ? <EditForm offer={data} /> : <ErrorBanner message="This offer can no longer be corrected." />;
+        }}
       </QueryView>
     </>
   );

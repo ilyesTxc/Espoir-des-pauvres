@@ -167,6 +167,7 @@ def test_correct_the_offer_and_its_lines(api):
             "phone": "1",
             "reception_date": "2026-01-03",
             "transport_needed": False,
+            "version": offer.version,
         },
     )
     assert changed.status_code == 200 and changed.json()["donor"]["name"] == "New name"
@@ -177,13 +178,15 @@ def test_correct_the_offer_and_its_lines(api):
     fixed = api.put(f"{base}/lines/{line.pk}/", {"category": category.pk, "nature": "desk"})
     assert fixed.status_code == 400  # a correction replaces every field: the quantity too
     fixed = api.put(
-        f"{base}/lines/{line.pk}/", {"category": category.pk, "nature": "desk", "quantity": 2}
+        f"{base}/lines/{line.pk}/",
+        {"category": category.pk, "nature": "desk", "quantity": 2, "version": 1},
     )
     assert [x["nature"] for x in fixed.json()["lines"]][-1] == "desk"
-    assert api.delete(f"{base}/lines/{line.pk}/").status_code == 200
+    assert api.delete(f"{base}/lines/{line.pk}/", {"version": 2}).status_code == 200
     last = offer.lines.get()
-    assert api.delete(f"{base}/lines/{last.pk}/").status_code == 400  # the last line stays
-    assert api.delete(f"{base}/lines/999999/").status_code == 404
+    kept = api.delete(f"{base}/lines/{last.pk}/", {"version": 1})
+    assert kept.status_code == 400  # the last line stays
+    assert api.delete(f"{base}/lines/999999/", {"version": 1}).status_code == 404
 
 
 def test_confirm_the_receipt_without_transport(api, member):

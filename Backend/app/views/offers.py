@@ -11,15 +11,17 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from app.clock import LINK_VALIDITY
 from app.enums import OfferDecision
-from app.exceptions import IncompleteOffer, InvalidOrderState
+from app.exceptions import IncompleteOffer, InvalidOrderState, StaleRecord
 from app.forms import (
     DecisionForm,
     DonorForm,
+    LineEditForm,
     LineForm,
     LineFormSet,
     OfferEditForm,
     OfferFilterForm,
     OfferForm,
+    VersionForm,
 )
 from app.models import Item, OfferLine
 from app.models.item import BY_REFERENCE
@@ -164,6 +166,7 @@ def offer_edit(request, reference):
     if refused is not None:
         return refused
     form = OfferEditForm(request.POST or None, initial=OfferEditForm.initial_of(offer))
+    stale = None
     if request.method == "POST" and form.is_valid():
         try:
             with once(request):
@@ -173,10 +176,13 @@ def offer_edit(request, reference):
                     form.donor_data(),
                     reception_date=form.cleaned_data["reception_date"],
                     transport_needed=form.cleaned_data["transport_needed"],
+                    version=form.cleaned_data["version"],
                 )
         except AlreadySent:
             messages.info(request, "This form was already sent.")
             return redirect("offer_detail", reference)
+        except StaleRecord as error:  # the page keeps what was typed
+            stale = str(error)
         except InvalidOrderState as error:  # accepted meanwhile
             messages.error(request, str(error))
             return redirect("offer_detail", reference)
@@ -185,7 +191,12 @@ def offer_edit(request, reference):
         else:
             messages.success(request, f"Offer {reference} corrected.")
             return redirect("offer_detail", reference)
-    return render(request, "offers/edit.html", {"offer": offer, "form": form})
+    return render(
+        request,
+        "offers/edit.html",
+        {"offer": offer, "form": form, "stale": stale},
+        status=409 if stale else 200,
+    )
 
 
 @require_http_methods(["GET", "POST"])
@@ -197,14 +208,23 @@ def offer_line_edit(request, reference, pk):
     refused = _not_correctable(request, offer)
     if refused is not None:
         return refused
-    form = LineForm(request.POST or None, prefix="line", initial=LineForm.initial_of(line))
+    form = LineEditForm(request.POST or None, prefix="line", initial=LineEditForm.initial_of(line))
+    stale = None
     if request.method == "POST" and form.is_valid():
         try:
             with once(request):
-                OfferService().correct_line(request.member, reference, pk, form.full_line())
+                OfferService().correct_line(
+                    request.member,
+                    reference,
+                    pk,
+                    form.full_line(),
+                    version=form.cleaned_data["version"],
+                )
         except AlreadySent:
             messages.info(request, "This form was already sent.")
             return redirect("offer_detail", reference)
+        except StaleRecord as error:
+            stale = str(error)
         except InvalidOrderState as error:
             messages.error(request, str(error))
             return redirect("offer_detail", reference)
@@ -213,9 +233,7 @@ def offer_line_edit(request, reference, pk):
         else:
             messages.success(request, "Line corrected.")
             return redirect("offer_detail", reference)
-    return render(
-        request, "offers/line_edit.html", {"offer": offer, "offer_line": line, "form": form}
-    )
+    return _line_page(request, offer, line, form, stale)
 
 
 @require_POST
@@ -224,9 +242,18 @@ def offer_line_delete(request, reference, pk):
     """Remove a line of an offer in progress; the last line stays (CR-07)."""
     offer = offer_or_404(reference)
     _line_or_404(offer, pk)
+    version = VersionForm(request.POST, prefix="line")
     try:
+        if not version.is_valid():
+            raise StaleRecord()
         with once(request):
-            OfferService().remove_line(request.member, reference, pk)
+            OfferService().remove_line(
+                request.member, reference, pk, version=version.cleaned_data["version"]
+            )
+    except StaleRecord as error:  # the line as it is now, to decide again
+        line = _line_or_404(offer, pk)
+        form = LineEditForm(prefix="line", initial=LineEditForm.initial_of(line))
+        return _line_page(request, offer, line, form, str(error))
     except AlreadySent:
         messages.info(request, "This form was already sent.")
     except (InvalidOrderState, ValidationError) as error:
@@ -247,6 +274,16 @@ def _not_correctable(request, offer):
         messages.error(request, str(error))
         return redirect("offer_detail", offer.reference)
     return None
+
+
+def _line_page(request, offer, line, form, stale=None):
+    """The correction of a line; 409 with the reason when it was changed meanwhile."""
+    return render(
+        request,
+        "offers/line_edit.html",
+        {"offer": offer, "offer_line": line, "form": form, "stale": stale},
+        status=409 if stale else 200,
+    )
 
 
 def _line_or_404(offer, pk):

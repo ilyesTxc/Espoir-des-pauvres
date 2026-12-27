@@ -16,6 +16,7 @@ export const lookups: Lookups = {
 };
 
 export const offer: OfferDetail = {
+  version: 1,
   reference: "O-2026-001",
   status: status("IN_PROGRESS", "In progress", "info"),
   reception_date: "2026-03-02",
@@ -25,7 +26,7 @@ export const offer: OfferDetail = {
   transport: null,
   planned_location: null,
   lines: [
-    { id: 9, category: { id: 1, name: "Furniture" }, nature: "chair", quantity: 4, description: "", properties: {}, properties_text: "" },
+    { id: 9, version: 1, category: { id: 1, name: "Furniture" }, nature: "chair", quantity: 4, description: "", properties: {}, properties_text: "" },
   ],
   confirmations: [],
   history: [],

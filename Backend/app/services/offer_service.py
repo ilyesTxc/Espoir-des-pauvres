@@ -5,9 +5,10 @@ import datetime as dt
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
+from django.db.models import F
 
 from app.enums import OfferDecision, OfferStatus
-from app.exceptions import InvalidOrderState
+from app.exceptions import InvalidOrderState, StaleRecord
 from app.models import Donor, Offer, OfferLine
 from app.permissions import require_active_member
 
@@ -140,54 +141,81 @@ class OfferService:
             raise InvalidOrderState(NOT_CORRECTABLE)
 
     def correct_offer(
-        self, member, reference: str, donor_data: dict, *, reception_date, transport_needed: bool
+        self,
+        member,
+        reference: str,
+        donor_data: dict,
+        *,
+        reception_date,
+        transport_needed: bool,
+        version: int | None = None,
     ) -> Offer:
         """Correct an offer in progress: its donor (name and phone required, email valid; the
         donor's record is corrected), its date and whether a transport is needed. All or nothing.
         Raises PermissionDenied, ValueError (unknown key), Offer.DoesNotExist, InvalidOrderState
-        (not in progress) and Django's ValidationError."""
+        (not in progress) and Django's ValidationError.
+
+        `version` is the offer's when the member read it (the pages and the API always give it):
+        StaleRecord if it was changed since."""
         require_active_member(member)
         self._check_keys(donor_data, DONOR_KEYS, "donor")
         fields = {key: (donor_data.get(key) or "").strip() for key in DONOR_KEYS}
         with transaction.atomic():
+            # The donor is shared by their offers: it is locked first (always in this order).
+            donor_id = Offer.objects.values_list("donor_id", flat=True).get(reference=reference)
+            donor = Donor.objects.select_for_update().get(pk=donor_id)
             offer = Offer.objects.select_for_update().get(reference=reference)
             self.check_correctable(offer)
+            self._check_version(offer, version)
             self._check_donor(fields)
             if not isinstance(reception_date, dt.date):
                 raise ValidationError({"reception_date": "The date of the offer is required."})
-            donor = offer.donor
+            donor_changed = any(getattr(donor, key) != value for key, value in fields.items())
             for key, value in fields.items():
                 setattr(donor, key, value)
             donor.save(update_fields=list(fields))
             offer.reception_date, offer.transport_needed = reception_date, bool(transport_needed)
-            offer.save(update_fields=["reception_date", "transport_needed"])
+            offer.version += 1
+            offer.save(update_fields=["reception_date", "transport_needed", "version"])
+            if donor_changed:  # the other offers of this donor show the donor too
+                self._outdate_offers_of(donor, but=offer)
+            offer.donor = donor
         return offer
 
-    def correct_line(self, member, reference: str, line_id: int, line: dict) -> OfferLine:
+    def correct_line(
+        self, member, reference: str, line_id: int, line: dict, *, version: int | None = None
+    ) -> OfferLine:
         """Correct a line of an offer in progress (every field given replaces the old one). Raises
         PermissionDenied, ValueError, Offer.DoesNotExist, OfferLine.DoesNotExist,
-        InvalidOrderState and Django's ValidationError."""
+        InvalidOrderState, StaleRecord (`version`: the line's when it was read) and Django's
+        ValidationError."""
         require_active_member(member)
         self._check_keys(line, LINE_KEYS, "line")
         with transaction.atomic():
             offer = Offer.objects.select_for_update().get(reference=reference)
             self.check_correctable(offer)
             corrected = offer.lines.get(pk=line_id)
+            self._check_version(corrected, version)
+            corrected.version += 1
             for key, value in line.items():
                 setattr(corrected, key, value)
             corrected.full_clean()
             corrected.save()
         return corrected
 
-    def remove_line(self, member, reference: str, line_id: int) -> None:
+    def remove_line(
+        self, member, reference: str, line_id: int, *, version: int | None = None
+    ) -> None:
         """Remove a line of an offer in progress; the last line stays (an offer needs at least
         one). Raises PermissionDenied, Offer.DoesNotExist, OfferLine.DoesNotExist,
-        InvalidOrderState and Django's ValidationError."""
+        InvalidOrderState, StaleRecord (`version`, as for correct_line) and Django's
+        ValidationError."""
         require_active_member(member)
         with transaction.atomic():
             offer = Offer.objects.select_for_update().get(reference=reference)
             self.check_correctable(offer)
             line = offer.lines.get(pk=line_id)
+            self._check_version(line, version)
             if offer.lines.count() <= 1:
                 raise ValidationError({"lines": "An offer needs at least one line."})
             line.delete()
@@ -197,6 +225,18 @@ class OfferService:
         waiting for the delivery. Refused, expired and received offers are not in it (they stay in
         the database for the statistics). Oldest first."""
         return Offer.objects.filter(status__in=TO_PROCESS).order_by("reception_date", "pk")
+
+    @staticmethod
+    def _check_version(record, version: int | None) -> None:
+        if version is not None and version != record.version:
+            raise StaleRecord()
+
+    @staticmethod
+    def _outdate_offers_of(donor, *, but=None) -> None:
+        others = Offer.objects.filter(donor=donor)
+        if but is not None:
+            others = others.exclude(pk=but.pk)
+        others.update(version=F("version") + 1)
 
     @staticmethod
     def _check_keys(data: dict, allowed: set, what: str) -> None:
@@ -239,3 +279,4 @@ class OfferService:
             setattr(donor, key, fields[key])
         if changed:
             donor.save(update_fields=changed)
+            OfferService._outdate_offers_of(donor)

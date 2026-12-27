@@ -178,6 +178,7 @@ def correction(offer, **fields):
         "email": offer.donor.email,
         "reception_date": offer.reception_date.isoformat(),
         "transport_needed": "on" if offer.transport_needed else "",
+        "version": offer.version,
     }
     data.update(fields)
     return data
@@ -250,6 +251,7 @@ def test_a_line_is_corrected(browser):
         "line-quantity": "2",
         "line-description": "",
         "line-properties": "width: 1.2",
+        "line-version": line.version,
     }
     browser.post(url, data)
     line.refresh_from_db()
@@ -286,6 +288,7 @@ def test_a_wrong_line_is_refused(browser, fields, field):
         "line-category": line.category_id,
         "line-nature": "chair",
         "line-quantity": "1",
+        "line-version": line.version,
         **fields,
     }
     response = browser.post(reverse("offer_line_edit", args=[offer.reference, line.pk]), data)
@@ -297,11 +300,16 @@ def test_a_wrong_line_is_refused(browser, fields, field):
 def test_a_line_is_removed_but_never_the_last_one(browser):
     offer = complete_offer()
     second = OfferLineFactory(offer=offer, nature="table")
-    browser.post(reverse("offer_line_delete", args=[offer.reference, second.pk]))
+    browser.post(
+        reverse("offer_line_delete", args=[offer.reference, second.pk]),
+        {"line-version": second.version},
+    )
     assert list(offer.lines.values_list("nature", flat=True)) == [offer.lines.get().nature]
     last = offer.lines.get()
     response = browser.post(
-        reverse("offer_line_delete", args=[offer.reference, last.pk]), follow=True
+        reverse("offer_line_delete", args=[offer.reference, last.pk]),
+        {"line-version": last.version},
+        follow=True,
     )
     assert offer.lines.filter(pk=last.pk).exists()
     assert any("at least one line" in m for m in messages_of(response))

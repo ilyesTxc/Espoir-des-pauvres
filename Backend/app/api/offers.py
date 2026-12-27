@@ -8,7 +8,15 @@ from app.api import serializers as out
 from app.api.http import CORRECT_THE_ERRORS, ApiError, api, body, paginate, valid
 from app.enums import OfferDecision
 from app.exceptions import IncompleteOffer, InvalidOrderState
-from app.forms import DecisionForm, DonorForm, LineForm, OfferEditForm, OfferFilterForm
+from app.forms import (
+    DecisionForm,
+    DonorForm,
+    LineEditForm,
+    LineForm,
+    OfferEditForm,
+    OfferFilterForm,
+    VersionForm,
+)
 from app.services import OfferService
 from app.views import pdf
 from app.views.lookups import offer_or_404
@@ -94,6 +102,7 @@ def offer(request, reference):
                 form.donor_data(),
                 reception_date=data["reception_date"],
                 transport_needed=data["transport_needed"],
+                version=data["version"],
             )
         return {**_detail(found), "message": f"Offer {reference} corrected."}
     return _detail(found)
@@ -116,6 +125,7 @@ def _detail(offer) -> dict:
     donor = offer.donor
     return {
         "reference": offer.reference,
+        "version": offer.version,
         "status": out.status(offer.status, "offer"),
         "reception_date": out.when(offer.reception_date),
         "acceptance_date": out.when(offer.acceptance_date),
@@ -159,6 +169,7 @@ def _detail(offer) -> dict:
 def _line(line) -> dict:
     return {
         "id": line.pk,
+        "version": line.version,
         "category": out.named(line.category),
         "nature": line.nature,
         "quantity": line.quantity,
@@ -220,13 +231,16 @@ def lines(request, reference):
 def line(request, reference, pk):
     offer_or_404(reference)
     if request.method == "DELETE":
+        version = valid(VersionForm(body(request)))["version"]
         with once(request):
-            OfferService().remove_line(request.member, reference, pk)
+            OfferService().remove_line(request.member, reference, pk, version=version)
         return {**_detail(offer_or_404(reference)), "message": "Line removed."}
-    form = LineForm(body(request))
-    valid(form)
+    form = LineEditForm(body(request))
+    data = valid(form)
     with once(request):
-        OfferService().correct_line(request.member, reference, pk, form.full_line())
+        OfferService().correct_line(
+            request.member, reference, pk, form.full_line(), version=data["version"]
+        )
     return {**_detail(offer_or_404(reference)), "message": "Line corrected."}
 
 

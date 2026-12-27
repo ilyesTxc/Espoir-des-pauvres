@@ -6,6 +6,7 @@ import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { FormError } from "../../components/ui/feedback";
 import { Card } from "../../components/ui/layout";
+import { ReloadOnConflict } from "../../components/ui/ReloadOnConflict";
 import { EMPTY_LINE, LineFields, type LineValues } from "./LineFields";
 import { useFields } from "../../lib/useFields";
 
@@ -23,14 +24,17 @@ function LineForm({ reference, line, onDone }: { reference: string; line: Line |
         }
       : EMPTY_LINE,
   );
-  const save = useSubmit<LineValues>({
+  // The version of the line as it was when the form opened, whatever is read afterwards.
+  const [version] = useState(line?.version);
+  const save = useSubmit<LineValues & { version?: number }>({
     path: line ? `offers/${reference}/lines/${line.id}/` : `offers/${reference}/lines/`,
     method: line ? "PUT" : "POST",
     onSuccess: onDone,
   });
   return (
-    <form onSubmit={form.onSubmit(save.submit)} className="flex flex-col gap-4 rounded-lg border border-control p-4" noValidate>
+    <form onSubmit={form.onSubmit((values) => save.submit({ ...values, version }))} className="flex flex-col gap-4 rounded-lg border border-control p-4" noValidate>
       <FormError error={save.error} />
+      <ReloadOnConflict error={save.error} />
       <LineFields value={form.values} onChange={(line) => (Object.keys(line) as (keyof LineValues)[]).forEach((name) => form.set(name, line[name]))} categories={lookups.data?.categories ?? []} errors={(name) => save.fields[name]} />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" pending={save.pending}>

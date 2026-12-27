@@ -6,7 +6,11 @@
 <form method="post" action="{% url 'offer_line_edit' offer.reference offer_line.pk %}" class="card sheet">
   {% csrf_token %}
   <input type="hidden" name="submission" value="{{ submission_key }}">
+  {% if stale %}
+  <div class="errors" role="alert"><p>{{ stale }}</p><p><a href="{% url 'offer_line_edit' offer.reference offer_line.pk %}">Reload the record</a></p></div>
+  {% endif %}
   {% include "includes/errors.html" with form=form %}
+  {% for error in form.version.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
   <div class="grid">{% include "includes/fields.html" with form=form %}</div>
   <div class="form-actions">
     <button type="submit" class="button">Save the line</button>
@@ -16,6 +20,7 @@
 <form method="post" action="{% url 'offer_line_delete' offer.reference offer_line.pk %}" class="card danger-zone">
   {% csrf_token %}
   <input type="hidden" name="submission" value="{{ submission_key }}-remove">
+  <input type="hidden" name="line-version" value="{{ offer_line.version }}">
   <p>Remove this line from the offer (the last line of an offer cannot be removed).</p>
   <div class="form-actions"><button type="submit" class="button danger">Remove the line</button></div>
 </form>

@@ -102,7 +102,16 @@ class OfferFilterForm(forms.Form):
         return TO_PROCESS_FILTER
 
 
-class OfferEditForm(forms.Form):
+class VersionForm(forms.Form):
+    """The version of a record when the member read it (optimistic locking)."""
+
+    version = forms.IntegerField(
+        widget=forms.HiddenInput,
+        error_messages={"required": "Reload the record: its version is missing."},
+    )
+
+
+class OfferEditForm(VersionForm):
     """The correction of an offer in progress (CR-07): its donor, its date, the transport."""
 
     name = forms.CharField(label="Donor's name", required=False)
@@ -124,6 +133,7 @@ class OfferEditForm(forms.Form):
             "email": donor.email,
             "reception_date": offer.reception_date,
             "transport_needed": offer.transport_needed,
+            "version": offer.version,
         }
 
     def donor_data(self) -> dict:
@@ -173,6 +183,19 @@ class LineForm(forms.Form):
             "description": line.description,
             "properties": properties,
         }
+
+
+class LineEditForm(VersionForm, LineForm):
+    """The correction of a line: its fields and the version they were read at."""
+
+    def full_line(self) -> dict:
+        fields = super().full_line()
+        del fields["version"]
+        return fields
+
+    @staticmethod
+    def initial_of(line) -> dict:
+        return {**LineForm.initial_of(line), "version": line.version}
 
 
 class BaseLineFormSet(forms.BaseFormSet):

@@ -16,6 +16,8 @@ class OfferLine(models.Model):
     quantity = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
     description = models.TextField(blank=True)
     properties = models.JSONField(default=dict, blank=True)
+    # Added (Step 19): counts the corrections of the line (optimistic locking).
+    version = models.PositiveIntegerField(default=1, editable=False)
 
     def __str__(self) -> str:
         return f"{self.quantity} x {self.nature}"

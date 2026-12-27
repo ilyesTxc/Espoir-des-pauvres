@@ -165,3 +165,36 @@ describe("offer sheet", () => {
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
   });
 });
+
+describe("correction of a record changed by someone else", () => {
+  const message = "This record was changed by someone else. Reload it.";
+
+  it("sends the version read and offers to reload after the refusal", async () => {
+    server.use(
+      http.put(url("offers/O-2026-001/"), async ({ request }) => {
+        await record(request);
+        return failure(409, message);
+      }),
+    );
+    const { user } = renderApp("/app/offers/O-2026-001/edit");
+    await user.click(await screen.findByRole("button", { name: "Save the changes" }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(sent.body).toMatchObject({ version: 1 });
+    expect(screen.getByRole("button", { name: "Reload" })).toBeInTheDocument();
+  });
+
+  it("does the same for a line", async () => {
+    server.use(
+      http.put(url("offers/O-2026-001/lines/9/"), async ({ request }) => {
+        await record(request);
+        return failure(409, message);
+      }),
+    );
+    const { user } = renderApp("/app/offers/O-2026-001");
+    await user.click(await screen.findByRole("button", { name: "Edit the line chair" }));
+    await user.click(screen.getByRole("button", { name: "Save the line" }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(sent.body).toMatchObject({ version: 1 });
+    expect(screen.getByRole("button", { name: "Reload" })).toBeInTheDocument();
+  });
+});

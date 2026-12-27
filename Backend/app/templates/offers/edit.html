@@ -9,7 +9,11 @@
 <form method="post" action="{% url 'offer_edit' offer.reference %}" class="card sheet">
   {% csrf_token %}
   <input type="hidden" name="submission" value="{{ submission_key }}">
+  {% if stale %}
+  <div class="errors" role="alert"><p>{{ stale }}</p><p><a href="{% url 'offer_edit' offer.reference %}">Reload the record</a></p></div>
+  {% endif %}
   {% include "includes/errors.html" with form=form %}
+  {% for error in form.version.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
   <div class="grid">{% include "includes/fields.html" with form=form %}</div>
   <div class="form-actions">
     <button type="submit" class="button">Save the correction</button>

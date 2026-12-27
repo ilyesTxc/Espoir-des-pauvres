@@ -37,6 +37,9 @@ class Offer(Order):
     # Added (not in the reference): False when the donor brings the items himself. No transport,
     # no carrier to ask: only the donor confirms.
     transport_needed = models.BooleanField(default=True)
+    # Added (Step 19): counts the changes of what a correction writes (the donor, the date, the
+    # transport), so that a correction made from an older reading is refused.
+    version = models.PositiveIntegerField(default=1)
 
     class Meta:
         indexes = [models.Index(fields=["status"], name="offer_status_idx")]
@@ -247,6 +250,7 @@ class Offer(Order):
         return self.status == OfferStatus.AWAITING_CONFIRMATION
 
     def _mark_awaiting(self) -> None:
+        self.version += 1  # accepting may change the transport: older readings are stale
         self.status = OfferStatus.AWAITING_CONFIRMATION
 
     def _mark_confirmed(self) -> None:

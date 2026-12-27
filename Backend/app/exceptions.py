@@ -45,6 +45,13 @@ class OrderError(Exception):
     """Base class of the errors raised by orders (offers and redistributions)."""
 
 
+class StaleRecord(OrderError):
+    """The record was corrected by someone else since it was read (optimistic locking)."""
+
+    def __init__(self, message="This record was changed by someone else. Reload it."):
+        super().__init__(message)
+
+
 class InvalidOrderState(OrderError):
     """The action is not allowed in the current state of the order."""
 

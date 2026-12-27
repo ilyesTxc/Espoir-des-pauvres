@@ -17,6 +17,9 @@ class Api(Client):
     def put(self, path, data=None, **extra):
         return super().put(path, json.dumps(data or {}), "application/json", **extra)
 
+    def delete(self, path, data=None, **extra):
+        return super().delete(path, json.dumps(data or {}), "application/json", **extra)
+
 
 @pytest.fixture(autouse=True)
 def _plain_http(settings):
