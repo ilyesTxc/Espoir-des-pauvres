@@ -105,7 +105,10 @@ export function AppLayout({ me, onLogout }: { me: Me; onLogout: () => void }) {
           </Button>
         </header>
         <main id="content" ref={main} tabIndex={-1} className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-3 outline-none sm:p-6">
-          <Outlet />
+          {/* Keyed by the address: each page fades in. A change of filter or page does not. */}
+          <div key={pathname} className="page-enter flex min-w-0 flex-col gap-6">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

@@ -107,6 +107,44 @@ a.link {
   .badge-neutral { color: var(--neutral); }
 }
 
+/* Short transitions (150 to 250 ms). They only fade or slide what is already usable, and they
+   all end in the normal style, so that cutting them (reduced motion) hides nothing. */
+:root {
+  interpolate-size: allow-keywords;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(0.25rem); }
+}
+
+@keyframes collapse-out {
+  to { opacity: 0; transform: scale(0.97); }
+}
+
+.page-enter,
+tbody tr,
+.list-enter > li {
+  animation: fade-in 200ms ease-out;
+}
+
+.expand {
+  animation: fade-in 200ms ease-out;
+}
+
+.leaving {
+  animation: collapse-out 180ms ease-in forwards;
+}
+
+details::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition: block-size 200ms ease-out, content-visibility 200ms allow-discrete;
+}
+
+details[open]::details-content {
+  block-size: auto;
+}
+
 /* Revealed as the visitor scrolls (lib/useReveal.ts). */
 .reveal {
   opacity: 0;

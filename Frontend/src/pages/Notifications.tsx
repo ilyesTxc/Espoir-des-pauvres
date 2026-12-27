@@ -14,7 +14,7 @@ function Notices({ notices }: { notices: Notice[] }) {
   return (
     <>
       <FormError error={read.error} />
-      <ul className="flex flex-col gap-3">
+      <ul className="list-enter flex flex-col gap-3">
         {notices.map((notice) => (
           <li key={notice.id} className={`flex flex-col gap-1 rounded-lg border p-3 ${notice.read ? "border-line" : "border-primary border-l-4"}`}>
             <p>

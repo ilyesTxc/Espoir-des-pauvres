@@ -32,7 +32,7 @@ function LineForm({ reference, line, onDone }: { reference: string; line: Line |
     onSuccess: onDone,
   });
   return (
-    <form onSubmit={form.onSubmit((values) => save.submit({ ...values, version }))} className="flex flex-col gap-4 rounded-lg border border-control p-4" noValidate>
+    <form onSubmit={form.onSubmit((values) => save.submit({ ...values, version }))} className="expand flex flex-col gap-4 rounded-lg border border-control p-4" noValidate>
       <FormError error={save.error} />
       <ReloadOnConflict error={save.error} />
       <LineFields value={form.values} onChange={(line) => (Object.keys(line) as (keyof LineValues)[]).forEach((name) => form.set(name, line[name]))} categories={lookups.data?.categories ?? []} errors={(name) => save.fields[name]} />
@@ -58,7 +58,7 @@ export function Lines({ offer }: { offer: OfferDetail }) {
 
   return (
     <Card title="Lines">
-      <ul className="flex flex-col gap-3">
+      <ul className="list-enter flex flex-col gap-3">
         {offer.lines.map((line) => (
           <li key={line.id} className="flex flex-col gap-2 rounded-lg border border-line p-3">
             <p className="font-semibold">
