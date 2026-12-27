@@ -14,6 +14,9 @@ import { NewOffer } from "./pages/offers/NewOffer";
 import { OfferDetail } from "./pages/offers/OfferDetail";
 import { OfferList } from "./pages/offers/OfferList";
 import { Password } from "./pages/Password";
+import { NewRedistribution } from "./pages/redistributions/NewRedistribution";
+import { RedistributionDetail } from "./pages/redistributions/RedistributionDetail";
+import { RedistributionList } from "./pages/redistributions/RedistributionList";
 import { Item } from "./pages/stock/Item";
 import { SearchPage } from "./pages/stock/SearchPage";
 import { Stock } from "./pages/stock/Stock";
@@ -80,6 +83,9 @@ export function App() {
         <Route path="stock" element={<Stock />} />
         <Route path="stock/items/:reference" element={<Item />} />
         <Route path="search" element={<SearchPage />} />
+        <Route path="redistributions" element={<RedistributionList />} />
+        <Route path="redistributions/new/:reference" element={<NewRedistribution />} />
+        <Route path="redistributions/:id" element={<RedistributionDetail />} />
         <Route path="password" element={<Password />} />
         <Route path="*" element={<NotFound />} />
       </Route>
