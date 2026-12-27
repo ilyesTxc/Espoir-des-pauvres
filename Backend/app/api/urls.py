@@ -4,6 +4,7 @@ from django.urls import path, re_path
 
 from app.api import (
     administration,
+    confirmation,
     http,
     notifications,
     offers,
@@ -65,6 +66,12 @@ urlpatterns = [
     path("administration/backups/", administration.backups),
     path("administration/backups/<int:pk>/download/", administration.backup_download),
     path("administration/backups/<int:pk>/restore/", administration.restore),
+    # Public: a personal confirmation link
+    path("confirmations/<str:token>/", confirmation.confirmation),
+    path("confirmations/<str:token>/confirm/", confirmation.confirm),
+    path("confirmations/<str:token>/refuse/", confirmation.refuse),
+    path("confirmations/<str:token>/delivery/", confirmation.delivery),
+    path("confirmations/<str:token>/sale/", confirmation.sale),
     # Anything else under /api/ is unknown (never the HTML 404 page).
     re_path(r"^.*$", lambda request: http.error_response(404, "Unknown address.")),
 ]

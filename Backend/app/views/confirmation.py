@@ -90,7 +90,7 @@ def confirmation_view(request, token: str):
             "confirmation": confirmation,
             "party": PARTY_LABELS.get(confirmation.party_type, confirmation.party_type),
             "label": order.label,
-            "rows": _summary(order),
+            "rows": order_summary(order),
             "lines": list(order.lines.order_by("pk")) if isinstance(order, Offer) else [],
             "form": form,
         },
@@ -144,7 +144,7 @@ def _follow_up(request, service, token, step, confirmation):
             "step": step,
             "confirmation": confirmation,
             "label": order.label,
-            "rows": _summary(order),
+            "rows": order_summary(order),
             "lines": list(order.lines.order_by("pk")) if isinstance(order, Offer) else [],
             "form": form,
         },
@@ -162,7 +162,7 @@ def _closed(request, error):
     return render(request, "confirmation/closed.html", {"message": str(error)}, status=status)
 
 
-def _summary(order) -> list[tuple[str, object]]:
+def order_summary(order) -> list[tuple[str, object]]:
     """What the party needs to decide (label, value); never another party's contact details.
 
     TODO(question): what may each party see? Today: the dates, the places, the items, and the name
