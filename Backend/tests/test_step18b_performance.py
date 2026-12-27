@@ -2,13 +2,18 @@
 
 import datetime as dt
 import re
+import subprocess
+import sys
 import time
+from io import StringIO
+from pathlib import Path
 
 import pytest
+from django.core.management import call_command
 from django.db import connection
 from django.urls import reverse
 
-from app.models import GardeMeubleDeparture, HistoryEvent, Item, Offer, Order
+from app.models import GardeMeubleDeparture, HistoryEvent, Item, Member, Offer, Order
 from app.services import RedistributionService, SearchService, StockService
 from tests.factories import (
     BeneficiaryFactory,
@@ -23,6 +28,7 @@ from tests.factories import (
 from tests.test_step11_pdf import text_of
 
 pytestmark = pytest.mark.django_db
+BACKEND = Path(__file__).resolve().parent.parent
 
 
 @pytest.fixture
@@ -251,3 +257,31 @@ def test_the_filtered_columns_are_indexed(model, columns):
     with connection.cursor() as cursor:
         constraints = connection.introspection.get_constraints(cursor, model._meta.db_table)
     assert columns in [c["columns"] for c in constraints.values() if c["index"]]
+
+
+# ================================ 6. repository hygiene ===================================
+
+
+def test_the_built_front_end_and_its_packages_are_ignored():
+    lines = (BACKEND.parent / ".gitignore").read_text().splitlines()
+    assert "node_modules/" in lines and "Frontend/dist/" in lines
+
+
+@pytest.mark.parametrize(
+    ("variable", "password"), [(None, "demo-password-1"), ("another-pass-42", "another-pass-42")]
+)
+def test_the_demo_password_comes_from_the_environment(settings, monkeypatch, variable, password):
+    settings.DEBUG = True  # seed_demo refuses to run without
+    if variable:
+        monkeypatch.setenv("DEMO_PASSWORD", variable)
+    else:
+        monkeypatch.delenv("DEMO_PASSWORD", raising=False)
+    call_command("seed_demo", verbosity=0, stdout=StringIO())
+    for username in ("admin", "member"):
+        assert Member.objects.get(username=username).check_password(password)
+
+
+def test_bandit_finds_nothing():
+    command = [sys.executable, "-m", "bandit", "-q", "-r", "app", "config", "manage.py"]
+    result = subprocess.run(command, cwd=BACKEND, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout

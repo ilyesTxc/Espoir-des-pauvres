@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Front end (Frontend/)
+node_modules/
+Frontend/dist/

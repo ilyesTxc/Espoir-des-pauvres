@@ -56,7 +56,8 @@ if not SECRET_KEY:
             "SECRET_KEY is not set. Put it in Backend/.env (see .env.example), "
             "or set DEBUG=1 on a development machine."
         )
-    SECRET_KEY = "django-insecure-development-only"  # with DEBUG only, never in production
+    # Not a secret: a placeholder used with DEBUG only, never in production.
+    SECRET_KEY = "django-insecure-development-only"  # nosec B105
 ALLOWED_HOSTS = _env_list("ALLOWED_HOSTS")
 
 INSTALLED_APPS = [
