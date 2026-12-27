@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useApi, useSubmit } from "../../api/hooks";
 import type { OfferDetail } from "../../api/types";
 import { Button, ButtonLink } from "../../components/ui/Button";
-import { ErrorBanner, FormError, QueryView, Skeleton } from "../../components/ui/feedback";
+import { ErrorBanner, QueryView, Skeleton } from "../../components/ui/feedback";
 import { Checkbox, TextField } from "../../components/ui/fields";
 import { Card, PageHeader } from "../../components/ui/layout";
-import { ReloadOnConflict } from "../../components/ui/ReloadOnConflict";
+import { SaveError } from "../../components/ui/SaveError";
+import { UnsavedDialog } from "../../components/ui/UnsavedDialog";
+import { useUnsavedWarning } from "../../lib/useUnsavedWarning";
 import { DonorFields, type Donor } from "./DonorFields";
 import { useFields } from "../../lib/useFields";
 
@@ -14,17 +17,26 @@ type Body = Donor & { reception_date: string; transport_needed: boolean; version
 function EditForm({ offer }: { offer: OfferDetail }) {
   const navigate = useNavigate();
   const back = `/app/offers/${offer.reference}`;
-  const form = useFields<Body>({
+  const [initial] = useState<Body>({
     ...offer.donor,
     reception_date: offer.reception_date,
     transport_needed: offer.transport_needed,
     version: offer.version,
   });
-  const save = useSubmit<Body>({ path: `offers/${offer.reference}/`, method: "PUT", onSuccess: () => navigate(back) });
+  const form = useFields<Body>(initial);
+  const unsaved = useUnsavedWarning(JSON.stringify(form.values) !== JSON.stringify(initial));
+  const save = useSubmit<Body>({
+    path: `offers/${offer.reference}/`,
+    method: "PUT",
+    onSuccess: () => {
+      unsaved.release();
+      navigate(back);
+    },
+  });
   return (
     <form onSubmit={form.onSubmit(save.submit)} className="flex flex-col gap-6" noValidate>
-      <FormError error={save.error} />
-      <ReloadOnConflict error={save.error} />
+      <SaveError error={save.error} />
+      <UnsavedDialog blocker={unsaved.blocker} />
       <Card title="Donor">
         <DonorFields value={form.values} onChange={(donor) => (Object.keys(donor) as (keyof Donor)[]).forEach((name) => form.set(name, donor[name]))} errors={(name) => save.fields[name]} />
         <div className="max-w-xs">

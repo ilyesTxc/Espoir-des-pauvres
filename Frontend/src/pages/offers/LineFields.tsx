@@ -1,4 +1,6 @@
 import type { Named } from "../../api/types";
+import { lineRules } from "../../lib/rules";
+import { useLiveErrors } from "../../lib/useLiveErrors";
 import { Select, TextArea, TextField } from "../../components/ui/fields";
 
 export interface LineValues {
@@ -21,8 +23,13 @@ interface Props {
 }
 
 /** The fields of one line of an offer (new offer, added line, corrected line). */
-export function LineFields({ value, onChange, categories, errors }: Props) {
-  const set = (name: keyof LineValues) => (event: { target: { value: string } }) => onChange({ ...value, [name]: event.target.value });
+export function LineFields({ value, onChange, categories, errors: server }: Props) {
+  const live = useLiveErrors(lineRules, value, (name) => server(name as keyof LineValues));
+  const errors = live.errors;
+  const set = (name: keyof LineValues) => (event: { target: { value: string } }) => {
+    live.touch(name);
+    onChange({ ...value, [name]: event.target.value });
+  };
   return (
     <div className="grid gap-4 sm:grid-cols-3">
       <Select label="Category" empty="Choose…" options={categories.map((c) => ({ value: c.id, label: c.name }))} value={value.category} onChange={set("category")} errors={errors("category")} />

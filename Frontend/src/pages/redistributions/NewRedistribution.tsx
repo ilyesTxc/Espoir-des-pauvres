@@ -7,6 +7,8 @@ import { Button } from "../../components/ui/Button";
 import { ErrorBanner, FormError, QueryView } from "../../components/ui/feedback";
 import { CheckboxGroup, Select, TextField } from "../../components/ui/fields";
 import { Card, PageHeader } from "../../components/ui/layout";
+import { UnsavedDialog } from "../../components/ui/UnsavedDialog";
+import { useUnsavedWarning } from "../../lib/useUnsavedWarning";
 
 interface FieldSpec {
   name: string;
@@ -72,9 +74,13 @@ function RedistributionForm({ reference, lookups }: { reference: string; lookups
   const [chosen, setChosen] = useState<string>("");
   const [values, setValues] = useState<Record<string, string>>({});
   const [carriers, setCarriers] = useState<number[]>([]);
+  const unsaved = useUnsavedWarning(Object.values(values).some(Boolean) || carriers.length > 0);
   const record = useSubmit<Body, { id: number; message: string }>({
     path: `items/${reference}/redistributions/`,
-    onSuccess: (result) => navigate(`/app/redistributions/${result.id}`),
+    onSuccess: (result) => {
+      unsaved.release();
+      navigate(`/app/redistributions/${result.id}`);
+    },
   });
   const destination = DESTINATIONS.find((d) => d.value === chosen);
   const set = (name: string, value: string) => setValues({ ...values, [name]: value });
@@ -89,6 +95,7 @@ function RedistributionForm({ reference, lookups }: { reference: string; lookups
 
   return (
     <form onSubmit={send} className="flex flex-col gap-6" noValidate>
+      <UnsavedDialog blocker={unsaved.blocker} />
       <fieldset>
         <legend className="mb-2 font-semibold">Destination</legend>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

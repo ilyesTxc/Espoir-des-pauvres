@@ -1,4 +1,6 @@
 import { TextArea, TextField } from "../../components/ui/fields";
+import { donorRules } from "../../lib/rules";
+import { useLiveErrors } from "../../lib/useLiveErrors";
 
 export interface Donor {
   name: string;
@@ -13,8 +15,13 @@ interface Props {
   errors: (name: keyof Donor) => string[] | undefined;
 }
 
-export function DonorFields({ value, onChange, errors }: Props) {
-  const set = (name: keyof Donor) => (event: { target: { value: string } }) => onChange({ ...value, [name]: event.target.value });
+export function DonorFields({ value, onChange, errors: server }: Props) {
+  const live = useLiveErrors(donorRules, value, (name) => server(name as keyof Donor));
+  const errors = live.errors;
+  const set = (name: keyof Donor) => (event: { target: { value: string } }) => {
+    live.touch(name);
+    onChange({ ...value, [name]: event.target.value });
+  };
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <TextField label="Donor's name" value={value.name} onChange={set("name")} errors={errors("name")} />
