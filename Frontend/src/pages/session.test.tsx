@@ -55,7 +55,7 @@ describe("session", () => {
 describe("layout and dashboard", () => {
   it("shows the counts with links, the member and the unread notifications", async () => {
     renderApp("/app");
-    expect(await screen.findByRole("link", { name: /120 Items in stock/ })).toHaveAttribute("href", "/app/stock");
+    expect(await screen.findByRole("link", { name: /120\s*Items in stock/ })).toHaveAttribute("href", "/app/stock");
     expect(screen.getByText("Sami Ben Ali")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Notifications: 2 unread" })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);

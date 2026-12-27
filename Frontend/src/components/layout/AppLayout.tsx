@@ -1,8 +1,6 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { Bell, ChartColumn, Gift, LayoutDashboard, LogOut, Menu, PackageOpen, PanelLeftClose, PanelLeftOpen, Search, Settings, Truck, X, KeyRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { api } from "../../api/client";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
 import type { Me } from "../../api/types";
 import { Button } from "../ui/Button";
 
@@ -42,12 +40,10 @@ function Modules({ me, collapsed }: { me: Me; collapsed: boolean }) {
   );
 }
 
-export function AppLayout({ me }: { me: Me }) {
+export function AppLayout({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const client = useQueryClient();
   const main = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const previous = useRef(pathname);
@@ -63,13 +59,6 @@ export function AppLayout({ me }: { me: Me }) {
     if (drawer) dialog.current?.showModal();
     else dialog.current?.close();
   }, [drawer]);
-
-  const logout = async () => {
-    await api("logout/", { method: "POST" }).catch(() => null);
-    client.clear(); // nothing of this member stays in memory
-    client.setQueryData(["me/"], null);
-    navigate("/app/login");
-  };
 
   return (
     <div className="flex min-h-screen">
@@ -108,7 +97,7 @@ export function AppLayout({ me }: { me: Me }) {
               </span>
             )}
           </Link>
-          <Button onClick={() => void logout()}>
+          <Button onClick={onLogout}>
             <LogOut aria-hidden className="size-4" /> <span className="sr-only sm:not-sr-only">Log out</span>
           </Button>
         </header>

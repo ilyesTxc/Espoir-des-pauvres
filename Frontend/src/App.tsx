@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
-import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
-import { SESSION_ENDED } from "./api/client";
+import { useCallback, useEffect, useState } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router";
+import { api, SESSION_ENDED } from "./api/client";
 import { useApi } from "./api/hooks";
 import type { Me } from "./api/types";
 import { AppLayout } from "./components/layout/AppLayout";
@@ -15,24 +15,36 @@ import { Password } from "./pages/Password";
 function Protected() {
   const me = useApi<Me>("me/");
   const location = useLocation();
-  const navigate = useNavigate();
   const client = useQueryClient();
+  const [ending, setEnding] = useState<"expired" | "logout" | null>(null);
+
+  // Forget everything read for this member; the redirection below then applies.
+  const end = useCallback(
+    (reason: "expired" | "logout") => {
+      setEnding(reason);
+      client.removeQueries({ predicate: (query) => query.queryKey[0] !== "me/" });
+      client.setQueryData(["me/"], null);
+    },
+    [client],
+  );
 
   useEffect(() => {
-    const ended = () => {
-      client.clear();
-      client.setQueryData(["me/"], null);
-      navigate("/app/login", { replace: true, state: { from: location.pathname, expired: true } });
-    };
     // Only when someone was logged in: a first visit is not an ended session.
     if (!me.data) return;
-    window.addEventListener(SESSION_ENDED, ended);
-    return () => window.removeEventListener(SESSION_ENDED, ended);
-  }, [me.data, client, navigate, location.pathname]);
+    const expired = () => end("expired");
+    window.addEventListener(SESSION_ENDED, expired);
+    return () => window.removeEventListener(SESSION_ENDED, expired);
+  }, [me.data, end]);
 
-  if (me.data) return <AppLayout me={me.data} />;
+  const logout = async () => {
+    await api("logout/", { method: "POST" }).catch(() => null);
+    end("logout");
+  };
+
+  if (me.data) return <AppLayout me={me.data} onLogout={() => void logout()} />;
   if (me.data === null || me.error?.status === 401) {
-    return <Navigate to="/app/login" replace state={{ from: location.pathname }} />;
+    const state = ending === "logout" ? {} : { from: location.pathname, expired: ending === "expired" };
+    return <Navigate to="/app/login" replace state={state} />;
   }
   return (
     <main className="mx-auto max-w-md p-6">
