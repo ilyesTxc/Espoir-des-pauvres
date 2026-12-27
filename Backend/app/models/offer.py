@@ -38,6 +38,9 @@ class Offer(Order):
     # no carrier to ask: only the donor confirms.
     transport_needed = models.BooleanField(default=True)
 
+    class Meta:
+        indexes = [models.Index(fields=["status"], name="offer_status_idx")]
+
     def __str__(self) -> str:
         return f"Offer {self.reference} ({self.status})"
 

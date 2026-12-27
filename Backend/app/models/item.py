@@ -37,6 +37,12 @@ class Item(models.Model):
     current_location = models.ForeignKey("app.StorageLocation", on_delete=models.PROTECT)
     line = models.ForeignKey("app.OfferLine", on_delete=models.PROTECT, related_name="items")
 
+    class Meta:
+        indexes = [
+            models.Index(fields=["status"], name="item_status_idx"),
+            models.Index(fields=["current_location", "status"], name="item_location_status_idx"),
+        ]
+
     def __str__(self) -> str:
         return self.reference
 

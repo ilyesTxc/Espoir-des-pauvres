@@ -42,6 +42,7 @@ class HistoryEvent(models.Model):
 
     class Meta:
         ordering = ["date_time", "pk"]
+        indexes = [models.Index(fields=["event_type", "date_time"], name="history_type_date_idx")]
 
     def __str__(self) -> str:
         return f"{self.event_type} on {self.item_id}"

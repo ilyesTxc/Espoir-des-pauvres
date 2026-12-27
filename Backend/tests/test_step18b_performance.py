@@ -5,9 +5,10 @@ import re
 import time
 
 import pytest
+from django.db import connection
 from django.urls import reverse
 
-from app.models import GardeMeubleDeparture, Item
+from app.models import GardeMeubleDeparture, HistoryEvent, Item, Offer, Order
 from app.services import RedistributionService, SearchService, StockService
 from tests.factories import (
     BeneficiaryFactory,
@@ -231,3 +232,22 @@ def test_the_printed_sheets_list_references_in_number_order(browser, sheet):
         ItemFactory(reference=reference, line=line)
     text = text_of(browser.get(reverse(sheet, args=[line.offer.reference])).content)
     assert text.index("REF-9999") < text.index("REF-10000")
+
+
+# ===================================== 5. indexes =========================================
+
+
+@pytest.mark.parametrize(
+    ("model", "columns"),
+    [
+        (Item, ["status"]),
+        (Item, ["current_location_id", "status"]),
+        (Offer, ["status"]),
+        (Order, ["expires_at"]),  # the status of an offer and its expiry are in two tables
+        (HistoryEvent, ["event_type", "date_time"]),
+    ],
+)
+def test_the_filtered_columns_are_indexed(model, columns):
+    with connection.cursor() as cursor:
+        constraints = connection.introspection.get_constraints(cursor, model._meta.db_table)
+    assert columns in [c["columns"] for c in constraints.values() if c["index"]]

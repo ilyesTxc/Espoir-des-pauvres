@@ -25,6 +25,9 @@ class Order(models.Model):
     confirmation_round = models.PositiveSmallIntegerField(default=0)
     # `confirmations` is the reverse side of Confirmation.order (all rounds, kept for history).
 
+    class Meta:
+        indexes = [models.Index(fields=["expires_at"], name="order_expires_at_idx")]
+
     def __str__(self) -> str:
         return f"Order {self.pk}"
 
