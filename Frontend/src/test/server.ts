@@ -10,6 +10,9 @@ export const server = setupServer(
   http.get(url("me/"), () => HttpResponse.json(me)),
   http.get(url("csrf/"), () => HttpResponse.json({})),
   http.get(url("dashboard/"), () => HttpResponse.json({ offers: 3, redistributions: 1, stock: 120, unread: 2 })),
+  http.get(url("statistics/monthly/"), () =>
+    HttpResponse.json({ year: 2026, months: [{ month: 1, name: "January", offers: 4, redistributed: 2 }] }),
+  ),
 );
 
 export const failure = (status: number, error: string, fields: Record<string, string[]> = {}) =>

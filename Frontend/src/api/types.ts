@@ -35,6 +35,11 @@ export interface Dashboard {
   unread: number;
 }
 
+export interface Monthly {
+  year: number;
+  months: { month: number; name: string; offers: number; redistributed: number }[];
+}
+
 export interface Lookups {
   categories: Named[];
   places: Named[];

@@ -18,6 +18,8 @@
   --warning: #805300;
   --danger: #b0261d;
   --neutral: #4a5955;
+  --series-1: #0f8a73;
+  --series-2: #6b45a6;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -37,6 +39,8 @@
     --warning: #efc06a;
     --danger: #ff9e95;
     --neutral: #a8b8b3;
+    --series-1: #1f9e86;
+    --series-2: #8a62c9;
   }
 }
 
@@ -56,6 +60,8 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-neutral: var(--neutral);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
 }
 
 body {

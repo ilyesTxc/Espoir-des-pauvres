@@ -27,11 +27,17 @@ def _row(redistribution) -> dict:
 
 @api("GET")
 def redistributions(request):
-    """The ones waiting for answers first, then the newest."""
+    """The ones waiting for answers first, then the newest. `status`: only those."""
     service = RedistributionService()
+    rows = service.follow_query()
+    wanted = request.GET.get("status", "")
+    if wanted:
+        if wanted not in RedistributionStatus.values:
+            raise ApiError(400, "Unknown status.")
+        rows = rows.filter(status=wanted)
     return paginate(
         request,
-        service.follow_query(),
+        rows,
         many=lambda rows: [_row(r) for r in service.as_destinations(rows)],
     )
 

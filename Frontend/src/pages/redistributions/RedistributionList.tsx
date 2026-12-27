@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from "react-router";
 import { useApi } from "../../api/hooks";
 import type { Page, RedistributionRow } from "../../api/types";
-import { ButtonLink } from "../../components/ui/Button";
+import { Button, ButtonLink } from "../../components/ui/Button";
 import { DataTable, type Column } from "../../components/ui/DataTable";
 import { Badge, QueryView } from "../../components/ui/feedback";
 import { PageHeader } from "../../components/ui/layout";
@@ -17,13 +17,20 @@ const COLUMNS: Column<RedistributionRow>[] = [
 ];
 
 export function RedistributionList() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const waiting = params.get("status") === "AWAITING_CONFIRMATION";
   const list = useApi<Page<RedistributionRow>>(`redistributions/?${params}`);
   return (
     <>
       <PageHeader title="Redistributions">
         <ButtonLink to="/app/search">Choose an item to redistribute</ButtonLink>
       </PageHeader>
+      {waiting && (
+        <p className="flex flex-wrap items-center gap-3">
+          Only those waiting for confirmation.
+          <Button onClick={() => setParams({})}>Show all</Button>
+        </p>
+      )}
       <QueryView query={list}>
         {(data) => (
           <>
