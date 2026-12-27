@@ -225,3 +225,5 @@ __marimo__/
 # Front end (Frontend/)
 node_modules/
 Frontend/dist/
+playwright-report/
+test-results/

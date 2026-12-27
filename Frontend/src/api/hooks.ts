@@ -1,0 +1,69 @@
+/** Reading (useApi) and writing (useSubmit) through the API, with TanStack Query. */
+
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
+import { useToast } from "../components/ui/toast";
+import { api, ApiError, newSubmissionKey } from "./client";
+
+export function useApi<T>(path: string, options: { enabled?: boolean } = {}) {
+  return useQuery<T, ApiError>({
+    queryKey: [path],
+    queryFn: () => api<T>(path),
+    placeholderData: keepPreviousData,
+    enabled: options.enabled,
+  });
+}
+
+interface Submit<TBody, TResult> {
+  path: string | ((body: TBody) => string);
+  method?: "POST" | "PUT" | "DELETE";
+  onSuccess?: (result: TResult, body: TBody) => void;
+}
+
+/**
+ * A form or a button that changes data. `pending` disables the button, `error` carries the
+ * message and the field errors of the server, and the server refuses a second send of the same
+ * form (submission key, renewed after a success).
+ */
+export function useSubmit<TBody = void, TResult extends { message?: string } = { message?: string }>({
+  path,
+  method = "POST",
+  onSuccess,
+}: Submit<TBody, TResult>) {
+  const client = useQueryClient();
+  const toast = useToast();
+  const key = useRef(newSubmissionKey());
+  const sending = useRef(false); // a double click comes before the button is disabled
+  const mutation = useMutation<TResult, ApiError, TBody>({
+    mutationFn: (body) =>
+      api<TResult>(typeof path === "function" ? path(body) : path, {
+        method,
+        body: body ?? {},
+        submissionKey: key.current,
+      }),
+    onSuccess: (result, body) => {
+      key.current = newSubmissionKey();
+      if (result.message) toast(result.message);
+      void client.invalidateQueries();
+      onSuccess?.(result, body);
+    },
+    onError: (error) => {
+      // Someone else changed the data in the meantime: show the current state.
+      if (error.status === 409) void client.invalidateQueries();
+    },
+    onSettled: () => {
+      sending.current = false;
+    },
+  });
+  return {
+    submit: (body: TBody) => {
+      if (sending.current) return;
+      sending.current = true;
+      mutation.mutate(body);
+    },
+    pending: mutation.isPending,
+    error: mutation.error,
+    fields: mutation.error?.fields ?? {},
+    reset: mutation.reset,
+  };
+}

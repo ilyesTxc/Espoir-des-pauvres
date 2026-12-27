@@ -1,0 +1,67 @@
+import { AlertTriangle, Inbox } from "lucide-react";
+import type { ReactNode } from "react";
+import type { ApiError } from "../../api/client";
+import type { Status } from "../../api/types";
+import { Forbidden, NotFound } from "../../pages/errors";
+import { Button } from "./Button";
+
+/** A status: its colour (tone) and always its text. */
+export function Badge({ status }: { status: Status }) {
+  return <span className={`badge badge-${status.tone}`}>{status.label}</span>;
+}
+
+export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border-2 border-danger bg-surface p-4">
+      <AlertTriangle aria-hidden className="size-5 shrink-0 text-danger" />
+      <p className="flex-1 basis-60">{message}</p>
+      {onRetry && <Button onClick={onRetry}>Try again</Button>}
+    </div>
+  );
+}
+
+/** The general message of a refused form (field errors are shown under their fields). */
+export function FormError({ error }: { error: ApiError | null }) {
+  if (!error) return null;
+  // Errors of fields that have no control of their own are not lost.
+  return <ErrorBanner message={error.message} />;
+}
+
+export function EmptyState({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-control p-8 text-center text-muted">
+      <Inbox aria-hidden className="size-8" />
+      <div>{children}</div>
+    </div>
+  );
+}
+
+export function Skeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-3">
+      <span className="sr-only">Loading…</span>
+      {Array.from({ length: rows }, (_, index) => (
+        <div key={index} className="h-8 animate-pulse rounded bg-surface-2" />
+      ))}
+    </div>
+  );
+}
+
+interface Query<T> {
+  data: T | undefined;
+  error: ApiError | null;
+  refetch: () => unknown;
+}
+
+/** The states of a page that reads data: loading, not found, forbidden, unreachable, data. */
+export function QueryView<T>({ query, children }: { query: Query<T>; children: (data: T) => ReactNode }) {
+  const { data, error } = query;
+  if (error?.status === 404) return <NotFound />;
+  if (error?.status === 403) return <Forbidden />;
+  return (
+    <>
+      {error && <ErrorBanner message={error.message} onRetry={() => void query.refetch()} />}
+      {data !== undefined ? children(data) : !error && <Skeleton />}
+    </>
+  );
+}
