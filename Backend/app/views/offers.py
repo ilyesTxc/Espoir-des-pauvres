@@ -101,7 +101,11 @@ def offer_decide(request, reference):
         decision = form.cleaned_data["decision"]
         try:
             with transaction.atomic():  # a transport planned for a refused acceptance is undone
-                details = _details(form.cleaned_data) if decision == OfferDecision.ACCEPT else None
+                details = (
+                    acceptance_details(form.cleaned_data)
+                    if decision == OfferDecision.ACCEPT
+                    else None
+                )
                 OfferService().decide(request.member, offer.pk, decision, details)
         except IncompleteOffer as error:
             for name in error.missing:
@@ -259,7 +263,7 @@ def _decision_form(offer) -> DecisionForm:
     return DecisionForm(initial=initial)
 
 
-def _details(data) -> dict:
+def acceptance_details(data) -> dict:
     """The acceptance details as Offer.accept takes them; a transport is planned when the member
     entered one (its date or carriers)."""
     details = {"transport_needed": data["transport_needed"]}
