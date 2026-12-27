@@ -56,6 +56,7 @@ urlpatterns = [
     # Stock
     path("stock/", stock.stock_by_place, name="stock"),
     path("stock/pdf/", pdf.stock_pdf, name="stock_pdf"),
+    path("stock/places/<int:pk>/pdf/", pdf.stock_place_pdf, name="stock_place_pdf"),
     path("stock/items/<str:reference>/", stock.item_detail, name="item_detail"),
     path("stock/items/<str:reference>/place/", stock.item_move, name="item_move"),
     path("stock/items/<str:reference>/take-back/", stock.item_take_back, name="item_take_back"),

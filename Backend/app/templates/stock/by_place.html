@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-head">
   <h1>Stock by place</h1>
-  <a class="button secondary" href="{% url 'stock_pdf' %}" target="_blank" rel="noopener">{% include "includes/icon.html" with name="print" %}Print as PDF</a>
+  <a class="button secondary" href="{% url 'stock_pdf' %}" target="_blank" rel="noopener">{% include "includes/icon.html" with name="print" %}Print all places as PDF</a>
   <p class="lead">Items present: in stock, reserved for a redistribution, or at a dépôt-vente.</p>
 </div>
 {% if places %}
@@ -17,6 +17,7 @@
   <div class="place-head">
     <h2 id="place-{{ place.pk }}-title">{{ place.name }}</h2>
     <p class="note">{% if place.kind %}{{ place.kind|label:"location" }} · {% endif %}{{ row.count }} item{{ row.count|pluralize }}</p>
+    <a class="button secondary small" href="{% url 'stock_place_pdf' place.pk %}" target="_blank" rel="noopener" aria-label="Print {{ place.name }} as PDF">{% include "includes/icon.html" with name="print" %}Print this place</a>
   </div>
   {% if items %}
   <div class="scroll">

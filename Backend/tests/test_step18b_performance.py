@@ -351,3 +351,39 @@ def test_the_home_page_counts_the_waiting_redistributions_in_the_database(
     monkeypatch.setattr(RedistributionService, "to_follow", load_everything)
     with django_assert_max_num_queries(3):
         assert counts()["redistributions"] == 2
+
+
+# ================================ one stock PDF per place =================================
+
+
+def test_every_place_of_the_stock_page_has_its_print_button(browser):
+    places = [StorageLocationFactory(), StorageLocationFactory()]
+    ItemFactory(current_location=places[0])
+    html = browser.get(reverse("stock")).content.decode()
+    for place in places:  # an empty place too
+        assert f'href="{reverse("stock_place_pdf", args=[place.pk])}"' in html
+    assert f'href="{reverse("stock_pdf")}"' in html  # the whole stock stays
+
+
+def test_the_pdf_of_a_place_lists_only_its_present_items(browser):
+    north, south = StorageLocationFactory(name="North"), StorageLocationFactory(name="South")
+    category = CategoryFactory()
+    for reference in ("REF-10000", "REF-9999"):
+        ItemFactory(reference=reference, category=category, current_location=north)
+    ItemFactory(reference="REF-0001", current_location=south)
+    ItemFactory(reference="REF-0002", current_location=north, status="LEFT")
+    response = browser.get(reverse("stock_place_pdf", args=[north.pk]))
+    assert response["Content-Type"] == "application/pdf"
+    assert f'filename="stock-place-{north.pk}.pdf"' in response["Content-Disposition"]
+    text = text_of(response.content)
+    assert "North" in text and "South" not in text
+    assert "REF-0001" not in text and "REF-0002" not in text
+    assert text.index("REF-9999") < text.index("REF-10000")
+
+
+def test_the_pdf_of_a_place_is_for_members_and_known_places(browser, client):
+    assert browser.get(reverse("stock_place_pdf", args=[999_999])).status_code == 404
+    client.logout()
+    place = StorageLocationFactory()
+    response = client.get(reverse("stock_place_pdf", args=[place.pk]))
+    assert response.status_code == 302 and reverse("login") in response.url

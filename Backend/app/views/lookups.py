@@ -2,7 +2,7 @@
 
 from django.http import Http404
 
-from app.models import Item, Offer, Redistribution
+from app.models import Item, Offer, Redistribution, StorageLocation
 from app.services import OfferService, RedistributionService, StockService
 
 
@@ -18,6 +18,13 @@ def item_or_404(reference) -> Item:
         return StockService().get_item(reference)
     except Item.DoesNotExist:
         raise Http404("Unknown item.") from None
+
+
+def place_or_404(pk) -> StorageLocation:
+    try:
+        return StorageLocation.objects.get(pk=pk)
+    except StorageLocation.DoesNotExist:
+        raise Http404("Unknown storage place.") from None
 
 
 def redistribution_or_404(pk) -> Redistribution:

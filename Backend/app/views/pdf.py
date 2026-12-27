@@ -12,7 +12,12 @@ from app.models import Item
 from app.models.item import BY_REFERENCE
 from app.services import PdfService, StockService
 from app.views.access import member_required
-from app.views.lookups import item_or_404, offer_or_404, redistribution_or_404
+from app.views.lookups import (
+    item_or_404,
+    offer_or_404,
+    place_or_404,
+    redistribution_or_404,
+)
 
 
 @never_cache
@@ -60,6 +65,15 @@ def item_pdf(request, reference):
 @member_required
 def stock_pdf(request):
     return pdf_response(PdfService().stock_sheet(StockService().stock_by_place()), "stock")
+
+
+@never_cache
+@member_required
+def stock_place_pdf(request, pk):
+    """The stock of one place (much shorter to make than the whole stock)."""
+    place = place_or_404(pk)
+    stock = [(place, list(StockService().items_at(place)))]
+    return pdf_response(PdfService().stock_sheet(stock), f"stock-place-{pk}")
 
 
 @never_cache
