@@ -33,7 +33,10 @@ export function useSubmit<TBody = void, TResult extends { message?: string } = {
   const client = useQueryClient();
   const toast = useToast();
   const key = useRef(newSubmissionKey());
-  const sending = useRef(false); // a double click comes before the button is disabled
+  // A double click comes before the button is disabled, or after a fast server has answered:
+  // the same data is not sent while sending, nor again right after its success.
+  const sending = useRef(false);
+  const done = useRef({ body: "", at: -Infinity });
   const mutation = useMutation<TResult, ApiError, TBody>({
     mutationFn: (body) =>
       api<TResult>(typeof path === "function" ? path(body) : path, {
@@ -43,6 +46,7 @@ export function useSubmit<TBody = void, TResult extends { message?: string } = {
       }),
     onSuccess: (result, body) => {
       key.current = newSubmissionKey();
+      done.current = { body: JSON.stringify(body) ?? "", at: performance.now() };
       if (result.message) toast(result.message);
       void client.invalidateQueries();
       onSuccess?.(result, body);
@@ -57,7 +61,8 @@ export function useSubmit<TBody = void, TResult extends { message?: string } = {
   });
   return {
     submit: (body: TBody) => {
-      if (sending.current) return;
+      const again = (JSON.stringify(body) ?? "") === done.current.body;
+      if (sending.current || (again && performance.now() - done.current.at < 1000)) return;
       sending.current = true;
       mutation.mutate(body);
     },

@@ -9,6 +9,10 @@ import { ErrorBanner, Skeleton } from "./components/ui/feedback";
 import { Dashboard } from "./pages/Dashboard";
 import { Forbidden, NotFound } from "./pages/errors";
 import { Login } from "./pages/Login";
+import { EditOffer } from "./pages/offers/EditOffer";
+import { NewOffer } from "./pages/offers/NewOffer";
+import { OfferDetail } from "./pages/offers/OfferDetail";
+import { OfferList } from "./pages/offers/OfferList";
 import { Password } from "./pages/Password";
 
 /** The pages of a logged-in member; anyone else is sent to the login page. */
@@ -66,6 +70,10 @@ export function App() {
       <Route path="/app/login" element={<Login />} />
       <Route path="/app" element={<Protected />}>
         <Route index element={<Dashboard />} />
+        <Route path="offers" element={<OfferList />} />
+        <Route path="offers/new" element={<NewOffer />} />
+        <Route path="offers/:reference" element={<OfferDetail />} />
+        <Route path="offers/:reference/edit" element={<EditOffer />} />
         <Route path="password" element={<Password />} />
         <Route path="*" element={<NotFound />} />
       </Route>
