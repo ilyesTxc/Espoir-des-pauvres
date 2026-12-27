@@ -1,20 +1,52 @@
 # Étape 5: validation
 
-## Results of the runs (2026-12-27)
+## Results of the runs (2026-12-27, after Step 20)
 
 | Check | Result |
 | --- | --- |
-| `pytest` on MySQL | 1,533 passed, 13 `perf` tests left out |
-| `pytest` on SQLite | 1,529 passed, 4 skipped (row locks) |
+| `pytest` on MySQL | 1,548 passed, 13 `perf` tests left out |
+| `pytest` on SQLite | 1,544 passed, 4 skipped (row locks) |
 | `pytest -m perf` | 13 passed |
 | `ruff check`, `ruff format --check`, `bandit` | clean |
 | `check --deploy --fail-level WARNING`, `makemigrations --check` | no issue, no change |
 | `npm run lint`, `npm run build` | clean |
-| `npm test` (Vitest, React Testing Library, MSW) | 45 passed |
-| `npm run e2e` (Playwright, Chromium) | 18 passed |
+| `npm test` (Vitest, React Testing Library, MSW) | 74 passed |
+| `npm run e2e` (Playwright, Chromium) | 24 passed |
 | `npm audit` | 0 vulnerabilities |
 
 The CI workflow was extended but has not run: nothing was pushed.
+
+The CI workflow was not changed by Step 20.
+
+## Home page (Lighthouse 12, desktop preset)
+
+| Category | Score |
+| --- | --- |
+| Performance | 100 |
+| Accessibility | 100 |
+
+First and largest contentful paint 0.7 s, total blocking time 0 ms, layout shift 0. Measured against
+Django's development server on the same machine (no compression, no network delay).
+
+## Step 20 requirements
+
+| Asked | Proof |
+| --- | --- |
+| Public home page, no sign-up, logged-in variant | `home.test.tsx`, `e2e/home.spec.ts` |
+| Transitions cut under reduced motion | `motion.test.tsx`, `home.test.tsx`, `dashboard.test.tsx` |
+| Polling, paused when hidden, confirmation toast | `poll.test.tsx`, `e2e/interactive.spec.ts`, `test_step20_background_reads.py` |
+| Instant search, chips, address | `stock.test.tsx`, `e2e/interactive.spec.ts`, `tests/api/test_stock.py` |
+| Command palette and shortcuts | `palette.test.tsx`, `e2e/interactive.spec.ts` |
+| Dashboard cards and chart | `dashboard.test.tsx`, `tests/api/test_dashboard_figures.py` |
+| Statistics drill-down | `other.test.tsx`, `tests/api/test_statistics_lists.py` (each list has the size of its bar) |
+| Item timeline | `stock.test.tsx`, `tests/api/test_stock.py` |
+| Live validation, unsaved warning, 409 dialog | `forms.test.tsx` |
+| Optimistic read marks | `notifications.test.tsx` |
+| Empty states, offline banner | type of `EmptyState` (next step required), `offline.test.tsx` |
+| Result on the confirmation page | `other.test.tsx`, `design.spec.ts` |
+
+The 13 Gherkin scenarios still pass. New endpoints on 10,020 items (SQLite): `statistics/monthly/`
+21 ms, `statistics/details/` 7 ms.
 
 ## Response time with more than 10,000 items
 

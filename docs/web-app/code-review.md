@@ -48,3 +48,24 @@ Review of the generated code for functional errors, validation errors, robustnes
   is refused (409) in the Django pages and the API.
 - An administrator can no longer deactivate their own account or the last active administrator.
 - The edit page of the web application no longer fills its form from an earlier visit's cache.
+
+## Step 20
+
+### Findings corrected
+
+| Finding | Fix | Found by | Test |
+| --- | --- | --- | --- |
+| **Security.** A page polling every 30 s would have renewed the session for ever (`SESSION_SAVE_EVERY_REQUEST`): a forgotten screen would stay logged in. | Background reads carry `X-Background: 1`; the session middleware does not save for them. | reading `settings.py` before writing the poll | `test_step20_background_reads.py` |
+| The hidden table of the monthly chart made the phone page scroll sideways (a table ignores `width: 1px`). | The wrapper is hidden instead. | `design.spec.ts` | same |
+| The API imported `app.models`. | Through `app/forms.py`. | `test_architecture.py` | same |
+
+### Findings not corrected
+
+| Finding | Why, and what it would take |
+| --- | --- |
+| The place and status filters of the search rebuild `SearchResults` from two of its private attributes. | No change to services was allowed. A criterion in `SearchService` would be cleaner. |
+| The JavaScript is one file (465 kB, 145 kB compressed): a visitor of the home page downloads the member application too. | Lighthouse still scores 100 on the measured setup. Splitting it is a few `lazy()` calls, if the network is slow. |
+| The unsaved-changes warning covers the offer, line and redistribution forms, not the decision, the administration or the password forms. | Those named by the brief; the others are short. |
+| After an hour without activity, the next poll sends the member to the login page even in the middle of typing; the text is lost. | It was already lost at the next save. A draft kept in the browser would change this, and would keep personal data there. |
+| The lists by category match the category's name: two categories with one name would share a list. | The figures are given by name; matching by key needs the service to return it. |
+| Lists (offers, redistributions) and the item sheet are not polled. | Not asked: notifications, detail pages and dashboard are. |

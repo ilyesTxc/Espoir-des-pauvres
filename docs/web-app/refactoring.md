@@ -125,3 +125,12 @@ const form = useFields(EMPTY);
 - **The four destinations and their fields are listed in the front end**
   (`NewRedistribution.tsx`), as in the Django page. What is required is checked by the server only.
   The list of search operators is repeated too.
+
+## Step 20
+
+| Smell or need | Correction |
+| --- | --- |
+| The menu list was inside the layout, and the command palette needs it too | `components/layout/modules.ts` |
+| A reload button and a message separate on each correction form | one `SaveError` (dialog on 409, banner otherwise) |
+| The API imported a model to list storage places | `storage_places()` in `app/forms.py`; found by the architecture test |
+| Two pages with their own inline drawing of a history or an empty list | `Timeline`, and `EmptyState` with a required next step |

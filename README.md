@@ -127,6 +127,11 @@ Then open `http://localhost:8000/app/` (web application) or `http://localhost:80
 pages). The demo accounts are `admin` (administrator) and `member`; their password is the value
 of `DEMO_PASSWORD`, `demo-password-1` when it is not set (`seed_demo` prints it).
 
+`/app/` is the public home page of the association; members log in from it and reach the dashboard at
+`/app/dashboard`. In the application, `Ctrl+K` (`Cmd+K`) goes to a page or a reference and `?` lists
+the shortcuts. Open pages read again every 30 s without keeping the session alive. The contact
+details of the home page are placeholders in `Frontend/src/config/site.ts`.
+
 **Development**, with automatic reload, in two terminals:
 
 ```

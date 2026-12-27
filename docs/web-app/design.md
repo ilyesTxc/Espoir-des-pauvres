@@ -77,3 +77,63 @@ The design was written before the code and is kept as it was. What changed while
 | `Layout`, `RequireMember`, `RequireAdmin` | `AppLayout`, `Protected` and `AdminOnly` (in `App.tsx`) |
 | `StatusBadge`, `Field` | `Badge`; `TextField`, `TextArea`, `Select`, `Checkbox`, `CheckboxGroup` |
 | | Added: `useFields`, `QueryView`, `DownloadLink`, `BarChart`, `ItemTable`, `ConfirmationTable` |
+
+## Step 20: public home page and interactivity
+
+The domain is unchanged; everything is in the two presentation layers.
+
+### Addresses
+
+| Address | Page | Who |
+| --- | --- | --- |
+| `/app/` | home page of the association | everyone |
+| `/app/login` | log in | everyone |
+| `/app/dashboard` and the other pages under `/app/` | the application (dashboard moved from `/app/`) | members |
+| `/confirm/<token>` | answer to a personal link | the party |
+
+`/` is still the Django home page.
+
+### New in the API (all read only, members only)
+
+| Endpoint or parameter | Gives |
+| --- | --- |
+| `statistics/monthly/?year=` | offers received and items gone, month by month |
+| `statistics/details/?year=&section=&row=` | the list behind one bar, 50 a page |
+| `search/?place=&status=` | two more filters |
+| `redistributions/?status=` | only those of one status |
+| `lookups/` | also `storage_places`, `item_statuses` |
+| `items/<ref>/` history | also `kind` and the `confirmation` of an entry |
+| header `X-Background: 1` on a GET | the session is read and not renewed |
+
+The queries behind the bars are in `app/statistics_lists.py`: the API may not import the models.
+
+### New modules of the front end
+
+| Module | Role |
+| --- | --- |
+| `pages/home/` | home page; `LiveFigures` is a placeholder that shows nothing |
+| `config/site.ts` | contact details (placeholders) |
+| `api/usePoll` | reads again every 30 s, not while the tab is hidden |
+| `api/useMarkRead` | optimistic "mark as read", undone on refusal |
+| `components/layout/CommandPalette` | Ctrl+K / Cmd+K and "?" |
+| `components/ui/Timeline`, `MonthlyChart`, `ResultMark`, `EmptyBox` | drawings in SVG |
+| `components/ui/SaveError`, `UnsavedDialog`, `OfflineBanner` | conflict, unsaved form, server unreachable |
+| `lib/useReveal`, `useCountUp`, `useDebounced`, `useAnswerToasts`, `useLiveErrors`, `rules` | behaviour |
+
+### A live update
+
+```mermaid
+sequenceDiagram
+    actor Donor
+    participant Page as Offer page (member)
+    participant API
+    Donor->>API: POST confirmations/<token>/confirm/
+    loop every 30 s, tab visible
+        Page->>API: GET offers/<ref>/ (X-Background: 1)
+        API-->>Page: the offer, session not renewed
+    end
+    Page->>Page: badge lights up, "The donor confirmed"
+```
+
+The router is now a data router (`createBrowserRouter`), which is what allows asking before an
+unsaved form is left.
