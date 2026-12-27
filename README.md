@@ -47,7 +47,9 @@ Three layers, plus two external services.
 
 ```mermaid
 flowchart TD
+    A[Browser: web application, React] --> J2[JSON API: app/api]
     B[Browser: HTML pages, confirmation page] --> V[Presentation layer]
+    J2 --> S
     V --> S[Business layer: services]
     S --> D[Data layer: classes mapped to tables by the ORM]
     D --> DB[(PostgreSQL or MySQL)]
@@ -79,17 +81,20 @@ classDiagram
 ## Project structure
 
 ```
-app/
-  models/      Order, Offer, OfferLine, Confirmation, Item, Redistribution, ...
-  services/    auth, offer, confirmation, stock, redistribution,
-               search, statistics, backup
-tests/         unit tests taken from the Gherkin scenarios
-docs/          specification, diagrams, AI usage notes
+Backend/
+  app/models/     Order, Offer, OfferLine, Confirmation, Item, Redistribution, ...
+  app/services/   auth, offer, confirmation, stock, redistribution,
+                  search, statistics, backup
+  app/views/      the Django pages
+  app/api/        the JSON API of the web application
+  tests/          unit, web and API tests, the Gherkin scenarios
+Frontend/         the web application (React, TypeScript), its tests in src/ and e2e/
+docs/             specification, AI usage notes, web-app/ (design, review, validation)
 ```
 
 ## Technology
 
-Python with Django or Flask (to be decided), PostgreSQL or MySQL, HTML and CSS in the browser, HTTPS for all communication.
+Python with Django, MySQL (SQLite for tests and the demo), a JSON API, React with TypeScript and Tailwind in the browser (Django template pages are kept beside it), HTTPS for all communication.
 
 ## Getting started
 
@@ -107,6 +112,51 @@ ruff check . && ruff format --check .
 `python manage.py ...` reads its settings from `Backend/.env`: copy `.env.example` to `.env` and set
 `DEBUG=1` on a development machine. In production set `DEBUG=0`, a long random `SECRET_KEY` and
 `ALLOWED_HOSTS` (see `.env.example`). `pytest` needs no `.env`.
+
+### The web application
+
+One command shows the whole application with demo data, on a throw-away SQLite database
+(development only; needs Python, Node 22 and npm):
+
+```
+cd Backend
+./run_demo.sh --reset        # builds Frontend/, creates the demo data, serves everything
+```
+
+Then open `http://localhost:8000/app/` (web application) or `http://localhost:8000` (Django
+pages). The demo accounts are `admin` (administrator) and `member`; their password is the value
+of `DEMO_PASSWORD`, `demo-password-1` when it is not set (`seed_demo` prints it).
+
+**Development**, with automatic reload, in two terminals:
+
+```
+cd Backend  && DEBUG=1 python manage.py runserver 8000
+cd Frontend && npm install && npm run dev      # http://localhost:5173/app/
+```
+
+The Vite server passes `/api` to Django, so the browser sees one origin and the session and CSRF
+cookies work as in production.
+
+**Production**: build the application, then let Django and the web server serve it.
+
+```
+cd Frontend && npm ci && npm run build
+cd ../Backend && python manage.py collectstatic --noinput
+```
+
+Django answers `/app/...` and `/confirm/<token>` with the built `index.html`; the web server
+serves `/static/` from `Backend/staticfiles` (the application's files are in `static/spa/`).
+To send the confirmation links to the page of the web application, set
+`CONFIRMATION_LINK_BASE_URL=https://<your host>/confirm/` (by default they open the Django page).
+
+**Tests of the web application**, in `Frontend/`:
+
+```
+npm run lint
+npm test                              # components and pages, the API mocked
+npx playwright install chromium       # once
+npm run e2e                           # the Gherkin scenarios in a browser, on the demo data
+```
 
 ### Production variables
 
