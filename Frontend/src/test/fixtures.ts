@@ -8,6 +8,8 @@ export const page = <T,>(results: T[], extra: object = {}) => ({ results, page: 
 export const lookups: Lookups = {
   categories: [{ id: 1, name: "Furniture" }],
   places: [{ id: 2, name: "Garde-meuble Tunis" }],
+  storage_places: [{ id: 2, name: "Garde-meuble Tunis" }, { id: 5, name: "Dépôt-vente Carthage" }],
+  item_statuses: [{ value: "IN_STOCK", label: "In stock" }, { value: "RESERVED", label: "Reserved" }],
   carriers: [{ id: 3, name: "Ali Carrier" }],
   vehicles: [{ id: 4, name: "123 TUN 4567" }],
   shops: [{ id: 5, name: "Dépôt-vente Carthage" }],

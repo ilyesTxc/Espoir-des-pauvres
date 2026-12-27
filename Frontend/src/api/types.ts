@@ -38,6 +38,8 @@ export interface Dashboard {
 export interface Lookups {
   categories: Named[];
   places: Named[];
+  storage_places: Named[];
+  item_statuses: { value: string; label: string }[];
   carriers: Named[];
   vehicles: Named[];
   shops: Named[];

@@ -80,3 +80,35 @@ describe("search", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("needs a number");
   });
 });
+
+describe("instant search", () => {
+  const results = () => page([item]);
+
+  it("searches 300 ms after the typing stops, once", async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get(url("search/"), ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get("keywords") ?? "");
+        return HttpResponse.json(results());
+      }),
+    );
+    const { user } = renderApp("/app/search");
+    await user.type(await screen.findByLabelText("Keywords"), "oak");
+    expect(asked).toEqual([]);
+    expect(await screen.findByRole("table", { name: "Items found" })).toBeInTheDocument();
+    expect(asked).toEqual(["oak"]);
+    expect(screen.getByTestId("address").textContent).toContain("keywords=oak");
+  });
+
+  it("shows the filters of the address as chips, removed one by one", async () => {
+    server.use(http.get(url("search/"), () => HttpResponse.json(results())));
+    const { user } = renderApp("/app/search?category=1&place=5&status=RESERVED&p-TOTAL_FORMS=0&p-INITIAL_FORMS=0");
+    await user.click(await screen.findByRole("button", { name: "Remove the filter Place: Dépôt-vente Carthage" }));
+    const address = () => screen.getByTestId("address").textContent;
+    expect(address()).not.toContain("place=");
+    expect(address()).toContain("status=RESERVED");
+    expect(screen.getByRole("button", { name: "Remove the filter Status: Reserved" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Remove the filter Category: Furniture" }));
+    expect(address()).toContain("category=&");
+  });
+});

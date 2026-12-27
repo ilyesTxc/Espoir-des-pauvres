@@ -143,7 +143,7 @@ def test_the_lookups_take_a_fixed_number_of_queries(api, django_assert_max_num_q
     for _ in range(5):
         CategoryFactory()
         complete_offer()
-    with django_assert_max_num_queries(12):
+    with django_assert_max_num_queries(13):
         data = api.get("/api/lookups/").json()
     assert set(data) == {
         "categories",
@@ -153,5 +153,7 @@ def test_the_lookups_take_a_fixed_number_of_queries(api, django_assert_max_num_q
         "shops",
         "beneficiaries",
         "requesters",
+        "storage_places",
+        "item_statuses",
     }
     assert len(data["categories"]) == 10 and data["places"][0]["name"]

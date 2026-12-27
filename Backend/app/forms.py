@@ -63,6 +63,11 @@ def parse_properties(text: str) -> dict:
     return properties
 
 
+def storage_places():
+    """Every place an item can be at (garde-meubles and dépôt-ventes)."""
+    return StorageLocation.objects.order_by("name", "pk")
+
+
 def garde_meubles():
     return StorageLocation.objects.filter(kind=LocationKind.GARDE_MEUBLE).order_by("name")
 

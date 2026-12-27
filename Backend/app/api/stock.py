@@ -6,6 +6,7 @@ from app.api.http import ApiError, api, body, paginate, valid
 from app.enums import ItemStatus
 from app.forms import MoveForm, SearchForm, TakeBackForm
 from app.services import RedistributionService, SearchService, StockService
+from app.services.search_service import PRESENT, SearchResults
 from app.views import pdf
 from app.views.lookups import item_or_404
 from app.views.pagination import PAGE_SIZE
@@ -84,7 +85,26 @@ def search(request):
     if properties.is_bound and not properties.is_valid():
         raise ApiError(400, "The properties of the search are not valid.")
     found = SearchService().search(form.criteria(properties))
+    narrow = _narrowing(request)
+    if narrow:  # the service has no such criterion and stays unchanged: its query is narrowed
+        found = SearchResults(found._items.filter(**narrow), found._conditions)
     return paginate(request, found, out.item_row)
+
+
+def _narrowing(request) -> dict:
+    """`place` (a storage place) and `status` (of a present item), the other filters of the web
+    application's search."""
+    place, status = request.GET.get("place", ""), request.GET.get("status", "")
+    narrow = {}
+    if place:
+        if not (place.isascii() and place.isdigit() and len(place) < 10):
+            raise ApiError(400, "Unknown storage place.")
+        narrow["current_location_id"] = int(place)
+    if status:
+        if status not in PRESENT:
+            raise ApiError(400, "Unknown status.")
+        narrow["status"] = status
+    return narrow
 
 
 @api("GET")

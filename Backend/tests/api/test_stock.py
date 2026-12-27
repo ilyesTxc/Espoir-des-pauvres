@@ -103,6 +103,22 @@ def test_search_reads_one_page_in_a_fixed_number_of_queries(api, django_assert_m
     assert (data["count"], data["pages"], len(data["results"])) == (55, 2, 50)
 
 
+def test_search_narrowed_to_a_place_and_a_status(api, django_assert_max_num_queries):
+    shop = StorageLocationFactory(name="Shop")
+    here = ItemFactory(current_location=shop, status=ItemStatus.RESERVED, properties={"width": 2})
+    ItemFactory(current_location=shop, properties={"width": 2})
+    ItemFactory(status=ItemStatus.RESERVED, properties={"width": 2})
+    narrowed = f"place={shop.pk}&status=RESERVED"
+    wide = "p-TOTAL_FORMS=1&p-INITIAL_FORMS=0&p-0-name=width&p-0-operator=%3E&p-0-value=1"
+    for query in (narrowed, f"{narrowed}&{wide}"):
+        with django_assert_max_num_queries(10):
+            data = api.get(f"/api/search/?{query}").json()
+        assert [i["reference"] for i in data["results"]] == [here.reference]
+    assert api.get(f"/api/search/?place={shop.pk}").json()["count"] == 2
+    for wrong in ("place=x", "status=LEFT", "status=other"):
+        assert api.get(f"/api/search/?{wrong}").status_code == 400
+
+
 def test_a_wrong_search_is_refused(api):
     query = "p-TOTAL_FORMS=1&p-INITIAL_FORMS=0&p-0-name=width&p-0-operator=%3E&p-0-value=wide"
     response = api.get(f"/api/search/?{query}")

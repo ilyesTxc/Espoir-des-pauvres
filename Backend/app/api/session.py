@@ -15,8 +15,11 @@ from app.forms import (
     GardeMeubleForm,
     SearchForm,
     garde_meubles,
+    storage_places,
 )
+from app.labels import label
 from app.services import AuthService, NotificationService
+from app.services.search_service import PRESENT
 from app.views.auth import LoginForm, PasswordForm
 from app.views.pages import counts
 
@@ -95,4 +98,10 @@ def lookups(request):
         "requesters": DirectGiftForm.base_fields["requester"],
     }
     choices = {name: _choices(field.queryset) for name, field in fields.items()}
-    return {**choices, "places": _choices(garde_meubles())}
+    return {
+        **choices,
+        "places": _choices(garde_meubles()),
+        # The filters of the search: every place an item can be at, and its possible states.
+        "storage_places": _choices(storage_places()),
+        "item_statuses": [{"value": s.value, "label": label(s, "item")} for s in PRESENT],
+    }
