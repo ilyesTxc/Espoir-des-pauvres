@@ -3,6 +3,7 @@
 from django.urls import path, re_path
 
 from app.api import (
+    administration,
     http,
     notifications,
     offers,
@@ -51,6 +52,19 @@ urlpatterns = [
     path("notifications/", notifications.notifications),
     path("notifications/read/", notifications.read_all),
     path("notifications/<int:pk>/read/", notifications.read),
+    # Administration
+    path("administration/accounts/", administration.accounts),
+    path("administration/accounts/<int:pk>/", administration.account),
+    path("administration/accounts/<int:pk>/deactivate/", administration.deactivate),
+    path("administration/accounts/<int:pk>/reactivate/", administration.reactivate),
+    path("administration/accounts/<int:pk>/password/", administration.account_password),
+    path("administration/reference/", administration.reference_kinds),
+    path("administration/reference/<slug:kind>/", administration.reference_list),
+    path("administration/reference/<slug:kind>/<int:pk>/", administration.reference_item),
+    path("administration/annual-report/", administration.annual_report),
+    path("administration/backups/", administration.backups),
+    path("administration/backups/<int:pk>/download/", administration.backup_download),
+    path("administration/backups/<int:pk>/restore/", administration.restore),
     # Anything else under /api/ is unknown (never the HTML 404 page).
     re_path(r"^.*$", lambda request: http.error_response(404, "Unknown address.")),
 ]
