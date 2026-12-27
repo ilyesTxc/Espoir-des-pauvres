@@ -35,3 +35,23 @@ export const offer: OfferDetail = {
   can_correct: true,
   documents: [{ label: "Print as PDF", url: "/api/offers/O-2026-001/pdf/tracking/" }],
 };
+
+export const item = {
+  reference: "REF-0001",
+  category: "Furniture",
+  description: "oak table",
+  place: "Garde-meuble Tunis",
+  status: status("IN_STOCK", "In stock", "success"),
+};
+
+export const itemDetail = {
+  ...item,
+  entry_date: "2026-03-02",
+  offer: "O-2026-001",
+  properties: { width: 1.2 },
+  history: [{ id: 1, date_time: "2026-03-05T10:30:00+01:00", type: "Change of place", description: "From A to B", by: "Sami" }],
+  can_move: true,
+  can_redistribute: true,
+  can_take_back: false,
+  pdf_url: "/api/items/REF-0001/pdf/",
+};

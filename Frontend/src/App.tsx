@@ -14,6 +14,9 @@ import { NewOffer } from "./pages/offers/NewOffer";
 import { OfferDetail } from "./pages/offers/OfferDetail";
 import { OfferList } from "./pages/offers/OfferList";
 import { Password } from "./pages/Password";
+import { Item } from "./pages/stock/Item";
+import { SearchPage } from "./pages/stock/SearchPage";
+import { Stock } from "./pages/stock/Stock";
 
 /** The pages of a logged-in member; anyone else is sent to the login page. */
 function Protected() {
@@ -74,6 +77,9 @@ export function App() {
         <Route path="offers/new" element={<NewOffer />} />
         <Route path="offers/:reference" element={<OfferDetail />} />
         <Route path="offers/:reference/edit" element={<EditOffer />} />
+        <Route path="stock" element={<Stock />} />
+        <Route path="stock/items/:reference" element={<Item />} />
+        <Route path="search" element={<SearchPage />} />
         <Route path="password" element={<Password />} />
         <Route path="*" element={<NotFound />} />
       </Route>

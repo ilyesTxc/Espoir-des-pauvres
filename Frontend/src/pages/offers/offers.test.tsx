@@ -53,7 +53,7 @@ describe("offers list", () => {
   it("has an empty state", async () => {
     server.use(http.get(url("offers/"), () => HttpResponse.json(page([], { filter: "to-process", filters }))));
     renderApp("/app/offers");
-    expect(await screen.findByText("No offer to show.")).toBeInTheDocument();
+    expect(await screen.findByText(/No offer to process/)).toBeInTheDocument();
   });
 });
 

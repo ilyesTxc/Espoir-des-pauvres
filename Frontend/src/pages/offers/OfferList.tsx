@@ -53,7 +53,7 @@ export function OfferList() {
                 <Button type="submit">Search</Button>
               </form>
             </div>
-            <DataTable caption="Offers" columns={COLUMNS} rows={data.results} rowKey={(o) => o.reference} empty="No offer to show." />
+            <DataTable caption="Offers" columns={COLUMNS} rows={data.results} rowKey={(o) => o.reference} empty={data.filter === "to-process" ? "No offer to process. Refused, expired and received offers stay in the database for the statistics: choose another filter to see them." : "No offer."} />
             <Pagination page={data.page} pages={data.pages} count={data.count} />
           </>
         )}
