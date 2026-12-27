@@ -1,16 +1,17 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useApi, useSubmit } from "../../api/hooks";
-import type { Account, Page } from "../../api/types";
+import type { Account, Page, Status } from "../../api/types";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { DataTable } from "../../components/ui/DataTable";
-import { FormError, QueryView } from "../../components/ui/feedback";
+import { Badge, FormError, QueryView } from "../../components/ui/feedback";
 import { Checkbox, TextField } from "../../components/ui/fields";
 import { Card, PageHeader } from "../../components/ui/layout";
 import { Pagination } from "../../components/ui/Pagination";
 import { formatDateTime } from "../../lib/format";
 import { AdminNav } from "./AdminNav";
+import { useFields } from "../../lib/useFields";
 
 type Values = Record<string, string | boolean>;
 
@@ -24,21 +25,17 @@ function AccountForm({ path, method, fields, initial, submitLabel, onDone, admin
   onDone?: () => void;
   admin?: boolean;
 }) {
-  const [values, setValues] = useState(initial);
+  const form = useFields(initial);
   const save = useSubmit<Values>({
     path,
     method,
     onSuccess: () => {
-      setValues(initial);
+      form.reset();
       onDone?.();
     },
   });
-  const send = (event: FormEvent) => {
-    event.preventDefault();
-    save.submit(values);
-  };
   return (
-    <form onSubmit={send} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={form.onSubmit(save.submit)} className="flex flex-col gap-4" noValidate>
       <FormError error={save.error} />
       <div className="grid gap-4 sm:grid-cols-2">
         {fields.map(({ name, label, type = "text" }) => (
@@ -47,13 +44,12 @@ function AccountForm({ path, method, fields, initial, submitLabel, onDone, admin
             label={label}
             type={type}
             autoComplete={type === "password" ? "new-password" : "off"}
-            value={String(values[name] ?? "")}
-            onChange={(e) => setValues({ ...values, [name]: e.target.value })}
+            {...form.bind(name)}
             errors={save.fields[name]}
           />
         ))}
       </div>
-      {admin && <Checkbox label="Administrator" checked={Boolean(values.is_admin)} onChange={(e) => setValues({ ...values, is_admin: e.target.checked })} errors={save.fields.is_admin} />}
+      {admin && <Checkbox label="Administrator" checked={Boolean(form.values.is_admin)} onChange={(e) => form.set("is_admin", e.target.checked)} errors={save.fields.is_admin} />}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" pending={save.pending}>
           {submitLabel}
@@ -63,6 +59,10 @@ function AccountForm({ path, method, fields, initial, submitLabel, onDone, admin
     </form>
   );
 }
+
+// Accounts have no status in the API: a flag, shown as the other states are.
+const ACTIVE: Status = { value: "active", label: "Active", tone: "success" };
+const DEACTIVATED: Status = { value: "deactivated", label: "Deactivated", tone: "neutral" };
 
 const DETAILS = [
   { name: "full_name", label: "Full name" },
@@ -95,7 +95,7 @@ export function Accounts() {
                 { header: "Username", cell: (a) => a.username },
                 { header: "Full name", cell: (a) => a.full_name },
                 { header: "Role", cell: (a) => (a.is_admin ? "Administrator" : "Member") },
-                { header: "State", cell: (a) => <span className={`badge badge-${a.is_active ? "success" : "neutral"}`}>{a.is_active ? "Active" : "Deactivated"}</span> },
+                { header: "State", cell: (a) => <Badge status={a.is_active ? ACTIVE : DEACTIVATED} /> },
                 { header: "Last login", cell: (a) => formatDateTime(a.last_login) },
                 {
                   header: "Actions",

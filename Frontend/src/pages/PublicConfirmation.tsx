@@ -11,6 +11,7 @@ import { ErrorBanner, FormError, Skeleton } from "../components/ui/feedback";
 import { TextArea, TextField } from "../components/ui/fields";
 import { Card, Facts, PageHeader } from "../components/ui/layout";
 import { formatDate, formatDateTime } from "../lib/format";
+import { useFields } from "../lib/useFields";
 
 type Result = { outcome: string; message: string };
 
@@ -84,18 +85,14 @@ function Delivery({ base, onDone }: { base: string; onDone: (message: string) =>
 }
 
 function Sale({ base, onDone }: { base: string; onDone: (message: string) => void }) {
-  const [values, setValues] = useState({ sale_date: "", paid_amount: "" });
-  const sell = useSubmit<typeof values, Result>({ path: `${base}sale/`, onSuccess: (r) => onDone(r.message) });
-  const send = (event: FormEvent) => {
-    event.preventDefault();
-    sell.submit(values);
-  };
+  const form = useFields({ sale_date: "", paid_amount: "" });
+  const sell = useSubmit<typeof form.values, Result>({ path: `${base}sale/`, onSuccess: (r) => onDone(r.message) });
   return (
     <Card title="Sale">
       <FormError error={sell.error} />
-      <form onSubmit={send} className="flex flex-col gap-4" noValidate>
-        <TextField label="Sale date" type="date" value={values.sale_date} onChange={(e) => setValues({ ...values, sale_date: e.target.value })} errors={sell.fields.sale_date} />
-        <TextField label="Amount paid back (DT)" type="number" step="0.001" inputMode="decimal" value={values.paid_amount} onChange={(e) => setValues({ ...values, paid_amount: e.target.value })} errors={sell.fields.paid_amount} />
+      <form onSubmit={form.onSubmit(sell.submit)} className="flex flex-col gap-4" noValidate>
+        <TextField label="Sale date" type="date" {...form.bind("sale_date")} errors={sell.fields.sale_date} />
+        <TextField label="Amount paid back (DT)" type="number" step="0.001" inputMode="decimal" {...form.bind("paid_amount")} errors={sell.fields.paid_amount} />
         <Button type="submit" variant="primary" className="min-h-16 text-xl" pending={sell.pending}>
           Confirm the sale
         </Button>

@@ -1,5 +1,5 @@
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useApi, useSubmit } from "../../api/hooks";
 import type { Line, Lookups, OfferDetail } from "../../api/types";
 import { Button } from "../../components/ui/Button";
@@ -7,11 +7,12 @@ import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { FormError } from "../../components/ui/feedback";
 import { Card } from "../../components/ui/layout";
 import { EMPTY_LINE, LineFields, type LineValues } from "./LineFields";
+import { useFields } from "../../lib/useFields";
 
 /** The form of an added line (`line` null) or of a corrected one. */
 function LineForm({ reference, line, onDone }: { reference: string; line: Line | null; onDone: () => void }) {
   const lookups = useApi<Lookups>("lookups/");
-  const [values, setValues] = useState<LineValues>(
+  const form = useFields<LineValues>(() =>
     line
       ? {
           category: line.category ? String(line.category.id) : "",
@@ -27,14 +28,10 @@ function LineForm({ reference, line, onDone }: { reference: string; line: Line |
     method: line ? "PUT" : "POST",
     onSuccess: onDone,
   });
-  const send = (event: FormEvent) => {
-    event.preventDefault();
-    save.submit(values);
-  };
   return (
-    <form onSubmit={send} className="flex flex-col gap-4 rounded-lg border border-control p-4" noValidate>
+    <form onSubmit={form.onSubmit(save.submit)} className="flex flex-col gap-4 rounded-lg border border-control p-4" noValidate>
       <FormError error={save.error} />
-      <LineFields value={values} onChange={setValues} categories={lookups.data?.categories ?? []} errors={(name) => save.fields[name]} />
+      <LineFields value={form.values} onChange={(line) => (Object.keys(line) as (keyof LineValues)[]).forEach((name) => form.set(name, line[name]))} categories={lookups.data?.categories ?? []} errors={(name) => save.fields[name]} />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" pending={save.pending}>
           {line ? "Save the line" : "Add the line"}

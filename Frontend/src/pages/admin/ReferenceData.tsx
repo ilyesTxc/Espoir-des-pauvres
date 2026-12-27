@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useApi, useSubmit } from "../../api/hooks";
 import type { FieldSpec, ReferenceElement, ReferenceList } from "../../api/types";
@@ -10,6 +10,7 @@ import { Select, TextArea, TextField } from "../../components/ui/fields";
 import { Card, PageHeader } from "../../components/ui/layout";
 import { Pagination } from "../../components/ui/Pagination";
 import { AdminNav } from "./AdminNav";
+import { useFields } from "../../lib/useFields";
 
 interface Kind {
   key: string;
@@ -26,29 +27,24 @@ function ElementForm({ path, method, fields, initial, submitLabel, onDone }: {
   submitLabel: string;
   onDone?: () => void;
 }) {
-  const [values, setValues] = useState(initial);
+  const form = useFields(initial);
   const save = useSubmit<Record<string, string>>({
     path,
     method,
     onSuccess: () => {
-      setValues(initial);
+      form.reset();
       onDone?.();
     },
   });
-  const send = (event: FormEvent) => {
-    event.preventDefault();
-    save.submit(values);
-  };
   return (
-    <form onSubmit={send} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={form.onSubmit(save.submit)} className="flex flex-col gap-4" noValidate>
       <FormError error={save.error} />
       {fields.map((field) => {
         const props = {
           label: field.label,
           required: field.required,
-          value: values[field.name] ?? "",
+          ...form.bind(field.name),
           errors: save.fields[field.name],
-          onChange: (e: { target: { value: string } }) => setValues({ ...values, [field.name]: e.target.value }),
         };
         if (field.type === "select") return <Select key={field.name} {...props} options={field.choices} />;
         if (field.type === "textarea") return <TextArea key={field.name} {...props} />;
