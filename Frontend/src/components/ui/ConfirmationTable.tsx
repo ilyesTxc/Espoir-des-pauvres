@@ -15,5 +15,5 @@ const COLUMNS: Column<Confirmation>[] = [
 
 /** The answers asked from the parties of an order (offer or redistribution). */
 export function ConfirmationTable({ caption, rows }: { caption: string; rows: Confirmation[] }) {
-  return <DataTable caption={caption} columns={COLUMNS} rows={rows} rowKey={(c) => c.id} empty="No confirmation asked yet." />;
+  return <DataTable caption={caption} columns={COLUMNS} rows={rows} rowKey={(c) => c.id} empty="No confirmation asked yet." next={{ label: "See the offers to process", to: "/app/offers" }} />;
 }

@@ -81,6 +81,7 @@ function Sheet({ offer }: { offer: Offer }) {
             rows={offer.items}
             rowKey={(item) => item.reference}
             empty="No item."
+            next={{ label: "See the stock", to: "/app/stock" }}
             columns={[
               { header: "Reference", cell: (i) => <Link className="link" to={`/app/stock/items/${i.reference}`}>{i.reference}</Link> },
               { header: "Description", cell: (i) => i.description },

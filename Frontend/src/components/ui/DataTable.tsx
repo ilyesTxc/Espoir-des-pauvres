@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { EmptyState } from "./feedback";
+import { EmptyState, type Next } from "./feedback";
 
 export interface Column<T> {
   header: string;
@@ -13,11 +13,13 @@ interface Props<T> {
   rows: T[];
   rowKey: (row: T) => string | number;
   empty: string;
+  /** Where to go from the empty list. */
+  next: Next;
 }
 
 /** A table with a sticky header, numbers on the right and a message when there is nothing. */
-export function DataTable<T>({ caption, columns, rows, rowKey, empty }: Props<T>) {
-  if (rows.length === 0) return <EmptyState>{empty}</EmptyState>;
+export function DataTable<T>({ caption, columns, rows, rowKey, empty, next }: Props<T>) {
+  if (rows.length === 0) return <EmptyState next={next}>{empty}</EmptyState>;
   return (
     <div role="region" aria-label={caption} tabIndex={0} className="max-h-[70vh] overflow-auto rounded-lg border border-line">
       <table className="w-full border-collapse text-left">

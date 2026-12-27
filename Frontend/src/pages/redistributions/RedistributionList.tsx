@@ -34,7 +34,7 @@ export function RedistributionList() {
       <QueryView query={list}>
         {(data) => (
           <>
-            <DataTable caption="Redistributions" columns={COLUMNS} rows={data.results} rowKey={(r) => r.id} empty="No redistribution." />
+            <DataTable caption="Redistributions" columns={COLUMNS} rows={data.results} rowKey={(r) => r.id} empty="No redistribution." next={{ label: "Choose an item to redistribute", to: "/app/search" }} />
             <Pagination page={data.page} pages={data.pages} count={data.count} />
           </>
         )}

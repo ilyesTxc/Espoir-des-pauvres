@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { OfflineBanner } from "./components/ui/OfflineBanner";
 import { ToastProvider } from "./components/ui/toast";
 
 export function createQueryClient() {
@@ -20,7 +21,10 @@ export function Providers({ children, client }: { children: ReactNode; client?: 
   const [queryClient] = useState(() => client ?? createQueryClient());
   return (
     <QueryClientProvider client={queryClient}>
-      <ToastProvider>{children}</ToastProvider>
+      <ToastProvider>
+        <OfflineBanner />
+        {children}
+      </ToastProvider>
     </QueryClientProvider>
   );
 }

@@ -95,6 +95,7 @@ function List({ kind }: { kind: string }) {
             rows={data.results}
             rowKey={(e) => e.id}
             empty="Nothing recorded yet."
+            next={{ label: "Back to the accounts", to: "/app/administration" }}
             columns={[
               { header: "Name", cell: (e) => e.label },
               {

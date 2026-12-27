@@ -15,6 +15,11 @@ export const UNREACHABLE = "The server cannot be reached. Check your connection 
 /** Fired when the server says the member is no longer logged in (session of one hour). */
 export const SESSION_ENDED = "session-ended";
 
+/** Fired after each request: whether the API could be reached. */
+export const SERVER_REACHABLE = "server-reachable";
+
+const reachable = (yes: boolean) => window.dispatchEvent(new CustomEvent(SERVER_REACHABLE, { detail: yes }));
+
 interface Options {
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
@@ -30,14 +35,19 @@ function csrfToken(): string {
 }
 
 async function send(path: string, init: RequestInit): Promise<Response> {
+  let response: Response;
   try {
-    return await fetch(new URL(`/api/${path}`, window.location.origin), {
+    response = await fetch(new URL(`/api/${path}`, window.location.origin), {
       credentials: "same-origin",
       ...init,
     });
   } catch {
+    reachable(false);
     throw new ApiError(0, UNREACHABLE);
   }
+  // 502 to 504: a proxy answering for a server that is down.
+  reachable(response.status < 502 || response.status > 504);
+  return response;
 }
 
 /** The error of a refused answer; a session that ended is announced to the whole application. */

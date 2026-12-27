@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router";
 import { useApi, useSubmit } from "../../api/hooks";
 import type { ItemDetail, Lookups } from "../../api/types";
 import { Button, ButtonLink, DownloadLink } from "../../components/ui/Button";
-import { Badge, FormError, QueryView } from "../../components/ui/feedback";
+import { Badge, EmptyState, FormError, QueryView } from "../../components/ui/feedback";
 import { Select } from "../../components/ui/fields";
 import { Card, Facts, PageHeader } from "../../components/ui/layout";
 import { Timeline } from "../../components/ui/Timeline";
@@ -49,7 +49,7 @@ function PlaceForm({ path, title, label, button, empty }: MoveProps) {
 }
 
 function History({ events }: { events: ItemDetail["history"] }) {
-  if (events.length === 0) return <p className="text-muted">Nothing happened to this item since it entered the stock.</p>;
+  if (events.length === 0) return <EmptyState next={{ label: "Search the stock", to: "/app/search" }}>Nothing happened to this item since it entered the stock.</EmptyState>;
   return <Timeline events={events} />;
 }
 

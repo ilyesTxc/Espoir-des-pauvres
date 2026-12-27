@@ -1,9 +1,11 @@
-import { AlertTriangle, Inbox } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { Link } from "react-router";
 import type { ApiError } from "../../api/client";
 import type { Status } from "../../api/types";
 import { Forbidden, NotFound } from "../../pages/errors";
 import { Button } from "./Button";
+import { EmptyBox } from "./EmptyBox";
 
 /** A status: its colour (tone) and always its text. It lights up when it changes on screen. */
 export function Badge({ status }: { status: Status }) {
@@ -32,11 +34,20 @@ export function FormError({ error }: { error: ApiError | null }) {
   return <ErrorBanner message={error.message} />;
 }
 
-export function EmptyState({ children }: { children: ReactNode }) {
+/** What to do next from an empty list. */
+export interface Next {
+  label: string;
+  to: string;
+}
+
+export function EmptyState({ children, next }: { children: ReactNode; next: Next }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-control p-8 text-center text-muted">
-      <Inbox aria-hidden className="size-8" />
-      <div>{children}</div>
+    <div className="expand flex flex-col items-center gap-3 rounded-lg border border-dashed border-control p-8 text-center text-muted">
+      <EmptyBox />
+      <p>{children}</p>
+      <Link className="link min-h-11 content-center font-semibold" to={next.to}>
+        {next.label}
+      </Link>
     </div>
   );
 }

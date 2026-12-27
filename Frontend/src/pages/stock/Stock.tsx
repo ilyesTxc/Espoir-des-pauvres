@@ -18,7 +18,7 @@ export function Stock() {
       <QueryView query={stock}>
         {(data) => (
           <>
-            {data.places.length === 0 && <EmptyState>No storage place recorded yet.</EmptyState>}
+            {data.places.length === 0 && <EmptyState next={{ label: "See the offers to process", to: "/app/offers" }}>No storage place recorded yet.</EmptyState>}
             {data.places.map((place) => (
               <Card key={place.id} title={`${place.name} (${place.count})`}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -26,7 +26,7 @@ export function Stock() {
                   <DownloadLink href={place.pdf_url}>Print {place.name} (PDF)</DownloadLink>
                 </div>
                 {place.shown ? (
-                  <ItemTable caption={`Items at ${place.name}`} rows={place.items} empty="No item at this place." />
+                  <ItemTable caption={`Items at ${place.name}`} rows={place.items} empty="No item at this place." next={{ label: "See the offers to process", to: "/app/offers" }} />
                 ) : place.count === 0 ? (
                   <p className="text-muted">No item at this place.</p>
                 ) : (

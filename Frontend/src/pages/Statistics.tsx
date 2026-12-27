@@ -55,7 +55,7 @@ function BehindBar({ query, onClose }: { query: string; onClose: () => void }) {
         <Button onClick={onClose}>Close the list</Button>
       </div>
       {results.length === 0 ? (
-        <EmptyState>Nothing behind this figure.</EmptyState>
+        <EmptyState next={{ label: "Record a new offer", to: "/app/offers/new" }}>Nothing behind this figure.</EmptyState>
       ) : (
         <ul className="list-enter flex flex-col gap-1">
           {results.map((entry) => (
@@ -93,6 +93,7 @@ function Section({ year, section }: { year: number; section: Figures["sections"]
           rows={section.rows}
           rowKey={(cells) => String(cells[0])}
           empty="No data for this year."
+          next={{ label: "Record a new offer", to: "/app/offers/new" }}
         />
         {section.bars.length > 0 && <BarChart bars={section.bars} selected={row} onSelect={section.clickable ? (index) => setRow(index === row ? null : index) : undefined} />}
       </div>

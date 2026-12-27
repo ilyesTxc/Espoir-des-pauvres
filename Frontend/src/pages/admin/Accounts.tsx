@@ -91,6 +91,7 @@ export function Accounts() {
               rows={data.results}
               rowKey={(a) => a.id}
               empty="No account."
+              next={{ label: "Back to the dashboard", to: "/app/dashboard" }}
               columns={[
                 { header: "Username", cell: (a) => a.username },
                 { header: "Full name", cell: (a) => a.full_name },

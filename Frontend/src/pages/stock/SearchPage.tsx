@@ -64,7 +64,7 @@ function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
   );
 }
 
-export function SearchPage() {
+function Search() {
   const [params, setParams] = useSearchParams();
   const lookups = useApi<Lookups>("lookups/");
   const searched = params.has("p-TOTAL_FORMS");
@@ -161,7 +161,7 @@ export function SearchPage() {
             <Skeleton />
           ) : (
             <>
-              <ItemTable caption="Items found" rows={results.data.results} empty="No item found" withPlace />
+              <ItemTable caption="Items found" rows={results.data.results} empty="No item found" next={{ label: "Start a new search", to: "/app/search?new=1" }} withPlace />
               <Pagination page={results.data.page} pages={results.data.pages} count={results.data.count} />
             </>
           )}
@@ -169,4 +169,10 @@ export function SearchPage() {
       )}
     </>
   );
+}
+
+export function SearchPage() {
+  const [params] = useSearchParams();
+  // "Start a new search" empties the form as well as the address.
+  return <Search key={params.has("new") ? "new" : "search"} />;
 }

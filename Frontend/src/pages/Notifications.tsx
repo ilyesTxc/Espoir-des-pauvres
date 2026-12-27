@@ -1,19 +1,19 @@
 import { useSearchParams } from "react-router";
-import { useApi, useSubmit } from "../api/hooks";
+import { useApi } from "../api/hooks";
+import { useMarkRead } from "../api/useMarkRead";
 import type { Notice, Notifications as Panel } from "../api/types";
 import { Button } from "../components/ui/Button";
 import { DataTable } from "../components/ui/DataTable";
-import { EmptyState, FormError, QueryView } from "../components/ui/feedback";
+import { EmptyState, QueryView } from "../components/ui/feedback";
 import { Card, PageHeader } from "../components/ui/layout";
 import { Pagination } from "../components/ui/Pagination";
 import { formatDateTime } from "../lib/format";
 
 function Notices({ notices }: { notices: Notice[] }) {
-  const read = useSubmit<Notice>({ path: (notice) => `notifications/${notice.id}/read/` });
-  if (notices.length === 0) return <EmptyState>No notification.</EmptyState>;
+  const read = useMarkRead();
+  if (notices.length === 0) return <EmptyState next={{ label: "Back to the dashboard", to: "/app/dashboard" }}>No notification.</EmptyState>;
   return (
     <>
-      <FormError error={read.error} />
       <ul className="list-enter flex flex-col gap-3">
         {notices.map((notice) => (
           <li key={notice.id} className={`flex flex-col gap-1 rounded-lg border p-3 ${notice.read ? "border-line" : "border-primary border-l-4"}`}>
@@ -26,7 +26,7 @@ function Notices({ notices }: { notices: Notice[] }) {
               <time dateTime={notice.created_at}>{formatDateTime(notice.created_at)}</time>
             </p>
             {!notice.read && (
-              <Button className="self-start" onClick={() => read.submit(notice)} aria-label={`Mark as read: ${notice.title}`}>
+              <Button className="self-start" onClick={() => read.mutate(notice.id)} aria-label={`Mark as read: ${notice.title}`}>
                 Mark as read
               </Button>
             )}
@@ -40,7 +40,7 @@ function Notices({ notices }: { notices: Notice[] }) {
 export function Notifications() {
   const [params] = useSearchParams();
   const panel = useApi<Panel>(`notifications/?${params}`);
-  const readAll = useSubmit({ path: "notifications/read/" });
+  const readAll = useMarkRead();
   return (
     <>
       <PageHeader title="Notifications" />
@@ -54,6 +54,7 @@ export function Notifications() {
                 rows={data.pending}
                 rowKey={(n) => n.id}
                 empty="No link to pass on."
+                next={{ label: "See the offers to process", to: "/app/offers" }}
                 columns={[
                   { header: "Name", cell: (n) => n.party },
                   { header: "Notice", cell: (n) => n.title },
@@ -64,7 +65,7 @@ export function Notifications() {
             </Card>
             <Card title="Notices">
               {data.unread > 0 && (
-                <Button className="self-start" pending={readAll.pending} onClick={() => readAll.submit()}>
+                <Button className="self-start" onClick={() => readAll.mutate(null)}>
                   Mark all as read
                 </Button>
               )}

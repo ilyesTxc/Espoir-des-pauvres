@@ -39,6 +39,7 @@ export function Backups() {
               rows={data.results}
               rowKey={(b) => b.id}
               empty="No backup yet."
+              next={{ label: "Print the annual report", to: "/app/administration/annual-report" }}
               columns={[
                 { header: "Date", cell: (b) => formatDateTime(b.created_at) },
                 { header: "Kind", cell: (b) => b.kind },
