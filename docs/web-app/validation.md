@@ -4,13 +4,13 @@
 
 | Check | Result |
 | --- | --- |
-| `pytest` on MySQL | 1,513 passed, 13 `perf` tests left out |
-| `pytest` on SQLite | 1,511 passed, 2 skipped (row locks) |
+| `pytest` on MySQL | 1,533 passed, 13 `perf` tests left out |
+| `pytest` on SQLite | 1,529 passed, 4 skipped (row locks) |
 | `pytest -m perf` | 13 passed |
 | `ruff check`, `ruff format --check`, `bandit` | clean |
 | `check --deploy --fail-level WARNING`, `makemigrations --check` | no issue, no change |
 | `npm run lint`, `npm run build` | clean |
-| `npm test` (Vitest, React Testing Library, MSW) | 42 passed |
+| `npm test` (Vitest, React Testing Library, MSW) | 45 passed |
 | `npm run e2e` (Playwright, Chromium) | 18 passed |
 | `npm audit` | 0 vulnerabilities |
 
@@ -50,7 +50,7 @@ The 13 scenarios of `docs/gherkin-traceability.md` pass through the web applicat
 | FR06 Backup and annual report | `tests/test_step13_backup.py`, `tests/api/test_administration.py` (restore, report) | Met |
 | FR07 Record every offer | `tests/api/test_offers.py::test_record_an_offer`, `offers.test.tsx` | Met |
 | FR08 Traceability | `tests/api/test_stock.py::test_the_item_sheet_has_its_history`, `redistribution.spec.ts` | Met |
-| FR09 Authentication and accounts | `login.spec.ts`, `tests/api/test_session.py`, `test_administration.py` | Met |
+| FR09 Authentication and accounts | `login.spec.ts`, `tests/api/test_session.py`, `test_administration.py`, `tests/test_step19_account_safeguards.py` | Met |
 | FR10 Shuttle sheets | `tests/api/test_offers.py::test_the_documents_are_pdfs`, `test_redistributions.py` | Met |
 | FR11 A4 PDF export | `tests/test_step11_pdf.py`, `downloads.spec.ts` | Met |
 | FR12 Double verification | `verification.spec.ts`, `redistribution.spec.ts` | Met |
@@ -61,7 +61,7 @@ The 13 scenarios of `docs/gherkin-traceability.md` pass through the web applicat
 | Requirement | Proof | Result |
 | --- | --- | --- |
 | Consistent, responsive web interface | `design.spec.ts`: every page at 375 and 1440 px, no sideways scroll, WCAG A/AA by axe in both themes | Met (automatic checks; no user testing) |
-| Online help page | None, neither in the Django pages nor in the application | **Not met** |
+| Online help page | `/app/help`, from the top bar: a few lines per module and a short FAQ; `session.test.tsx`, `design.spec.ts` | Met in the web application (the Django pages have none) |
 | Recent browsers | Browser tests in Chromium only | Partly: Firefox and Edge not tested |
 | Intranet, HTTPS | No external font or CDN; `check --deploy`; `tests/test_step07b_security_settings.py` | Met |
 | Python, Django, MySQL | Unchanged | Met |
@@ -69,11 +69,12 @@ The 13 scenarios of `docs/gherkin-traceability.md` pass through the web applicat
 | Usable with basic office skills | Labels, inline errors, confirmations before irreversible actions | Not tested with users |
 | Answers under 2 seconds | `search.spec.ts`, `tests/test_step19_performance.py` | Met (conditions above) |
 | Security (authentication, hashing, roles, sessions, OWASP) | `test_access.py`, `test_session.py`, `code-review.md` | Met for the checks listed; no penetration test |
-| Concurrency without data conflicts | Row locks (`test_step06_stock.py`, `test_step08_redistributions.py`) | Partly: two corrections of one record, the last wins |
+| Concurrency without data conflicts | Row locks (`test_step06_stock.py`, `test_step08_redistributions.py`); versions of offers and lines (`test_step19_optimistic_locking.py`) | Met for offers and their lines; accounts and reference lists: the last save still wins |
 | Availability in working hours | A matter of hosting | Not testable here |
 | Traceability that cannot be deleted | `tests/test_step06_stock.py` (history is append-only) | Met |
 | Links personal, single-use, expiring | `tests/test_step03_confirmation.py`, `verification.spec.ts` "Expired link" | Met |
-| Personal data: members only, limited period | `test_access.py`, `test_confirmation.py` | Partly: no retention period is implemented |
+| Personal data: members only | `test_access.py`, `test_confirmation.py` | Met |
+| Personal data: kept for a limited period | None: nothing removes the data of donors and beneficiaries | **Not met, waiting for the client** (how long, and what happens then) |
 
 ## Screenshots
 

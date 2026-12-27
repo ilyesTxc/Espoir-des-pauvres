@@ -37,8 +37,14 @@ Review of the generated code for functional errors, validation errors, robustnes
 
 | Finding | Why, and what it would take |
 | --- | --- |
-| **Concurrent edits: the last one wins.** Two members correcting the same offer, account or reference element overwrite each other without warning. Changes of state (decide, receive, redistribute, move, answer) are safe: the server locks the row and refuses with 409, and the page reloads the data. | The Django pages behave the same. Detecting it needs a version field on the models, which this step may not change. |
+| **Concurrent edits of accounts and reference lists: the last one wins.** Offers in progress and their lines are now protected by a version (409); changes of state were already safe (row lock). | The team asked for the records members correct, at least offers. The same field could be added to the other models. |
 | No `Content-Security-Policy` header. | Never set by this project; it also concerns the Django pages. Worth adding in the web server. |
 | The token of a confirmation link is part of its address, so it appears in the access logs of the server. | Same as the Django page. Links are single-use and expire after 7 days. |
-| An administrator can deactivate their own account. | Existing behaviour of `AuthService`. |
 | The pending links of the notification panel and the lookups are not paginated. | As the existing page and forms. |
+
+## Corrected after the team's answers
+
+- Two corrections of one offer or line no longer overwrite each other: a save from an older version
+  is refused (409) in the Django pages and the API.
+- An administrator can no longer deactivate their own account or the last active administrator.
+- The edit page of the web application no longer fills its form from an earlier visit's cache.
