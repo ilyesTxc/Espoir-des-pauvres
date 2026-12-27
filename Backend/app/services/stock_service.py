@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.enums import ItemStatus
 from app.models import Item, StorageLocation
 
 
@@ -19,11 +20,19 @@ class StockService:
         return location.items_in_stock()
 
     def stock_by_place(self) -> list[tuple[StorageLocation, list[Item]]]:
-        """The stock grouped by place: every place with its items, places by name."""
-        return [
-            (location, list(location.items_in_stock()))
-            for location in StorageLocation.objects.order_by("name", "pk")
-        ]
+        """The stock grouped by place: every place with its items, places by name. Two queries,
+        whatever the number of places."""
+        places = list(StorageLocation.objects.order_by("name", "pk"))
+        found = {place.pk: [] for place in places}
+        items = (
+            Item.objects.exclude(status=ItemStatus.LEFT)
+            .select_related("category", "current_location")
+            .order_by("category__name", "reference")
+        )
+        for item in items:
+            if item.current_location_id in found:  # a place added since the first query
+                found[item.current_location_id].append(item)
+        return [(place, found[place.pk]) for place in places]
 
     def change_place(self, member, reference: str, location: StorageLocation) -> Item:
         """Move an item to another place (written in its history). See Item.move_to."""

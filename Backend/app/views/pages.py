@@ -2,8 +2,9 @@
 
 from django.shortcuts import render
 
-from app.enums import RedistributionStatus
-from app.services import OfferService, RedistributionService, StockService
+from app.enums import ItemStatus, RedistributionStatus
+from app.models import Item
+from app.services import OfferService, RedistributionService
 from app.views.access import member_required
 
 # The modules of the menu (README): page name -> title and what the page offers.
@@ -32,7 +33,7 @@ def counts() -> dict[str, int]:
     waiting = RedistributionStatus.AWAITING_CONFIRMATION
     return {
         "offers": OfferService().offers_to_process().count(),
-        "stock": sum(len(items) for _, items in StockService().stock_by_place()),
+        "stock": Item.objects.exclude(status=ItemStatus.LEFT).count(),
         "redistributions": sum(
             1 for r in RedistributionService().to_follow() if r.status == waiting
         ),

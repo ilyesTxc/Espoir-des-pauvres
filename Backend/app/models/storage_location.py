@@ -23,5 +23,6 @@ class StorageLocation(models.Model):
         return (
             Item.objects.filter(current_location=self)
             .exclude(status=ItemStatus.LEFT)
+            .select_related("category", "current_location")
             .order_by("category__name", "reference")
         )
