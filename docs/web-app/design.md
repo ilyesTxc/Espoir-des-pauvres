@@ -64,3 +64,16 @@ others are the Django pages, which stay.
 | A party confirms through the public link | ![confirm](diagrams/seq-confirm.png) ([source](diagrams/seq-confirm.mmd)) |
 | Redistribute an item | ![redistribute](diagrams/seq-redistribute.png) ([source](diagrams/seq-redistribute.mmd)) |
 | Search | ![search](diagrams/seq-search.png) ([source](diagrams/seq-search.mmd)) |
+
+## As built (differences from this design)
+
+The design was written before the code and is kept as it was. What changed while building:
+
+| In the design | In the code |
+| --- | --- |
+| `api/client`: `get`, `post`, `put`, `del` | `api(path, {method, body, submissionKey})` and `download(path)` |
+| `useMe` | `useApi<Me>("me/")`, no separate hook |
+| `useSubmit`: `busy` | `useSubmit`: `pending`, `error`, `fields` |
+| `Layout`, `RequireMember`, `RequireAdmin` | `AppLayout`, `Protected` and `AdminOnly` (in `App.tsx`) |
+| `StatusBadge`, `Field` | `Badge`; `TextField`, `TextArea`, `Select`, `Checkbox`, `CheckboxGroup` |
+| | Added: `useFields`, `QueryView`, `DownloadLink`, `BarChart`, `ItemTable`, `ConfirmationTable` |
