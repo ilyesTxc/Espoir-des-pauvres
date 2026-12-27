@@ -6,6 +6,7 @@ from app.api import (
     http,
     offers,
     session,
+    stock,
 )
 
 urlpatterns = [
@@ -25,6 +26,15 @@ urlpatterns = [
     path("offers/<str:reference>/lines/<int:pk>/", offers.line),
     path("offers/<str:reference>/receipt/", offers.receipt),
     path("offers/<str:reference>/pdf/<str:kind>/", offers.document),
+    # Stock and search
+    path("stock/", stock.stock),
+    path("stock/pdf/", stock.stock_pdf),
+    path("stock/places/<int:pk>/pdf/", stock.place_pdf),
+    path("items/<str:reference>/", stock.item),
+    path("items/<str:reference>/place/", stock.place),
+    path("items/<str:reference>/take-back/", stock.take_back),
+    path("items/<str:reference>/pdf/", stock.item_pdf),
+    path("search/", stock.search),
     # Anything else under /api/ is unknown (never the HTML 404 page).
     re_path(r"^.*$", lambda request: http.error_response(404, "Unknown address.")),
 ]

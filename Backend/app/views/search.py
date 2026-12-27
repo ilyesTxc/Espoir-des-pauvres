@@ -16,7 +16,7 @@ def search(request):
     present (rule of SearchService)."""
     sent = bool(request.GET)
     form = SearchForm(request.GET if sent else None)
-    properties = _property_rows(request.GET)
+    properties = property_rows(request.GET)
     results = page = None
     if sent and form.is_valid() and (not properties.is_bound or properties.is_valid()):
         try:
@@ -28,7 +28,7 @@ def search(request):
     return render(request, "search/search.html", context)
 
 
-def _property_rows(query) -> PropertyFormSet:
+def property_rows(query) -> PropertyFormSet:
     """The property rows of the form. A shared address may carry only some criteria (e.g.
     ?keywords=chaise): the rows are then not bound."""
     return PropertyFormSet(query if "p-TOTAL_FORMS" in query else None, prefix="p")
