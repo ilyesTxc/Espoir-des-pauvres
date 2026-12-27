@@ -320,3 +320,40 @@ def test_searching_changes_nothing():
     item.refresh_from_db()
     assert item.status == ItemStatus.IN_STOCK
     assert list(item.history()) == []
+
+
+# ============================== narrowing the results (Step 20) ===========================
+
+
+def test_results_are_narrowed_to_a_place_and_a_status():
+    shop = ConsignmentShopFactory()
+    here = ItemFactory(current_location=shop, status=ItemStatus.RESERVED, properties={"w": 2})
+    other_status = ItemFactory(current_location=shop, properties={"w": 2})
+    elsewhere = ItemFactory(status=ItemStatus.RESERVED, properties={"w": 2})
+    ItemFactory(current_location=shop, status=ItemStatus.RESERVED, properties={"w": 0})
+    for criteria in (None, {"properties": [("w", ">", 0)]}):
+        results = search.search(criteria)
+        both = results.narrowed(place=shop.pk, status=ItemStatus.RESERVED)
+        assert here in both and other_status not in both and elsewhere not in both
+        assert here in results.narrowed(place=shop.pk) and other_status in results.narrowed(
+            place=shop.pk
+        )
+        assert elsewhere in results.narrowed(status=ItemStatus.RESERVED)
+    wide = search.search({"properties": [("w", ">", 1)]}).narrowed(
+        place=shop.pk, status=ItemStatus.RESERVED
+    )
+    assert refs(wide) == [here.reference] and len(wide) == 1 and refs(wide[:50]) == refs(wide)
+
+
+def test_narrowing_leaves_the_results_as_they_were_and_reads_nothing(django_assert_num_queries):
+    ItemFactory()
+    results = search.search()
+    with django_assert_num_queries(0):
+        results.narrowed(place=999999)
+        same = results.narrowed()
+    assert same == results and len(results.narrowed(place=999999)) == 0 and len(results) == 1
+
+
+def test_narrowing_never_brings_back_an_item_that_left():
+    ItemFactory(status=ItemStatus.LEFT)
+    assert len(search.search().narrowed(status=ItemStatus.LEFT)) == 0

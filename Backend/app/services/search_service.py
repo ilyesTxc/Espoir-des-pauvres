@@ -54,6 +54,16 @@ class SearchResults(Sequence):
     def _length(self) -> int:
         return len(self._keys) if self._conditions else self._items.count()
 
+    def narrowed(self, *, place: int | None = None, status: str | None = None) -> SearchResults:
+        """The same results limited to one storage place (its key) and/or one item status, still
+        read only when used. None means no limit."""
+        items = self._items
+        if place is not None:
+            items = items.filter(current_location_id=place)
+        if status is not None:
+            items = items.filter(status=status)
+        return SearchResults(items, self._conditions)
+
     def __len__(self) -> int:
         return self._length
 
