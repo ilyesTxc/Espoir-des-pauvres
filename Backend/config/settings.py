@@ -105,6 +105,11 @@ TEMPLATES = [
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# The built web application (`npm run build` in Frontend/): its files are served under
+# /static/spa/ and its index.html by app.views.spa.
+FRONTEND_DIST = BASE_DIR.parent / "Frontend" / "dist"
+STATICFILES_DIRS = [("spa", FRONTEND_DIST)] if FRONTEND_DIST.is_dir() else []
+
 AUTH_USER_MODEL = "app.Member"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
@@ -162,7 +167,8 @@ else:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
+            # SQLITE_PATH keeps the end-to-end and performance runs off the developer's data.
+            "NAME": os.environ.get("SQLITE_PATH") or BASE_DIR / "db.sqlite3",
         }
     }
 

@@ -23,7 +23,9 @@ from app.models import (
     Category,
     Confirmation,
     ConsignmentShop,
+    Item,
     Member,
+    ReferenceCounter,
     Requester,
     StorageLocation,
     Transport,
@@ -38,6 +40,12 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Flush the database first.")
+        parser.add_argument(
+            "--items",
+            type=int,
+            default=0,
+            help="Also add this many items in stock (to measure the response times).",
+        )
 
     def handle(self, *args, **options):
         if not settings.DEBUG:
@@ -135,8 +143,36 @@ class Command(BaseCommand):
         ConfirmationService().confirm(token)
         offers.confirm_receipt(member, received.pk)
 
+        if options["items"] > 0:
+            _add_bulk_items(options["items"], received.lines.order_by("pk").first())
+            self.stdout.write(f"  {options['items']} more items in stock.")
+
         link = Confirmation.objects.get(order=waiting).token
         self.stdout.write(self.style.SUCCESS("Demo data created."))
         self.stdout.write(f"  Administrator: admin / {password}")
         self.stdout.write(f"  Member:        member / {password}")
-        self.stdout.write(f"  Donor link of the waiting offer: /confirmations/{link}")
+        self.stdout.write(
+            f"  Donor link of the waiting offer: {settings.CONFIRMATION_LINK_BASE_URL}{link}"
+        )
+
+
+def _add_bulk_items(count, line):
+    """Volume data only: items written in bulk, without their history."""
+    categories = list(Category.objects.order_by("pk"))
+    places = list(StorageLocation.objects.order_by("pk"))
+    first = ReferenceCounter.next_value("item")
+    Item.objects.bulk_create(
+        (
+            Item(
+                reference=f"REF-{first + n:04d}",
+                category=categories[n % len(categories)],
+                description=f"bulk item {n}",
+                properties={"width": (n % 20) / 10},
+                current_location=places[n % len(places)],
+                line=line,
+            )
+            for n in range(count)
+        ),
+        batch_size=1000,
+    )
+    ReferenceCounter.objects.filter(name="item").update(last_value=first + count - 1)

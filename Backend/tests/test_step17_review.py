@@ -388,7 +388,8 @@ def test_each_page_shown_gets_a_new_key(browser):
 
 # ====================== R5: access control on every address of the site =======================
 
-PUBLIC = {"login", "confirmation"}
+# "spa" and "spa_confirm" (Step 19) serve the empty shell of the web application, without data.
+PUBLIC = {"login", "confirmation", "spa", "spa_confirm"}
 SAMPLE_ARGS = {"reference": "REF-0001", "pk": 1, "token": "x", "kind": "carriers"}
 
 

@@ -1,8 +1,9 @@
 """Addresses of the web pages.
 
-Every page needs a logged-in member, except the login page and the public confirmation page of a
-personal link. The confirmation address is CONFIRMATION_LINK_BASE_URL + token (no final slash), as
-written in the emails. The addresses are in English, as the interface (Step 15b).
+Every page needs a logged-in member, except the login page, the public confirmation page of a
+personal link and the empty shell of the web application (its data comes from /api/). The
+confirmation address is CONFIRMATION_LINK_BASE_URL + token (no final slash), as written in the
+emails. The addresses are in English, as the interface (Step 15b).
 """
 
 from django.urls import include, path
@@ -18,6 +19,7 @@ from app.views import (
     redistributions,
     reference_data,
     search,
+    spa,
     statistics,
     stock,
 )
@@ -25,6 +27,10 @@ from app.views import (
 urlpatterns = [
     # JSON API of the web application (Frontend/)
     path("api/", include("app.api.urls")),
+    # The web application: every one of its addresses gets index.html (React Router does the rest)
+    path("app/", spa.index, name="spa"),
+    path("app/<path:path>", spa.index, name="spa"),
+    path("confirm/<str:token>", spa.index, name="spa_confirm"),
     path("login/", auth.login_view, name="login"),
     path("logout/", auth.logout_view, name="logout"),
     path("password/", auth.password_view, name="password"),
