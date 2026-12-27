@@ -22,6 +22,7 @@ from app.forms import (
     OfferForm,
 )
 from app.models import Item, OfferLine
+from app.models.item import BY_REFERENCE
 from app.services import OfferService, TransportService
 from app.services.offer_service import TO_PROCESS_FILTER
 from app.views.access import member_required
@@ -281,7 +282,7 @@ def _sheet(request, offer, decision, line, status=200):
             "offer": offer,
             "lines": offer.lines.select_related("category").order_by("pk"),
             "confirmations": offer.current_confirmations().order_by("pk"),
-            "items": Item.objects.filter(line__offer=offer).order_by("reference"),
+            "items": Item.objects.filter(line__offer=offer).order_by(*BY_REFERENCE),
             "decision": decision,
             "line": line,
             "in_progress": OfferService().can_decide(offer),

@@ -7,6 +7,7 @@ from django.db.models import Count
 
 from app.enums import ItemStatus
 from app.models import Item, StorageLocation
+from app.models.item import BY_REFERENCE
 
 
 @dataclass
@@ -43,7 +44,7 @@ class StockService:
         items = (
             Item.objects.exclude(status=ItemStatus.LEFT)
             .select_related("category", "current_location")
-            .order_by("category__name", "reference")
+            .order_by("category__name", *BY_REFERENCE)
         )
         for item in items:
             if item.current_location_id in found:  # a place added since the first query
@@ -55,7 +56,7 @@ class StockService:
         every place. An empty place is shown on the page where it falls in that order."""
         present = Item.objects.exclude(status=ItemStatus.LEFT)
         ordered = present.select_related("category", "current_location").order_by(
-            "current_location__name", "current_location_id", "category__name", "reference"
+            "current_location__name", "current_location_id", "category__name", *BY_REFERENCE
         )
         paginator = Paginator(ordered, per_page)
         page = paginator.get_page(number)

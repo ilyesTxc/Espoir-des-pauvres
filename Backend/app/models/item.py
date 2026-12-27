@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from django.db import models, transaction
+from django.db.models.functions import Length
 
 from app import clock
 from app.enums import HistoryEventType, ItemStatus, LocationKind
@@ -8,6 +9,10 @@ from app.exceptions import InvalidItemState, LocationRequired
 from app.models.history_event import HistoryEvent
 from app.models.reference_counter import ReferenceCounter
 from app.permissions import require_active_member
+
+# The order of the references by their number: they are padded to 4 digits only, and as text
+# "REF-10000" would come before "REF-9999".
+BY_REFERENCE = (Length("reference"), "reference")
 
 
 class Item(models.Model):

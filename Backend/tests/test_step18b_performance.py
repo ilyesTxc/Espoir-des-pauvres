@@ -1,6 +1,7 @@
 """Step 18b: the fixes of the performance review."""
 
 import datetime as dt
+import re
 import time
 
 import pytest
@@ -18,6 +19,7 @@ from tests.factories import (
     OfferLineFactory,
     StorageLocationFactory,
 )
+from tests.test_step11_pdf import text_of
 
 pytestmark = pytest.mark.django_db
 
@@ -184,7 +186,9 @@ def test_a_property_search_builds_only_the_items_of_the_page(browser, monkeypatc
     built = []
     from_db = Item.from_db.__func__
     monkeypatch.setattr(
-        Item, "from_db", classmethod(lambda cls, *a: built.append(1) or from_db(cls, *a))
+        Item,
+        "from_db",
+        classmethod(lambda cls, *a, **kw: built.append(1) or from_db(cls, *a, **kw)),
     )
     results = SearchService().search({"properties": [("width", ">", 100)]})
     assert len(results) == 199 and not built  # counted from the properties alone
@@ -196,3 +200,34 @@ def test_a_property_search_with_more_results_than_sql_variables_can_be_read_whol
     _items(40_000)
     results = SearchService().search({"properties": [("width", ">=", 0)]})
     assert len(list(results)) == 40_000
+
+
+# ============================= 4. references in number order ==============================
+
+
+def test_references_past_9999_stay_in_number_order(browser):
+    place, category, line = StorageLocationFactory(), CategoryFactory(), OfferLineFactory()
+    for reference in ("REF-10000", "REF-9999"):
+        ItemFactory(reference=reference, category=category, current_location=place, line=line)
+    wanted = ["REF-9999", "REF-10000"]
+
+    def shown(response):
+        return re.findall(r">(REF-\d+)</a>", response.content.decode())
+
+    assert [i.reference for i in place.items_in_stock()] == wanted
+    assert [i.reference for i in StockService().stock_by_place()[0][1]] == wanted
+    assert shown(browser.get(reverse("stock"))) == wanted
+    assert shown(browser.get(reverse("search") + "?keywords=")) == wanted
+    offer_page = browser.get(reverse("offer_detail", args=[line.offer.reference]))
+    assert [i.reference for i in offer_page.context["items"]] == wanted
+
+
+@pytest.mark.parametrize(
+    "sheet", ["offer_tracking_pdf", "offer_referencing_pdf", "offer_items_pdf"]
+)
+def test_the_printed_sheets_list_references_in_number_order(browser, sheet):
+    line = OfferLineFactory()
+    for reference in ("REF-10000", "REF-9999"):
+        ItemFactory(reference=reference, line=line)
+    text = text_of(browser.get(reverse(sheet, args=[line.offer.reference])).content)
+    assert text.index("REF-9999") < text.index("REF-10000")

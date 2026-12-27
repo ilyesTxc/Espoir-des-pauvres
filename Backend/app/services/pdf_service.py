@@ -29,6 +29,7 @@ from app.models import (
     GardeMeubleDeparture,
     Item,
 )
+from app.models.item import BY_REFERENCE
 from app.services import pdf_layout as layout
 from app.services.pdf_layout import STYLES
 
@@ -99,7 +100,7 @@ class PdfService:
         )
         doc.section("Confirmations")
         doc.add(_confirmations(offer))
-        items = list(Item.objects.filter(line__offer=offer).order_by("reference"))
+        items = list(Item.objects.filter(line__offer=offer).order_by(*BY_REFERENCE))
         if items:
             doc.section("Items that entered the stock")
             doc.add(
@@ -194,7 +195,7 @@ class PdfService:
                 item.current_location.name,
                 item.entry_date,
             ]
-            for item in items.order_by("reference")
+            for item in items.order_by(*BY_REFERENCE)
         ]
         doc.add(Spacer(1, 4 * mm))
         if rows:

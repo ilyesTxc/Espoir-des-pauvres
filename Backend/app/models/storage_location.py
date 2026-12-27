@@ -18,11 +18,11 @@ class StorageLocation(models.Model):
     def items_in_stock(self):
         """Return the items currently stored here: those that have not left (IN_STOCK, RESERVED,
         and AT_CONSIGNMENT for a dépôt-vente), by category then reference."""
-        from app.models.item import Item
+        from app.models.item import BY_REFERENCE, Item
 
         return (
             Item.objects.filter(current_location=self)
             .exclude(status=ItemStatus.LEFT)
             .select_related("category", "current_location")
-            .order_by("category__name", "reference")
+            .order_by("category__name", *BY_REFERENCE)
         )

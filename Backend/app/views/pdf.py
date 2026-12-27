@@ -9,6 +9,7 @@ from django.shortcuts import redirect
 from django.views.decorators.cache import never_cache
 
 from app.models import Item
+from app.models.item import BY_REFERENCE
 from app.services import PdfService, StockService
 from app.views.access import member_required
 from app.views.lookups import item_or_404, offer_or_404, redistribution_or_404
@@ -41,7 +42,7 @@ def offer_referencing_pdf(request, reference):
 def offer_items_pdf(request, reference):
     """The A4 sheets of every item of the offer (activity diagram 2), one page each."""
     offer = offer_or_404(reference)
-    items = list(Item.objects.filter(line__offer=offer).order_by("reference"))
+    items = list(Item.objects.filter(line__offer=offer).order_by(*BY_REFERENCE))
     if not items:
         messages.error(request, "No item yet: the items are created at delivery.")
         return redirect("offer_detail", reference)

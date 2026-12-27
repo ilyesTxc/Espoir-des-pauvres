@@ -8,6 +8,7 @@ from functools import cached_property
 from app.enums import ItemStatus
 from app.exceptions import InvalidSearchCriteria
 from app.models import Category, Item
+from app.models.item import BY_REFERENCE
 
 CRITERIA_KEYS = {"category", "keywords", "properties"}
 # The items still at the association: in stock, reserved for a redistribution, or at a
@@ -117,7 +118,7 @@ class SearchService:
         for word in words:
             items = items.filter(description__icontains=word)
         items = items.select_related("category", "current_location").order_by(
-            "category__name", "reference"
+            "category__name", *BY_REFERENCE
         )
         return SearchResults(items, conditions)
 
