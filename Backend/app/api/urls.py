@@ -49,6 +49,7 @@ urlpatterns = [
     path("statistics/", statistics.statistics),
     path("statistics/years/", statistics.years),
     path("statistics/monthly/", statistics.monthly),
+    path("statistics/details/", statistics.details),
     path("statistics/pdf/", statistics.pdf),
     # Notifications
     path("notifications/", notifications.notifications),

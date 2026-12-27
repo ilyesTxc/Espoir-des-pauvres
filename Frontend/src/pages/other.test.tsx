@@ -37,6 +37,32 @@ describe("statistics", () => {
   });
 });
 
+describe("statistics drill-down", () => {
+  it("opens the list behind a bar, by click or keyboard, and closes it", async () => {
+    let asked = "";
+    server.use(
+      http.get(url("statistics/years/"), () => HttpResponse.json({ years: [2026], parts: [] })),
+      http.get(url("statistics/"), () =>
+        HttpResponse.json({ year: 2026, sections: [{ key: "offers", title: "Offers received", headers: ["Outcome", "Offers"], rows: [["Received", 1]], bars: [{ label: "Received", value: 1 }], clickable: true }] }),
+      ),
+      http.get(url("statistics/details/"), ({ request }) => {
+        asked = new URL(request.url).search;
+        return HttpResponse.json(page([{ title: "O-2026-001", detail: "Leila", link: "/app/offers/O-2026-001" }], { title: "Received (2026)" }));
+      }),
+    );
+    const { user } = renderApp("/app/statistics");
+    const bar = await screen.findByRole("button", { name: "Received: 1. Show the list" });
+    await user.hover(bar);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Received: 1");
+    bar.focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("link", { name: "O-2026-001" })).toHaveAttribute("href", "/app/offers/O-2026-001");
+    expect(asked).toBe("?year=2026&section=offers&row=0&page=1");
+    await user.click(screen.getByRole("button", { name: "Close the list" }));
+    expect(screen.queryByRole("link", { name: "O-2026-001" })).not.toBeInTheDocument();
+  });
+});
+
 describe("notifications", () => {
   it("shows the links to pass on and marks notices as read", async () => {
     const notice = { id: 4, title: "A refusal", message: "The donor refused.", link: "", created_at: "2026-03-02T10:00:00+01:00", read: false };

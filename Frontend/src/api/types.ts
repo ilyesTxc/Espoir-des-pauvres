@@ -181,7 +181,13 @@ export interface Statistics {
     headers: string[];
     rows: (string | number)[][];
     bars: { label: string; value: number }[];
+    /** A list can be opened behind each bar (statistics/details/). */
+    clickable?: boolean;
   }[];
+}
+
+export interface Behind extends Page<{ title: string; detail: string; link: string }> {
+  title: string;
 }
 
 export interface Notice {

@@ -141,6 +141,16 @@ tbody tr,
   animation: flash 1.2s ease-out;
 }
 
+@keyframes grow {
+  from { transform: scaleX(0); }
+}
+
+.bar {
+  transform-origin: left;
+  animation: grow 250ms ease-out;
+  transition: width 250ms ease-out;
+}
+
 .expand {
   animation: fade-in 200ms ease-out;
 }
