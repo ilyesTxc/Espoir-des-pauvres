@@ -6,10 +6,15 @@ import { useApi } from "./api/hooks";
 import type { Me } from "./api/types";
 import { AppLayout } from "./components/layout/AppLayout";
 import { ErrorBanner, Skeleton } from "./components/ui/feedback";
+import { Accounts } from "./pages/admin/Accounts";
+import { AnnualReport } from "./pages/admin/AnnualReport";
+import { Backups } from "./pages/admin/Backups";
+import { ReferenceData } from "./pages/admin/ReferenceData";
 import { Dashboard } from "./pages/Dashboard";
 import { Forbidden, NotFound } from "./pages/errors";
 import { Login } from "./pages/Login";
 import { EditOffer } from "./pages/offers/EditOffer";
+import { Notifications } from "./pages/Notifications";
 import { NewOffer } from "./pages/offers/NewOffer";
 import { OfferDetail } from "./pages/offers/OfferDetail";
 import { OfferList } from "./pages/offers/OfferList";
@@ -17,6 +22,8 @@ import { Password } from "./pages/Password";
 import { NewRedistribution } from "./pages/redistributions/NewRedistribution";
 import { RedistributionDetail } from "./pages/redistributions/RedistributionDetail";
 import { RedistributionList } from "./pages/redistributions/RedistributionList";
+import { PublicConfirmation } from "./pages/PublicConfirmation";
+import { Statistics } from "./pages/Statistics";
 import { Item } from "./pages/stock/Item";
 import { SearchPage } from "./pages/stock/SearchPage";
 import { Stock } from "./pages/stock/Stock";
@@ -64,7 +71,7 @@ function Protected() {
 }
 
 /** Administration pages: the server refuses anyway; this only shows the right page. */
-export function AdminOnly({ children }: { children: React.ReactNode }) {
+function AdminOnly({ children }: { children: React.ReactNode }) {
   const me = useApi<Me>("me/");
   return me.data?.is_admin ? children : <Forbidden />;
 }
@@ -73,6 +80,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/app" replace />} />
+      <Route path="/confirm/:token" element={<PublicConfirmation />} />
       <Route path="/app/login" element={<Login />} />
       <Route path="/app" element={<Protected />}>
         <Route index element={<Dashboard />} />
@@ -86,6 +94,12 @@ export function App() {
         <Route path="redistributions" element={<RedistributionList />} />
         <Route path="redistributions/new/:reference" element={<NewRedistribution />} />
         <Route path="redistributions/:id" element={<RedistributionDetail />} />
+        <Route path="statistics" element={<Statistics />} />
+        <Route path="notifications" element={<Notifications />} />
+        <Route path="administration" element={<AdminOnly><Accounts /></AdminOnly>} />
+        <Route path="administration/reference/:kind?" element={<AdminOnly><ReferenceData /></AdminOnly>} />
+        <Route path="administration/annual-report" element={<AdminOnly><AnnualReport /></AdminOnly>} />
+        <Route path="administration/backups" element={<AdminOnly><Backups /></AdminOnly>} />
         <Route path="password" element={<Password />} />
         <Route path="*" element={<NotFound />} />
       </Route>
