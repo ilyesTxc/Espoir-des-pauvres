@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POLL_MS } from "../../api/usePoll";
 import { renderApp } from "../../test/render";
-import { server, url } from "../../test/server";
+import { server } from "../../test/server";
 import { RETRY_MS } from "./OfflineBanner";
 
 afterEach(() => vi.useRealTimers());

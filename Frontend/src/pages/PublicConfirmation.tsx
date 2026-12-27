@@ -10,6 +10,7 @@ import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { ErrorBanner, FormError, Skeleton } from "../components/ui/feedback";
 import { TextArea, TextField } from "../components/ui/fields";
 import { Card, Facts, PageHeader } from "../components/ui/layout";
+import { ResultMark } from "../components/ui/ResultMark";
 import { formatDate, formatDateTime } from "../lib/format";
 import { useFields } from "../lib/useFields";
 
@@ -17,13 +18,12 @@ type Result = { outcome: string; message: string };
 
 const TITLES = { answer: "Please confirm", delivery: "Confirm the delivery", sale: "Confirm the sale" };
 
-function Answer({ base, onDone }: { base: string; onDone: (message: string) => void }) {
+function Answer({ base, onDone }: { base: string; onDone: (result: Result) => void }) {
   const [refusing, setRefusing] = useState(false);
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState("");
-  const done = (result: Result) => onDone(result.message);
-  const confirm = useSubmit<void, Result>({ path: `${base}confirm/`, onSuccess: done });
-  const refuse = useSubmit<{ reason: string }, Result>({ path: `${base}refuse/`, onSuccess: done });
+  const confirm = useSubmit<void, Result>({ path: `${base}confirm/`, onSuccess: onDone });
+  const refuse = useSubmit<{ reason: string }, Result>({ path: `${base}refuse/`, onSuccess: onDone });
 
   const send = (event: FormEvent) => {
     event.preventDefault();
@@ -71,8 +71,8 @@ function Answer({ base, onDone }: { base: string; onDone: (message: string) => v
   );
 }
 
-function Delivery({ base, onDone }: { base: string; onDone: (message: string) => void }) {
-  const deliver = useSubmit<void, Result>({ path: `${base}delivery/`, onSuccess: (r) => onDone(r.message) });
+function Delivery({ base, onDone }: { base: string; onDone: (result: Result) => void }) {
+  const deliver = useSubmit<void, Result>({ path: `${base}delivery/`, onSuccess: onDone });
   return (
     <Card title="Delivery">
       <p>Confirm once the items have been delivered.</p>
@@ -84,9 +84,9 @@ function Delivery({ base, onDone }: { base: string; onDone: (message: string) =>
   );
 }
 
-function Sale({ base, onDone }: { base: string; onDone: (message: string) => void }) {
+function Sale({ base, onDone }: { base: string; onDone: (result: Result) => void }) {
   const form = useFields({ sale_date: "", paid_amount: "" });
-  const sell = useSubmit<typeof form.values, Result>({ path: `${base}sale/`, onSuccess: (r) => onDone(r.message) });
+  const sell = useSubmit<typeof form.values, Result>({ path: `${base}sale/`, onSuccess: onDone });
   return (
     <Card title="Sale">
       <FormError error={sell.error} />
@@ -104,7 +104,7 @@ function Sale({ base, onDone }: { base: string; onDone: (message: string) => voi
 export function PublicConfirmation() {
   const { token = "" } = useParams();
   const base = `confirmations/${encodeURIComponent(token)}/`;
-  const [recorded, setRecorded] = useState("");
+  const [recorded, setRecorded] = useState<Result | null>(null);
   // Not read again after the answer: the link would then say "already answered".
   const summary = useApi<Summary>(base, { enabled: !recorded });
   const data = summary.data;
@@ -113,8 +113,11 @@ export function PublicConfirmation() {
   if (recorded) {
     content = (
       <>
-        <PageHeader title="Thank you" />
-        <p className="text-xl">{recorded}</p>
+        <ResultMark refused={recorded.outcome === "refuse"} />
+        <div className="page-enter flex flex-col gap-3 text-center">
+          <PageHeader title="Thank you" />
+          <p className="text-xl">{recorded.message}</p>
+        </div>
       </>
     );
   } else if (summary.error && !data) {

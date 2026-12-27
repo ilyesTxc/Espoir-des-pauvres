@@ -151,6 +151,24 @@ tbody tr,
   transition: width 250ms ease-out;
 }
 
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+}
+
+@keyframes pop {
+  from { transform: scale(0.6); }
+}
+
+.result-mark {
+  animation: pop 250ms ease-out;
+}
+
+/* Without animation the strokes are simply there. */
+.result-mark > * {
+  stroke-dasharray: 1;
+  animation: draw 450ms ease-out;
+}
+
 .expand {
   animation: fade-in 200ms ease-out;
 }

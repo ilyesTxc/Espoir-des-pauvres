@@ -159,6 +159,7 @@ describe("public confirmation", () => {
     const { user } = renderApp("/confirm/abc");
     await user.click(await screen.findByRole("button", { name: "Confirm" }));
     expect(await screen.findByRole("heading", { name: "Thank you" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Confirmed" })).toHaveClass("result-mark");
     // On the page, and announced by the toast.
     expect(screen.getAllByText("Your confirmation has been recorded.")).toHaveLength(2);
     expect(sent).toHaveLength(1);
@@ -175,6 +176,7 @@ describe("public confirmation", () => {
     expect(sent).toHaveLength(0);
     await user.click(screen.getByRole("button", { name: "Yes, refuse" }));
     await waitFor(() => expect(sent).toEqual([{ reason: "Too late" }]));
+    expect(await screen.findByRole("img", { name: "Refused" })).toHaveClass("result-mark");
   });
 
   it.each([
