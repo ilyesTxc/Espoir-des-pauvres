@@ -15,7 +15,15 @@ from django.core.management import call_command
 from django.db import connection
 from django.urls import reverse
 
-from app.models import GardeMeubleDeparture, HistoryEvent, Item, Member, Offer, Order
+from app.models import (
+    GardeMeubleDeparture,
+    HistoryEvent,
+    Item,
+    Member,
+    Offer,
+    Order,
+    Redistribution,
+)
 from app.services import RedistributionService, SearchService, StockService
 from tests.factories import (
     BeneficiaryFactory,
@@ -251,6 +259,7 @@ def test_the_printed_sheets_list_references_in_number_order(browser, sheet):
         (Item, ["status"]),
         (Item, ["current_location_id", "status"]),
         (Offer, ["status"]),
+        (Redistribution, ["status"]),
         (Order, ["expires_at"]),  # the status of an offer and its expiry are in two tables
         (HistoryEvent, ["event_type", "date_time"]),
     ],

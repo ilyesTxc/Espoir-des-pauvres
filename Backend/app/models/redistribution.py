@@ -39,6 +39,9 @@ class Redistribution(Order):
         default=RedistributionStatus.AWAITING_CONFIRMATION,
     )
 
+    class Meta:
+        indexes = [models.Index(fields=["status"], name="redistribution_status_idx")]
+
     def __str__(self) -> str:
         return f"{type(self).__name__} {self.label} ({self.status})"
 
