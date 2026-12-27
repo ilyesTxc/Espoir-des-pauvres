@@ -10,9 +10,10 @@ import json
 import logging
 from functools import wraps
 
+from django import forms
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.http import Http404, HttpResponseBase, JsonResponse
+from django.http import Http404, HttpResponseBase, JsonResponse, QueryDict
 from django.views.csrf import csrf_failure as html_csrf_failure
 from django.views.decorators.cache import never_cache
 
@@ -135,9 +136,36 @@ def form_errors(form, prefix: str = "") -> ApiError:
 
 def valid(form, prefix: str = "") -> dict:
     """The cleaned data of the form; its errors as a 400 otherwise."""
+    _as_typed(form, prefix)
     if not form.is_valid():
         raise form_errors(form, prefix)
     return form.cleaned_data
+
+
+def _as_typed(form, prefix: str) -> None:
+    """JSON values as an HTML form sends them: Django's fields expect text (a list for a multiple
+    choice) and crash on anything else. A query string is text already."""
+    if isinstance(form.data, QueryDict):
+        return
+    data, wrong = {}, {}
+    for name, value in form.data.items():
+        field = form.fields.get(name)
+        if field is None:
+            data[name] = value
+            continue
+        many = getattr(field.widget, "allow_multiple_selected", False)
+        values = value if many and isinstance(value, list) else [value]
+        if (many and not isinstance(value, list | None)) or any(
+            isinstance(v, list | dict) for v in values
+        ):
+            wrong[f"{prefix}{name}"] = ["Enter a valid value."]
+            continue
+        checkbox = isinstance(field, forms.BooleanField)
+        texts = [v if v is None or checkbox else str(v) for v in values]
+        data[name] = texts if many else texts[0]
+    if wrong:
+        raise ApiError(400, CORRECT_THE_ERRORS, wrong)
+    form.data = data
 
 
 def paginate(request, rows, serialize=None, *, many=None) -> dict:

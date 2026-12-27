@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.views.decorators.debug import sensitive_variables
 
 from app.api import serializers as out
-from app.api.http import ADMIN, ApiError, api, body, form_errors, paginate, valid
+from app.api.http import ADMIN, ApiError, api, body, paginate, valid
 from app.enums import BackupKind
 from app.exceptions import BackupError
 from app.forms import (
@@ -126,8 +126,7 @@ def _element(element, kind, label=None) -> dict:
 
 def _save(request, kind, element=None) -> object:
     form = REFERENCE_FORMS[kind.key](body(request), instance=element)
-    if not form.is_valid():
-        raise form_errors(form)
+    valid(form)
     with once(request):
         return ReferenceDataService().save(request.member, form.save(commit=False))
 

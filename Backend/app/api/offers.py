@@ -5,7 +5,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from app.api import serializers as out
-from app.api.http import CORRECT_THE_ERRORS, ApiError, api, body, form_errors, paginate, valid
+from app.api.http import CORRECT_THE_ERRORS, ApiError, api, body, paginate, valid
 from app.enums import OfferDecision
 from app.exceptions import IncompleteOffer, InvalidOrderState
 from app.forms import DecisionForm, DonorForm, LineForm, OfferEditForm, OfferFilterForm
@@ -53,8 +53,7 @@ def _create(request):
     valid(donor_form, "donor.")
     line_forms = [LineForm(line if isinstance(line, dict) else {}) for line in lines]
     for number, form in enumerate(line_forms):
-        if not form.is_valid():
-            raise form_errors(form, f"lines.{number}.")
+        valid(form, f"lines.{number}.")
     try:
         with once(request):
             offer = OfferService().create_offer(

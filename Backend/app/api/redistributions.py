@@ -41,7 +41,7 @@ def record(request, reference):
     """Record a redistribution of the item: `destination` and the fields of its form."""
     data = body(request)
     destination = data.get("destination")
-    if destination not in FORMS:
+    if not isinstance(destination, str) or destination not in FORMS:
         raise ApiError(400, "Choose the destination.", {"destination": ["Choose the destination."]})
     form = FORMS[destination](data)
     valid(form)
