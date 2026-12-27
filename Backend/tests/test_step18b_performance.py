@@ -25,6 +25,7 @@ from app.models import (
     Redistribution,
 )
 from app.services import RedistributionService, SearchService, StockService
+from app.views.pages import counts
 from tests.factories import (
     BeneficiaryFactory,
     CategoryFactory,
@@ -324,3 +325,29 @@ def test_the_production_variables_are_documented(document):
     for variable in PRODUCTION_VARIABLES:
         assert variable in block
     assert "check --deploy" in block
+
+
+# ============================ home page: count in the database ============================
+
+
+def test_the_home_page_counts_the_waiting_redistributions_in_the_database(
+    member, monkeypatch, django_assert_max_num_queries
+):
+    collector = BeneficiaryFactory()
+    for status in ("AWAITING_CONFIRMATION", "AWAITING_CONFIRMATION", "DONE"):
+        GardeMeubleDeparture.objects.create(
+            created_by=member,
+            item=ItemFactory(),
+            deposit_date=dt.date(2026, 3, 1),
+            collector=collector,
+            status=status,
+        )
+    # Without a destination: not in the list of the redistributions, so not counted either.
+    Redistribution.objects.create(created_by=member, item=ItemFactory())
+
+    def load_everything(self):
+        raise AssertionError("the home page must not load the redistributions")
+
+    monkeypatch.setattr(RedistributionService, "to_follow", load_everything)
+    with django_assert_max_num_queries(3):
+        assert counts()["redistributions"] == 2

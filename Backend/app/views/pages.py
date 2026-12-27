@@ -34,7 +34,5 @@ def counts() -> dict[str, int]:
     return {
         "offers": OfferService().offers_to_process().count(),
         "stock": Item.objects.exclude(status=ItemStatus.LEFT).count(),
-        "redistributions": sum(
-            1 for r in RedistributionService().to_follow() if r.status == waiting
-        ),
+        "redistributions": RedistributionService().follow_query().filter(status=waiting).count(),
     }
