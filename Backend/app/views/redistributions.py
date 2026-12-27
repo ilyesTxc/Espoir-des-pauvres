@@ -51,7 +51,7 @@ def redistribution_new(request, reference):
     form = FORMS[destination](request.POST or None)
     if request.method == "POST" and form.is_valid():
         try:
-            redistribution = _record(request, service, reference, destination, form)
+            redistribution = record_redistribution(request, service, reference, destination, form)
         except InvalidItemState as error:
             messages.error(request, str(error))
             return redirect("item_detail", reference)
@@ -89,7 +89,7 @@ def redistribution_detail(request, pk):
     )
 
 
-def _record(request, service, reference, destination, form):
+def record_redistribution(request, service, reference, destination, form):
     """Plan the transport of a direct gift (if the member entered one) and record the
     redistribution, all or nothing. Returns it, or None with the errors on the form."""
     data = form.data_for_service()
