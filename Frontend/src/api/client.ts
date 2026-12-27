@@ -18,6 +18,8 @@ export const SESSION_ENDED = "session-ended";
 interface Options {
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
+  /** A read the page makes by itself: it does not keep the session alive. */
+  background?: boolean;
   /** Makes a second send of the same form be refused by the server. */
   submissionKey?: string;
 }
@@ -63,6 +65,7 @@ export async function download(path: string): Promise<void> {
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const method = options.method ?? "GET";
   const headers: Record<string, string> = { Accept: "application/json" };
+  if (options.background) headers["X-Background"] = "1";
   if (method !== "GET") {
     if (!csrfToken()) await send("csrf/", {});
     headers["X-CSRFToken"] = csrfToken();

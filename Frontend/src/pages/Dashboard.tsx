@@ -1,6 +1,7 @@
 import { Bell, Gift, PackageOpen, Truck } from "lucide-react";
 import { Link } from "react-router";
 import { useApi } from "../api/hooks";
+import { usePoll } from "../api/usePoll";
 import type { Dashboard as Counts } from "../api/types";
 import { ButtonLink } from "../components/ui/Button";
 import { QueryView } from "../components/ui/feedback";
@@ -15,6 +16,7 @@ const TILES = [
 
 export function Dashboard() {
   const counts = useApi<Counts>("dashboard/");
+  usePoll("dashboard/");
   return (
     <>
       <PageHeader title="Dashboard">

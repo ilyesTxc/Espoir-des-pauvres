@@ -8,6 +8,8 @@ import { DataTable } from "../../components/ui/DataTable";
 import { Badge, FormError, QueryView } from "../../components/ui/feedback";
 import { Card, Facts, PageHeader } from "../../components/ui/layout";
 import { formatDate } from "../../lib/format";
+import { useAnswerToasts } from "../../lib/useAnswerToasts";
+import { usePoll } from "../../api/usePoll";
 import { Decision } from "./Decision";
 import { Lines } from "./LineEditor";
 
@@ -25,6 +27,8 @@ function Receipt({ offer }: { offer: Offer }) {
 }
 
 function Sheet({ offer }: { offer: Offer }) {
+  usePoll(`offers/${encodeURIComponent(offer.reference)}/`);
+  useAnswerToasts(offer.confirmations);
   return (
     <>
       <PageHeader title={`Offer ${offer.reference}`}>

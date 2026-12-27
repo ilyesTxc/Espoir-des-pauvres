@@ -2,6 +2,7 @@ import { Bell, ChartColumn, CircleHelp, Gift, LayoutDashboard, LogOut, Menu, Pac
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import type { Me } from "../../api/types";
+import { usePoll } from "../../api/usePoll";
 import { Button } from "../ui/Button";
 
 const MODULES = [
@@ -42,6 +43,7 @@ function Modules({ me, collapsed }: { me: Me; collapsed: boolean }) {
 export function AppLayout({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  usePoll("me/");
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -94,6 +96,8 @@ export function AppLayout({ me, onLogout }: { me: Me; onLogout: () => void }) {
           </Link>
           <Link to="/app/notifications" className="relative flex size-11 items-center justify-center rounded-lg hover:bg-surface-2" aria-label={`Notifications: ${me.unread} unread`}>
             <Bell aria-hidden className="size-5" />
+            {/* Read out when it changes by itself. */}
+            <span className="sr-only" aria-live="polite">{`${me.unread} unread notifications`}</span>
             {me.unread > 0 && (
               <span aria-hidden className="absolute top-0 right-0 min-w-5 rounded-full bg-danger px-1 text-center text-xs font-bold text-surface">
                 {me.unread > 99 ? "99+" : me.unread}

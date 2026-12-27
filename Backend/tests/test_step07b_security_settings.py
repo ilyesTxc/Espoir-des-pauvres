@@ -151,7 +151,7 @@ def test_a_real_environment_variable_wins_over_the_dotenv_file(load):
 def test_the_standard_middlewares_in_django_order(load):
     assert load(SECRET_KEY=KEY)["MIDDLEWARE"] == [
         "django.middleware.security.SecurityMiddleware",
-        "django.contrib.sessions.middleware.SessionMiddleware",
+        "app.middleware.BackgroundAwareSessionMiddleware",  # Django's, see its docstring (Step 20)
         "django.middleware.common.CommonMiddleware",
         "django.middleware.csrf.CsrfViewMiddleware",
         "django.contrib.auth.middleware.AuthenticationMiddleware",

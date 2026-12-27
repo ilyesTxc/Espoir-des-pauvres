@@ -1,13 +1,18 @@
 import { AlertTriangle, Inbox } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { ApiError } from "../../api/client";
 import type { Status } from "../../api/types";
 import { Forbidden, NotFound } from "../../pages/errors";
 import { Button } from "./Button";
 
-/** A status: its colour (tone) and always its text. */
+/** A status: its colour (tone) and always its text. It lights up when it changes on screen. */
 export function Badge({ status }: { status: Status }) {
-  return <span className={`badge badge-${status.tone}`}>{status.label}</span>;
+  const [first] = useState(status.value);
+  return (
+    <span key={status.value} className={`badge badge-${status.tone} ${status.value === first ? "" : "badge-flash"}`}>
+      {status.label}
+    </span>
+  );
 }
 
 export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => void }) {

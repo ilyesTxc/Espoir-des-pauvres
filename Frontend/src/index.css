@@ -127,6 +127,14 @@ tbody tr,
   animation: fade-in 200ms ease-out;
 }
 
+@keyframes flash {
+  0%, 60% { box-shadow: 0 0 0 0.35rem color-mix(in srgb, currentcolor 35%, transparent); }
+}
+
+.badge-flash {
+  animation: flash 1.2s ease-out;
+}
+
 .expand {
   animation: fade-in 200ms ease-out;
 }
