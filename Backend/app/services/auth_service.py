@@ -135,9 +135,19 @@ class AuthService:
         member.change_password(old, new)
 
     def deactivate_member(self, actor: Member | None, member: Member) -> None:
-        """Deactivate an account. Only an administrator may do it (PermissionDenied otherwise)."""
+        """Deactivate an account. Only an administrator may do it (PermissionDenied otherwise).
+
+        Never their own account, nor the last active administrator's (ValidationError)."""
         _require_admin(actor)
-        member.deactivate()
+        if member.pk == actor.pk:
+            raise ValidationError("You cannot deactivate your own account.")
+        with transaction.atomic():
+            admins = _locked_administrators()
+            if [admin.pk for admin in admins] == [member.pk]:
+                raise ValidationError(
+                    "This is the last active administrator: the account cannot be deactivated."
+                )
+            member.deactivate()
 
     def reactivate_member(self, actor: Member | None, member: Member) -> None:
         """Reactivate an account. Only an administrator may do it (PermissionDenied otherwise)."""
@@ -161,10 +171,15 @@ def _checked_account(full_name, email) -> tuple[str, str]:
     return full_name, email
 
 
+def _locked_administrators() -> list[Member]:
+    """The active administrators, locked until the end of the transaction, so that two removals
+    at the same time cannot both pass."""
+    return list(Member.objects.select_for_update().filter(is_active=True, is_staff=True))
+
+
 def _keep_one_administrator(member: Member) -> None:
-    """Refuse to remove the role of the last active administrator. The administrators are locked
-    until the end of the transaction, so two removals at the same time cannot both pass."""
-    admins = list(Member.objects.select_for_update().filter(is_active=True, is_staff=True))
+    """Refuse to remove the role of the last active administrator."""
+    admins = _locked_administrators()
     if member.is_staff and member.is_active and len(admins) <= 1:
         raise ValidationError(
             {"is_admin": "This is the last administrator: the role cannot be removed."}

@@ -50,8 +50,14 @@ def account_create(request):
 @admin_required
 def account_deactivate(request, pk):
     member = _account(request, pk)
-    AuthService().deactivate_member(request.member, member)
-    messages.success(request, f'Account "{member.username}" deactivated (its sessions are closed).')
+    try:
+        AuthService().deactivate_member(request.member, member)
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+    else:
+        messages.success(
+            request, f'Account "{member.username}" deactivated (its sessions are closed).'
+        )
     return redirect("administration")
 
 
