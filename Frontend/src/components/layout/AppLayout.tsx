@@ -1,21 +1,12 @@
-import { Bell, ChartColumn, CircleHelp, Gift, LayoutDashboard, LogOut, Menu, PackageOpen, PanelLeftClose, PanelLeftOpen, Search, Settings, Truck, X, KeyRound } from "lucide-react";
+import { Bell, CircleHelp, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import type { Me } from "../../api/types";
 import { usePoll } from "../../api/usePoll";
+import { CommandPalette } from "./CommandPalette";
+import { MODULES } from "./modules";
 import { Button } from "../ui/Button";
 
-const MODULES = [
-  { to: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/app/offers", label: "Offers", icon: Gift },
-  { to: "/app/stock", label: "Stock", icon: PackageOpen },
-  { to: "/app/search", label: "Search", icon: Search },
-  { to: "/app/redistributions", label: "Redistributions", icon: Truck },
-  { to: "/app/statistics", label: "Statistics", icon: ChartColumn },
-  { to: "/app/notifications", label: "Notifications", icon: Bell },
-  { to: "/app/administration", label: "Administration", icon: Settings, admin: true },
-  { to: "/app/password", label: "Change my password", icon: KeyRound },
-];
 
 function Modules({ me, collapsed }: { me: Me; collapsed: boolean }) {
   return (
@@ -91,6 +82,7 @@ export function AppLayout({ me, onLogout }: { me: Me; onLogout: () => void }) {
             <Menu aria-hidden className="size-5" />
           </Button>
           <p className="ml-auto min-w-0 truncate font-semibold">{me.name}</p>
+          <CommandPalette admin={me.is_admin} />
           <Link to="/app/help" aria-label="Help" className="flex size-11 items-center justify-center rounded-lg hover:bg-surface-2">
             <CircleHelp aria-hidden className="size-5" />
           </Link>
