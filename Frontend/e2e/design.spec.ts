@@ -10,7 +10,8 @@ import { django, links, loggedIn, newOffer } from "./django";
 
 const folder = path.resolve(import.meta.dirname, "../../docs/web-app/screenshots");
 
-async function check(page: Page, name: string) {
+/** `whole`: the screenshot shows the whole page, not only the first screen. */
+async function check(page: Page, name: string, whole = false) {
   await expect(page.locator("h1"), name).toHaveCount(1);
   await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
   for (const colorScheme of ["light", "dark"] as const) {
@@ -28,7 +29,7 @@ async function check(page: Page, name: string) {
     for (const [suffix, width, colorScheme] of [["", 1440, "light"], ["-phone", 375, "light"], ["-dark", 1440, "dark"]] as const) {
       await page.emulateMedia({ colorScheme });
       await page.setViewportSize({ width, height: 900 });
-      await page.screenshot({ path: path.join(folder, `${name}${suffix}.png`) });
+      await page.screenshot({ path: path.join(folder, `${name}${suffix}.png`), fullPage: whole });
     }
   }
   await page.emulateMedia({ colorScheme: "light" });
@@ -38,7 +39,7 @@ async function check(page: Page, name: string) {
 test("public pages", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" }); // nothing is measured half faded
   await page.goto("/app");
-  await check(page, "home-visitor");
+  await check(page, "home-visitor", true);
   await page.goto("/app/login");
   await check(page, "login");
   const reference = newOffer();
@@ -136,7 +137,7 @@ print(json.dumps(items[0].reference))`);
   await page.goto(`/app/stock/items/${received}`);
   await expect(page.getByRole("group", { name: "Confirmation" }).first()).toBeVisible();
   await page.getByRole("heading", { name: "History" }).scrollIntoViewIfNeeded();
-  await check(page, "item-history");
+  await check(page, "item-history", true);
   await page.goto("/app/dashboard");
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await page.keyboard.press("Control+k");
@@ -155,7 +156,7 @@ print(json.dumps(items[0].reference))`);
   await page.goto("/app/statistics");
   await page.getByRole("button", { name: /^Received: \d+\. Show the list/ }).click();
   await expect(page.getByRole("region", { name: /^List: Received/ })).toBeVisible();
-  await check(page, "statistics-list");
+  await check(page, "statistics-list", true);
 
   await page.goto("/app/offers/new");
   await page.getByLabel("Email").fill("wrong");
