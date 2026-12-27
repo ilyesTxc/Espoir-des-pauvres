@@ -82,6 +82,7 @@ print(json.dumps(r.pk))`);
   await visit("statistics", "/app/statistics");
   await visit("notifications", "/app/notifications");
   await visit("password", "/app/password");
+  await visit("help", "/app/help");
   await visit("not-found", "/app/nothing");
   await visit("forbidden", "/app/administration");
 

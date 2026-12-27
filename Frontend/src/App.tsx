@@ -12,6 +12,7 @@ import { Backups } from "./pages/admin/Backups";
 import { ReferenceData } from "./pages/admin/ReferenceData";
 import { Dashboard } from "./pages/Dashboard";
 import { Forbidden, NotFound } from "./pages/errors";
+import { Help } from "./pages/Help";
 import { Login } from "./pages/Login";
 import { EditOffer } from "./pages/offers/EditOffer";
 import { Notifications } from "./pages/Notifications";
@@ -100,6 +101,7 @@ export function App() {
         <Route path="administration/reference/:kind?" element={<AdminOnly><ReferenceData /></AdminOnly>} />
         <Route path="administration/annual-report" element={<AdminOnly><AnnualReport /></AdminOnly>} />
         <Route path="administration/backups" element={<AdminOnly><Backups /></AdminOnly>} />
+        <Route path="help" element={<Help />} />
         <Route path="password" element={<Password />} />
         <Route path="*" element={<NotFound />} />
       </Route>

@@ -69,6 +69,15 @@ describe("layout and dashboard", () => {
     expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Offers" })).toBeInTheDocument();
   });
 
+  it("opens the help from the top bar", async () => {
+    const { user } = renderApp("/app");
+    await user.click(await screen.findByRole("link", { name: "Help" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Help" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Frequent questions" })).toBeInTheDocument();
+    await user.click(screen.getByText("Why was I logged out?"));
+    expect(screen.getByText(/one hour without activity/)).toBeVisible();
+  });
+
   it("has a page for unknown addresses", async () => {
     renderApp("/app/nothing");
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();

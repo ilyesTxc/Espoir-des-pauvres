@@ -1,4 +1,4 @@
-import { Bell, ChartColumn, Gift, LayoutDashboard, LogOut, Menu, PackageOpen, PanelLeftClose, PanelLeftOpen, Search, Settings, Truck, X, KeyRound } from "lucide-react";
+import { Bell, ChartColumn, CircleHelp, Gift, LayoutDashboard, LogOut, Menu, PackageOpen, PanelLeftClose, PanelLeftOpen, Search, Settings, Truck, X, KeyRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import type { Me } from "../../api/types";
@@ -90,6 +90,9 @@ export function AppLayout({ me, onLogout }: { me: Me; onLogout: () => void }) {
             <Menu aria-hidden className="size-5" />
           </Button>
           <p className="ml-auto min-w-0 truncate font-semibold">{me.name}</p>
+          <Link to="/app/help" aria-label="Help" className="flex size-11 items-center justify-center rounded-lg hover:bg-surface-2">
+            <CircleHelp aria-hidden className="size-5" />
+          </Link>
           <Link to="/app/notifications" className="relative flex size-11 items-center justify-center rounded-lg hover:bg-surface-2" aria-label={`Notifications: ${me.unread} unread`}>
             <Bell aria-hidden className="size-5" />
             {me.unread > 0 && (
