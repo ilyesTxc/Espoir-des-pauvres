@@ -40,6 +40,13 @@ export interface Monthly {
   months: { month: number; name: string; offers: number; redistributed: number }[];
 }
 
+/** Public: the counts of the current year. */
+export interface PublicFigures {
+  year: number;
+  offers: number;
+  redistributed: number;
+}
+
 export interface Lookups {
   categories: Named[];
   places: Named[];

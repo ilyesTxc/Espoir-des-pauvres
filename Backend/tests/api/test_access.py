@@ -37,11 +37,12 @@ def test_every_route_is_an_api_endpoint():
     assert get_resolver().resolve("/api/me/")
 
 
-def test_only_login_csrf_and_the_confirmation_links_are_public():
+def test_only_login_csrf_the_figures_and_the_confirmation_links_are_public():
     public = {path for path, view in ALL if view.api_access == "public"}
     assert public == {
         "/api/csrf/",
         "/api/login/",
+        "/api/public/figures/",
         "/api/confirmations/x/",
         "/api/confirmations/x/confirm/",
         "/api/confirmations/x/refuse/",

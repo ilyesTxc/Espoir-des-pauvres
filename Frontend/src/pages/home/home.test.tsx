@@ -1,10 +1,9 @@
-import { render, screen } from "@testing-library/react";
-import { http } from "msw";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderApp } from "../../test/render";
 import { failure, server, url } from "../../test/server";
 import { Contact } from "./Contact";
-import { LiveFigures } from "./LiveFigures";
 
 const anonymous = () => server.use(http.get(url("me/"), () => failure(401, "You are not logged in.")));
 const address = () => screen.getByTestId("address").textContent;
@@ -57,8 +56,30 @@ describe("public home page", () => {
     expect(screen.getByText("1 rue de Tunis").parentElement?.children).toHaveLength(2);
   });
 
-  it("hides the live figures while there is none", () => {
-    const { container } = render(<LiveFigures />);
-    expect(container).toBeEmptyDOMElement();
+  it("shows the figures of the year when there is something to count", async () => {
+    anonymous();
+    server.use(http.get(url("public/figures/"), () => HttpResponse.json({ year: 2026, offers: 1, redistributed: 12 })));
+    renderApp("/app");
+    expect(await screen.findByRole("heading", { name: "In 2026" })).toBeInTheDocument();
+    expect(screen.getByText("1 offer received")).toBeInTheDocument();
+    expect(screen.getByText("12 items redistributed")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["nothing to count", () => HttpResponse.json({ year: 2026, offers: 0, redistributed: 0 })],
+    ["no answer", () => failure(500, "Something went wrong on the server.")],
+  ])("has no figures section with %s", async (_case, answer) => {
+    anonymous();
+    let asked = false;
+    server.use(
+      http.get(url("public/figures/"), () => {
+        asked = true;
+        return answer();
+      }),
+    );
+    renderApp("/app");
+    await waitFor(() => expect(asked).toBe(true));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+    expect(screen.queryByRole("heading", { name: /^In \d{4}/ })).not.toBeInTheDocument();
   });
 });

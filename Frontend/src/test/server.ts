@@ -7,6 +7,7 @@ export const url = (path: string) => `*/api/${path}`;
 export const me = { username: "sami", name: "Sami Ben Ali", is_admin: false, unread: 2 };
 
 export const server = setupServer(
+  http.get(url("public/figures/"), () => HttpResponse.json({ year: 2026, offers: 0, redistributed: 0 })),
   http.get(url("me/"), () => HttpResponse.json(me)),
   http.get(url("csrf/"), () => HttpResponse.json({})),
   http.get(url("dashboard/"), () => HttpResponse.json({ offers: 3, redistributions: 1, stock: 120, unread: 2 })),

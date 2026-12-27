@@ -15,6 +15,9 @@ test("a visitor reads it, finds how it works, and goes to log in", async ({ page
   await last.scrollIntoViewIfNeeded();
   await expect(last.locator("xpath=ancestor::li")).toHaveCSS("opacity", "1");
   await expect(page.getByRole("link", { name: /sign up|register|create/i })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /^In \d{4}$/ })).toBeVisible();
+  await expect(page.getByText(/offers? received/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Contact" })).toHaveCount(0);
   await page.getByRole("link", { name: "Log in" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Log in" })).toBeVisible();
 });

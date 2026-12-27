@@ -8,6 +8,7 @@ from app.api import (
     http,
     notifications,
     offers,
+    public,
     redistributions,
     session,
     statistics,
@@ -68,6 +69,8 @@ urlpatterns = [
     path("administration/backups/", administration.backups),
     path("administration/backups/<int:pk>/download/", administration.backup_download),
     path("administration/backups/<int:pk>/restore/", administration.restore),
+    # Public: the figures of the home page
+    path("public/figures/", public.figures),
     # Public: a personal confirmation link
     path("confirmations/<str:token>/", confirmation.confirmation),
     path("confirmations/<str:token>/confirm/", confirmation.confirm),
