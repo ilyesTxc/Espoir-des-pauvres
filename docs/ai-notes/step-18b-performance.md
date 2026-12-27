@@ -1,7 +1,8 @@
 # Step 18b: performance and hygiene fixes
 
 **Asked:** fix seven problems found by a code review, one commit each with a test that fails before and
-passes after, change nothing else, report questions instead of guessing.
+passes after, change nothing else, report questions instead of guessing. The team's answers to those
+questions, and what they changed, are at the end.
 
 ## How the timings were taken
 
@@ -71,20 +72,31 @@ Fixes 6 and 7 do not change performance.
 The tests are in `Backend/tests/test_step18b_performance.py`. Bandit was run on `app`, `config` and
 `manage.py` (the tests use `assert`, which bandit flags).
 
-## Questions for the team
+## Follow-up: the team's answers
 
-1. **Index on status and expiry.** `status` is in the offer table and `expires_at` in the order table, so
-   one index cannot hold both: each has its own. Should `Redistribution.status` be indexed too? It was not
-   asked.
-2. **Stock PDF.** It still prints every item: 3.7 s at 10,000 items and 29 s at 50,000 (SQLite). Split it
-   by place, limit it, or keep it? The item list on an offer sheet is not paginated either.
-3. **Home page.** It still loads every redistribution to count the waiting ones. Fine with 1,000, but it
-   grows with the history. Change it?
-4. **2-second test.** It measures real time. It once reported 2.80 s for the search on a loaded machine and
-   passed in the three runs after. Keep it in the normal run and in CI, or run it apart?
-5. **Offer references.** No list is ordered by offer reference (offers are listed by date, then entry
-   order), so `O-2026-999` needed no change. Is that the wanted order?
-6. **Demo password.** The presentation front end (`Frontend/src/data.ts`) displays `demo-password-1`. It does
-   not follow `DEMO_PASSWORD`.
-7. **Reverse proxy.** If HTTPS ends at a proxy in front of Django, `SECURE_SSL_REDIRECT` needs
-   `SECURE_PROXY_SSL_HEADER`, or the site redirects in a loop. How will it be deployed?
+| Question | Answer | What was done |
+| --- | --- | --- |
+| Index on `Redistribution.status` | Yes | Migration `0013_redistribution_status_index`. |
+| Stock PDF | One per place, keep the full one | "Print this place" on each place (`/stock/places/<id>/pdf/`); the full PDF is "Print all places as PDF". The offer item list is unchanged. |
+| Home page count | In the database | No redistribution is loaded to count the waiting ones. |
+| 2-second tests | Run apart | Marked `perf`, not in the default run; CI job `backend-perf`, which does not block. |
+| Offer order | Keep (date, then entry order) | No change. |
+| Demo password on the front end | Leave it, the front end will be replaced | No change. Rule for new pages: never show a password. |
+| Reverse proxy | None for now | `SECURE_PROXY_SSL_HEADER=1` can be set; off by default. |
+
+Timings after these changes (SQLite):
+
+| | 10,000 items | 50,000 items |
+| --- | --- | --- |
+| PDF of one place (1,575 / 7,882 items) | 0.53 s | 3.8 s |
+| PDF of the whole stock | 2.6 s | 22.9 s |
+| Home page (1,000 redistributions) | 0.003 s (was 0.02) | 0.004 s (was 0.02) |
+
+The PDF of a place still grows with the place: one place holding most of a large stock takes about as long
+as the full PDF.
+
+The real-time tests are three: the lists with 50,000 items, the search with 1,000 items (step 17) and the
+search by property (Gherkin). The last two were split, so that their functional checks stay in the default
+run. Run them with `pytest -m perf --no-cov`.
+
+The current presentation front end (`Frontend/`) still shows the demo password; its replacement must not.
