@@ -66,7 +66,9 @@ export function MonthlyChart({ months }: { months: Monthly["months"] }) {
           ))}
         </svg>
       </div>
-      <table className="sr-only">
+      {/* The wrapper is hidden, not the table: a table ignores a width of 1 px. */}
+      <div className="sr-only">
+      <table>
         <caption>Offers received and items redistributed by month</caption>
         <thead>
           <tr>
@@ -86,6 +88,7 @@ export function MonthlyChart({ months }: { months: Monthly["months"] }) {
           ))}
         </tbody>
       </table>
+      </div>
     </figure>
   );
 }

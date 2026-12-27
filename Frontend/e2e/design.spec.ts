@@ -111,3 +111,71 @@ test("the menu is a drawer under 768 px and is reached with the keyboard", async
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator("main")).toBeFocused();
 });
+
+test("the new interactive parts", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const reference = newOffer();
+  django(`
+offer = Offer.objects.get(reference="${reference}")
+offer.planned_location = StorageLocation.objects.get(name="Garde-meuble Tunis")
+offer.transport_needed = False
+offer.save()
+offer.accept(Member.objects.get(username="member"))
+print(json.dumps(True))`);
+  await page.goto(links(reference)[0].url);
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByRole("img", { name: "Confirmed" })).toBeVisible();
+  await check(page, "confirmation-result");
+
+  const received = django<string>(`
+offer = Offer.objects.get(reference="${reference}")
+items = OfferService().confirm_receipt(Member.objects.get(username="member"), offer.pk)
+print(json.dumps(items[0].reference))`);
+  await loggedIn(page);
+  await page.goto(`/app/stock/items/${received}`);
+  await expect(page.getByRole("group", { name: "Confirmation" }).first()).toBeVisible();
+  await page.getByRole("heading", { name: "History" }).scrollIntoViewIfNeeded();
+  await check(page, "item-history");
+  await page.goto("/app/dashboard");
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("combobox", { name: "Page or reference" })).toBeVisible();
+  await check(page, "command-palette");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("?");
+  await check(page, "shortcuts");
+  await page.keyboard.press("Escape");
+
+  const place = django<number>(`print(json.dumps(StorageLocation.objects.get(name="Garde-meuble Tunis").pk))`);
+  await page.goto(`/app/search?place=${place}&status=IN_STOCK&p-TOTAL_FORMS=0&p-INITIAL_FORMS=0`);
+  await expect(page.getByRole("list", { name: "Filters in use" })).toBeVisible();
+  await check(page, "search-filters");
+
+  await page.goto("/app/statistics");
+  await page.getByRole("button", { name: /^Received: \d+\. Show the list/ }).click();
+  await expect(page.getByRole("region", { name: /^List: Received/ })).toBeVisible();
+  await check(page, "statistics-list");
+
+  await page.goto("/app/offers/new");
+  await page.getByLabel("Email").fill("wrong");
+  await page.getByRole("link", { name: "Help", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Leave without saving?" })).toBeVisible();
+  await check(page, "unsaved-warning");
+  await page.getByRole("button", { name: "Leave the page" }).click();
+
+  const editable = newOffer();
+  await page.goto(`/app/offers/${editable}/edit`);
+  await page.getByLabel("Donor's name").fill("Sonia G.");
+  django(`Offer.objects.filter(reference="${editable}").update(version=99)\nprint(json.dumps(True))`);
+  await page.getByRole("button", { name: "Save the changes" }).click();
+  await expect(page.getByRole("dialog", { name: "This record has changed" })).toBeVisible();
+  await check(page, "conflict-dialog");
+
+  await page.goto("/app/help");
+  await page.context().setOffline(true);
+  await expect(page.getByText(/You are offline/)).toBeVisible();
+  await check(page, "offline");
+  await page.context().setOffline(false);
+  await expect(page.getByText(/You are offline/)).toHaveCount(0, { timeout: 15_000 });
+});
