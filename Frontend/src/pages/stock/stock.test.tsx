@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
-import { item, itemDetail, lookups, page } from "../../test/fixtures";
+import { item, itemDetail, lookups, page, status } from "../../test/fixtures";
 import { renderApp } from "../../test/render";
 import { failure, server, url } from "../../test/server";
 
@@ -110,5 +110,19 @@ describe("instant search", () => {
     expect(screen.getByRole("button", { name: "Remove the filter Status: Reserved" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Remove the filter Category: Furniture" }));
     expect(address()).toContain("category=&");
+  });
+});
+
+describe("item history", () => {
+  it("is a timeline with the confirmation inside its entry", async () => {
+    const answer = { id: 3, round: 1, party: "Beneficiary", name: "Sana", status: status("CONFIRMED", "Confirmed", "success"), sent_at: null, answered_at: "2026-03-06T09:00:00+01:00", expires_at: null, reason: "" };
+    const history = [...itemDetail.history, { id: 2, date_time: "2026-03-06T09:00:00+01:00", kind: "CONFIRMATION", type: "Confirmation", description: "Confirmed", by: null, confirmation: answer }];
+    server.use(http.get(url("items/REF-0001/"), () => HttpResponse.json({ ...itemDetail, history })));
+    renderApp("/app/stock/items/REF-0001");
+    const box = await screen.findByRole("group", { name: "Confirmation" });
+    expect(box).toHaveTextContent("Beneficiary: Sana");
+    expect(box).toHaveTextContent("06/03/2026 09:00");
+    expect(box.closest("li")?.querySelector("svg")).not.toBeNull();
+    expect(screen.getByText("Change of place", { selector: "p" }).closest("ol")?.children).toHaveLength(2);
   });
 });

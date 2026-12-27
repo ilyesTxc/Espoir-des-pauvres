@@ -140,9 +140,11 @@ export interface ItemDetail extends ItemRow {
   history: {
     id: number;
     date_time: string;
+    kind: string;
     type: string;
     description: string;
     by: string | null;
+    confirmation: Confirmation | null;
   }[];
   can_move: boolean;
   can_redistribute: boolean;

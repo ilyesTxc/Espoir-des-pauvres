@@ -1,14 +1,18 @@
 """Stock and search endpoints: pages, item sheet and history, change of place, take back, PDFs."""
 
+import datetime as dt
+
 import pytest
 
 from app.enums import ItemStatus
-from app.services import ConfirmationService, RedistributionService
+from app.services import ConfirmationService, OfferService, RedistributionService
 from tests.factories import (
+    BeneficiaryFactory,
     CategoryFactory,
     ConsignmentShopFactory,
     ItemFactory,
     StorageLocationFactory,
+    complete_offer,
 )
 
 pytestmark = pytest.mark.django_db
@@ -135,3 +139,22 @@ def test_the_stock_pdfs(api):
     ):
         assert api.get(url)["Content-Type"] == "application/pdf", url
     assert api.get("/api/stock/places/999999/pdf/").status_code == 404
+
+
+def test_a_history_entry_made_by_an_answer_carries_it(api, member):
+    offer = complete_offer(created_by=member, transport_needed=False)
+    offer.accept(member)
+    ConfirmationService().confirm(offer.current_confirmations().get().token)
+    item = OfferService().confirm_receipt(member, offer.pk)[0]
+    gift = RedistributionService().record(
+        member,
+        item.reference,
+        "GARDE_MEUBLE",
+        {"collector": BeneficiaryFactory(), "deposit_date": dt.date.today()},
+    )
+    ConfirmationService().confirm(gift.current_confirmations().get().token)
+    history = api.get(f"/api/items/{item.reference}/").json()["history"]
+    answered = [e for e in history if e["confirmation"]]
+    assert answered and answered[0]["confirmation"]["status"]["value"] == "CONFIRMED"
+    assert all(e["kind"] for e in history)
+    assert "token" not in str(history)

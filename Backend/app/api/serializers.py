@@ -51,9 +51,12 @@ def event(entry) -> dict:
     return {
         "id": entry.pk,
         "date_time": when(entry.date_time),
+        "kind": entry.event_type,  # chooses the icon
         "type": labels.label(entry.event_type, "event"),
         "description": entry.description,
         "by": by,
+        # The answer of a party that made this entry, when one did.
+        "confirmation": confirmation(entry.confirmation) if entry.confirmation else None,
     }
 
 

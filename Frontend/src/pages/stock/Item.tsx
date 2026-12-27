@@ -6,7 +6,8 @@ import { Button, ButtonLink, DownloadLink } from "../../components/ui/Button";
 import { Badge, FormError, QueryView } from "../../components/ui/feedback";
 import { Select } from "../../components/ui/fields";
 import { Card, Facts, PageHeader } from "../../components/ui/layout";
-import { formatDate, formatDateTime } from "../../lib/format";
+import { Timeline } from "../../components/ui/Timeline";
+import { formatDate } from "../../lib/format";
 
 interface MoveProps {
   path: string;
@@ -49,21 +50,7 @@ function PlaceForm({ path, title, label, button, empty }: MoveProps) {
 
 function History({ events }: { events: ItemDetail["history"] }) {
   if (events.length === 0) return <p className="text-muted">Nothing happened to this item since it entered the stock.</p>;
-  return (
-    <ol className="flex flex-col border-l-2 border-control pl-5">
-      {events.map((event) => (
-        <li key={event.id} className="relative pb-5 last:pb-0">
-          <span aria-hidden className="absolute top-1.5 -left-[1.69rem] size-3 rounded-full border-2 border-surface bg-primary" />
-          <p className="font-semibold">{event.type}</p>
-          <p>{event.description}</p>
-          <p className="text-muted">
-            <time dateTime={event.date_time}>{formatDateTime(event.date_time)}</time>
-            {event.by && ` · ${event.by}`}
-          </p>
-        </li>
-      ))}
-    </ol>
-  );
+  return <Timeline events={events} />;
 }
 
 export function Item() {

@@ -52,7 +52,7 @@ export const itemDetail = {
   entry_date: "2026-03-02",
   offer: "O-2026-001",
   properties: { width: 1.2 },
-  history: [{ id: 1, date_time: "2026-03-05T10:30:00+01:00", type: "Change of place", description: "From A to B", by: "Sami" }],
+  history: [{ id: 1, date_time: "2026-03-05T10:30:00+01:00", kind: "MOVED", type: "Change of place", description: "From A to B", by: "Sami", confirmation: null }],
   can_move: true,
   can_redistribute: true,
   can_take_back: false,
