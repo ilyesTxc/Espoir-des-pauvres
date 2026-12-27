@@ -38,6 +38,28 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   }
 }
 
+/** The error of a refused answer; a session that ended is announced to the whole application. */
+async function refusal(response: Response, path: string): Promise<ApiError> {
+  const data = await response.json().catch(() => null);
+  if (response.status === 401 && path !== "login/") {
+    window.dispatchEvent(new Event(SESSION_ENDED));
+  }
+  // No JSON: a proxy or a server that is down answered instead of the API.
+  return new ApiError(response.status, data?.error ?? UNREACHABLE, data?.fields ?? {});
+}
+
+/** Saves a file of the API (PDF, backup); an error answer is raised, never saved as the file. */
+export async function download(path: string): Promise<void> {
+  const response = await send(path, {});
+  if (!response.ok) throw await refusal(response, path);
+  const name = /filename="?([^";]+)"?/.exec(response.headers.get("Content-Disposition") ?? "")?.[1];
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = name ?? "document";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const method = options.method ?? "GET";
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -52,13 +74,10 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
+  if (!response.ok) throw await refusal(response, path);
   const data = await response.json().catch(() => null);
-  if (response.ok && data !== null) return data as T;
-  if (response.status === 401 && path !== "login/") {
-    window.dispatchEvent(new Event(SESSION_ENDED));
-  }
-  // No JSON: a proxy or a server that is down answered instead of the API.
-  throw new ApiError(response.status, data?.error ?? UNREACHABLE, data?.fields ?? {});
+  if (data === null) throw new ApiError(response.status, UNREACHABLE);
+  return data as T;
 }
 
 export function newSubmissionKey(): string {

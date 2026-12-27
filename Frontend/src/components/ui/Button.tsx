@@ -1,6 +1,8 @@
 import { Loader2 } from "lucide-react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Link } from "react-router";
+import { download } from "../../api/client";
+import { useToast } from "./toast";
 
 type Variant = "primary" | "secondary" | "danger";
 
@@ -41,10 +43,34 @@ export function ButtonLink({ to, variant, children }: { to: string; variant?: Va
   );
 }
 
-/** A file of the API (PDF, backup): a normal link, the session cookie goes with it. */
+/**
+ * A file of the API (`href` starts with /api/). Fetched first, so that an ended session or a
+ * damaged backup shows a message instead of being saved as the file.
+ */
 export function DownloadLink({ href, children }: { href: string; children: ReactNode }) {
+  const toast = useToast();
+  const [pending, setPending] = useState(false);
+  const save = async () => {
+    setPending(true);
+    try {
+      await download(href.replace(/^\/api\//, ""));
+    } catch (error) {
+      toast((error as Error).message, "error");
+    } finally {
+      setPending(false);
+    }
+  };
   return (
-    <a href={href} download className={buttonClass()}>
+    <a
+      href={href}
+      aria-busy={pending || undefined}
+      className={buttonClass()}
+      onClick={(event) => {
+        event.preventDefault();
+        if (!pending) void save();
+      }}
+    >
+      {pending && <Loader2 aria-hidden className="size-4 animate-spin" />}
       {children}
     </a>
   );
