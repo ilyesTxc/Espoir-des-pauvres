@@ -7,7 +7,7 @@ import pytest
 from django.urls import reverse
 
 from app.models import GardeMeubleDeparture, Item
-from app.services import RedistributionService, StockService
+from app.services import RedistributionService, SearchService, StockService
 from tests.factories import (
     BeneficiaryFactory,
     CategoryFactory,
@@ -160,7 +160,9 @@ def test_every_list_answers_in_under_2_seconds_with_50000_items(browser, member)
         GardeMeubleDeparture.objects.create(
             created_by=member, item=item, deposit_date=dt.date(2026, 3, 1), collector=collector
         )
+    prop = "p-TOTAL_FORMS=1&p-INITIAL_FORMS=0&p-0-name=width&p-0-operator=%3E&p-0-value=150"
     for url in (
+        reverse("search") + "?" + prop,
         reverse("stock"),
         reverse("search") + "?keywords=",
         reverse("offers") + "?status=all",
@@ -172,3 +174,25 @@ def test_every_list_answers_in_under_2_seconds_with_50000_items(browser, member)
         assert response.status_code == 200
         assert seconds < 2, f"{url} took {seconds:.2f} s"
         assert len(response.content) < 100_000, url
+
+
+# ============================== 3. search by property =====================================
+
+
+def test_a_property_search_builds_only_the_items_of_the_page(browser, monkeypatch):
+    _items(300)
+    built = []
+    from_db = Item.from_db.__func__
+    monkeypatch.setattr(
+        Item, "from_db", classmethod(lambda cls, *a: built.append(1) or from_db(cls, *a))
+    )
+    results = SearchService().search({"properties": [("width", ">", 100)]})
+    assert len(results) == 199 and not built  # counted from the properties alone
+    assert [i.reference for i in results[50:100]] == [f"REF-{n:06d}" for n in range(151, 201)]
+    assert len(built) == 50
+
+
+def test_a_property_search_with_more_results_than_sql_variables_can_be_read_whole():
+    _items(40_000)
+    results = SearchService().search({"properties": [("width", ">=", 0)]})
+    assert len(list(results)) == 40_000

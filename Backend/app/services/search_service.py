@@ -23,33 +23,51 @@ OPERATORS = {
 
 
 class SearchResults(Sequence):
-    """The items found, read from the database only when used: one page of results reads only
-    its own rows (except with property conditions, compared in Python). Equal to the list of
-    the same items."""
+    """The items found, read from the database only when used: one page of results builds only
+    its own items. Equal to the list of the same items.
+
+    The property conditions are compared in Python (only real numbers compare, on every
+    database): after the other filters, reading only the key and the properties of each item.
+    """
 
     def __init__(self, items, conditions):
         self._items = items
         self._conditions = conditions
 
     @cached_property
-    def _found(self):
+    def _keys(self) -> list[str]:
+        """The keys of the items that match the property conditions, in order."""
+        rows = self._items.values_list("pk", "properties").iterator(chunk_size=2000)
+        return [
+            pk for pk, properties in rows if all(_matches(properties, *c) for c in self._conditions)
+        ]
+
+    @cached_property
+    def _all(self) -> list[Item]:
         if not self._conditions:
-            return self._items
-        return [i for i in self._items if all(_matches(i, *c) for c in self._conditions)]
+            return list(self._items)
+        found = set(self._keys)  # not `pk__in`: a database limits the number of its values
+        return [item for item in self._items.all() if item.pk in found]
 
     @cached_property
     def _length(self) -> int:
-        return len(self._found) if self._conditions else self._items.count()
+        return len(self._keys) if self._conditions else self._items.count()
 
     def __len__(self) -> int:
         return self._length
 
     def __getitem__(self, index):
-        found = self._found[index]
-        return list(found) if isinstance(index, slice) else found
+        """One item, or one page (a slice): read alone."""
+        if not isinstance(index, slice):
+            return self._all[index]
+        if not self._conditions:
+            return list(self._items[index])
+        keys = self._keys[index]
+        found = self._items.in_bulk(keys)
+        return [found[pk] for pk in keys if pk in found]
 
     def __iter__(self):
-        return iter(self._found)
+        return iter(self._all)
 
     def __eq__(self, other):
         if not isinstance(other, (list, SearchResults)):
@@ -173,8 +191,8 @@ def _number(value) -> Decimal | None:
     return number if number.is_finite() else None
 
 
-def _matches(item: Item, name: str, op: str, value) -> bool:
-    properties = item.properties if isinstance(item.properties, dict) else {}
+def _matches(properties, name: str, op: str, value) -> bool:
+    properties = properties if isinstance(properties, dict) else {}
     # TODO(question): property names are matched exactly ("width" is not "Width").
     if name not in properties:
         return False
