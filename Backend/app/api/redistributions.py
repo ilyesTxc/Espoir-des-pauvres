@@ -2,8 +2,7 @@
 
 from app.api import serializers as out
 from app.api.http import ApiError, api, body, form_errors, paginate, valid
-from app.enums import RedistributionStatus
-from app.models.consignment_deposit import ConsignmentDeposit
+from app.enums import RedistributionDestination, RedistributionStatus
 from app.services import RedistributionService
 from app.views import pdf
 from app.views.lookups import redistribution_or_404
@@ -57,17 +56,17 @@ def record(request, reference):
 def _facts(redistribution) -> list[dict]:
     """The fields of the destination, as (label, value, type), as on the Django sheet."""
     r = redistribution
-    match type(r).__name__:
-        case "GardeMeubleDeparture":
+    match RedistributionService().destination(r):
+        case RedistributionDestination.GARDE_MEUBLE:
             return [_date("Hand-over date", r.deposit_date), _text("Collector", r.collector.name)]
-        case "BiannualSale":
+        case RedistributionDestination.BIANNUAL_SALE:
             buyer = " · ".join(filter(None, [r.buyer_name, r.buyer_phone]))
             return [
                 _text("Buyer", buyer),
                 _money("Estimated amount", r.estimated_amount),
                 _money("Obtained amount", r.obtained_amount),
             ]
-        case "ConsignmentDeposit":
+        case RedistributionDestination.DEPOT_VENTE:
             sale = "—"
             if r.sale_date:
                 sale = f"sold on {r.sale_date:%d/%m/%Y}, {out.amount(r.paid_amount)} DT paid back"
@@ -107,7 +106,8 @@ def _money(label, value):
 @api("GET")
 def redistribution(request, pk):
     found = redistribution_or_404(pk)
-    at_shop = isinstance(found, ConsignmentDeposit) and found.is_current()
+    destination = RedistributionService().destination(found)
+    at_shop = destination == RedistributionDestination.DEPOT_VENTE and found.is_current()
     return {
         **_row(found),
         "facts": _facts(found),

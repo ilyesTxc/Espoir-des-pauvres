@@ -1,5 +1,6 @@
 """Administration (administrators only): accounts, reference data, annual report, backups."""
 
+from django import forms
 from django.core.exceptions import ValidationError
 from django.views.decorators.debug import sensitive_variables
 
@@ -93,26 +94,25 @@ def _kind(key):
 
 def _fields(form) -> list[dict]:
     """What the page needs to draw the form of a list."""
-    fields = []
-    for name, field in form.fields.items():
-        choices = getattr(field, "choices", None)
-        widget = type(field.widget).__name__
-        fields.append(
-            {
-                "name": name,
-                "label": field.label,
-                "required": field.required,
-                "type": "select"
-                if choices is not None
-                else "textarea"
-                if widget == "Textarea"
-                else "text",
-                "choices": [{"value": str(value), "label": str(label)} for value, label in choices]
-                if choices is not None
-                else [],
-            }
-        )
-    return fields
+    return [
+        {
+            "name": name,
+            "label": field.label,
+            "required": field.required,
+            "type": _field_type(field),
+            "choices": [
+                {"value": str(value), "label": str(label)}
+                for value, label in getattr(field, "choices", [])
+            ],
+        }
+        for name, field in form.fields.items()
+    ]
+
+
+def _field_type(field) -> str:
+    if hasattr(field, "choices"):
+        return "select"
+    return "textarea" if isinstance(field.widget, forms.Textarea) else "text"
 
 
 def _element(element, kind, label=None) -> dict:
@@ -146,13 +146,15 @@ def reference_list(request, kind):
         saved = _save(request, kind)
         message = f'{kind.singular.capitalize()} "{saved}" created.'
         return {**_element(saved, kind), "message": message}, 201
+    # The categories come as (element, name with its parents), the other lists as elements.
     if kind.key == "categories":
         rows = service.category_rows(request.member)
+        page = paginate(request, rows, lambda row: _element(row[0], kind, row[1]))
     else:
         rows = service.elements(request.member, kind)
-    pair = (lambda row: row) if kind.key == "categories" else (lambda row: (row, str(row)))
+        page = paginate(request, rows, lambda element: _element(element, kind))
     return {
-        **paginate(request, rows, lambda row: _element(pair(row)[0], kind, pair(row)[1])),
+        **page,
         "title": kind.title,
         "singular": kind.singular,
         "fields": _fields(REFERENCE_FORMS[kind.key]()),

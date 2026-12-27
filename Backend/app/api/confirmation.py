@@ -13,7 +13,6 @@ from app.exceptions import (
     OrderError,
     StockError,
 )
-from app.models import Offer
 from app.services import ConfirmationService
 from app.views.confirmation import CLOSED_STATUS, PARTY_LABELS, SaleForm, order_summary
 
@@ -25,7 +24,8 @@ def _closed(error) -> ApiError:
 
 def _summary(confirmation, step: str) -> dict:
     order = confirmation.order.specific()
-    lines = order.lines.order_by("pk") if isinstance(order, Offer) else []
+    # Only an offer has lines.
+    lines = order.lines.order_by("pk") if hasattr(order, "lines") else []
     return {
         "step": step,  # "answer", "delivery" (carrier) or "sale" (dépôt-vente)
         "order": order.label,
