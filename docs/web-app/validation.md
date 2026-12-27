@@ -4,13 +4,13 @@
 
 | Check | Result |
 | --- | --- |
-| `pytest` on MySQL | 1,548 passed, 13 `perf` tests left out |
-| `pytest` on SQLite | 1,544 passed, 4 skipped (row locks) |
+| `pytest` on MySQL | 1,555 passed, 13 `perf` tests left out |
+| `pytest` on SQLite | 1,551 passed, 4 skipped (row locks) |
 | `pytest -m perf` | 13 passed |
 | `ruff check`, `ruff format --check`, `bandit` | clean |
 | `check --deploy --fail-level WARNING`, `makemigrations --check` | no issue, no change |
 | `npm run lint`, `npm run build` | clean |
-| `npm test` (Vitest, React Testing Library, MSW) | 74 passed |
+| `npm test` (Vitest, React Testing Library, MSW) | 78 passed |
 | `npm run e2e` (Playwright, Chromium) | 24 passed |
 | `npm audit` | 0 vulnerabilities |
 
@@ -33,6 +33,8 @@ Django's development server on the same machine (no compression, no network dela
 | Asked | Proof |
 | --- | --- |
 | Public home page, no sign-up, logged-in variant | `home.test.tsx`, `e2e/home.spec.ts` |
+| Public figures of the year: no login, read only, cached, no personal data | `tests/api/test_public_figures.py`, `test_access.py`, `home.test.tsx`, `e2e/home.spec.ts` |
+| Contact section hidden until the details are set | `home.test.tsx`, `e2e/home.spec.ts` |
 | Transitions cut under reduced motion | `motion.test.tsx`, `home.test.tsx`, `dashboard.test.tsx` |
 | Polling, paused when hidden, confirmation toast | `poll.test.tsx`, `e2e/interactive.spec.ts`, `test_step20_background_reads.py` |
 | Instant search, chips, address | `stock.test.tsx`, `e2e/interactive.spec.ts`, `tests/api/test_stock.py` |

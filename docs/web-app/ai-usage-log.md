@@ -61,4 +61,7 @@ colours, Lighthouse, and a look at some of the screenshots. By the team: **not y
 sideways scroll on phones; a model import in the API; the order of the palette's results; browser
 tests that acted before the page was ready.
 
-**Corrections by the team:** none recorded yet.
+**Corrections by the team:** hide the contact section until the real details are set; no account
+request form; show the public figures of the year; keep the home page at `/app/`; keep "drawn up";
+give the search result a public method instead of reading its private attributes. Applied by the AI
+the same day.

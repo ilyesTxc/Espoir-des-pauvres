@@ -6,6 +6,7 @@ A public home page before the login, and a member application with transitions, 
 instant search, a command palette, an interactive dashboard and statistics, a timeline, better forms,
 optimistic read marks, empty and offline states and a clearer confirmation page. No sign-up, no
 change to models, services, permissions or business rules, no external resource; do not push.
+(The team later allowed one service change, below.)
 
 ## Done
 
@@ -35,16 +36,20 @@ Existing tests changed:
 | `tests/api/test_session.py`, lookups | two more lists, one more query | search filters |
 | `session.test.tsx`, `e2e/search.spec.ts`, `e2e/design.spec.ts` | the dashboard's address | home page |
 
-## Questions
+## The team's answers
 
-1. **Account requests.** No sign-up and no request form were built. Is a "ask for an account" form
-   wanted? Who would receive it?
-2. **Live public figures** (offers received and items redistributed this year): should the home page
-   show them? It needs a public endpoint with those two counts. The section is a placeholder that
-   shows nothing.
-3. **Contact:** what are the association's address, phone and email? Placeholders are in
-   `Frontend/src/config/site.ts` and **visible on the home page**.
-4. **Home at `/`?** It would move the Django home page (`home`, `/`) to another address: that touches
-   `config/urls.py`, `LOGIN_REDIRECT_URL` and the logins that end there, the links of `base.html`,
-   `403.html` and `404.html`, and the tests of the Django pages that open `/`. Not done.
-5. May the home page say the yearly figures are "published"?
+| Question | Answer | What was done |
+| --- | --- | --- |
+| Account request form? | No. | Nothing: there is no sign-up and no form. |
+| Public figures on the home page? | Yes. | `GET /api/public/figures/`: offers received and items redistributed this year, cached 10 minutes, no personal data. The section shows when one of the two is not zero. |
+| Contact details? | Hide the section until they are set. | Empty values in `Frontend/src/config/site.ts`; no section and no placeholder. |
+| Home page at `/`? | Keep `/app/`. | Nothing. |
+| "Published" figures? | Keep "drawn up". | Nothing. |
+
+Also asked: the search result has a public method, `narrowed(place=, status=)`, for the two filters.
+This is the only service change of the step. No migration and no new dependency.
+
+One more existing test changed: `tests/api/test_access.py`, because `public/figures/` joins the list
+of public routes.
+
+Still needed from the team: the address, phone and email of the association.

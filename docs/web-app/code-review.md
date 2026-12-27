@@ -58,12 +58,14 @@ Review of the generated code for functional errors, validation errors, robustnes
 | **Security.** A page polling every 30 s would have renewed the session for ever (`SESSION_SAVE_EVERY_REQUEST`): a forgotten screen would stay logged in. | Background reads carry `X-Background: 1`; the session middleware does not save for them. | reading `settings.py` before writing the poll | `test_step20_background_reads.py` |
 | The hidden table of the monthly chart made the phone page scroll sideways (a table ignores `width: 1px`). | The wrapper is hidden instead. | `design.spec.ts` | same |
 | The API imported `app.models`. | Through `app/forms.py`. | `test_architecture.py` | same |
+| The place and status filters of the search read two private attributes of `SearchResults`. | A public method, `narrowed()`. | review, then the team | `test_step07_search.py` |
+| The home page showed placeholder contact details. | The section is hidden until real values are set. | the team | `home.test.tsx` |
 
 ### Findings not corrected
 
 | Finding | Why, and what it would take |
 | --- | --- |
-| The place and status filters of the search rebuild `SearchResults` from two of its private attributes. | No change to services was allowed. A criterion in `SearchService` would be cleaner. |
+| The figures of the home page are public: anyone who reaches the server reads how many offers arrived and items left this year. | Asked by the team. Two counts, nothing about a person. |
 | The JavaScript is one file (465 kB, 145 kB compressed): a visitor of the home page downloads the member application too. | Lighthouse still scores 100 on the measured setup. Splitting it is a few `lazy()` calls, if the network is slow. |
 | The unsaved-changes warning covers the offer, line and redistribution forms, not the decision, the administration or the password forms. | Those named by the brief; the others are short. |
 | After an hour without activity, the next poll sends the member to the login page even in the middle of typing; the text is lost. | It was already lost at the next save. A draft kept in the browser would change this, and would keep personal data there. |

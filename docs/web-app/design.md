@@ -93,10 +93,11 @@ The domain is unchanged; everything is in the two presentation layers.
 
 `/` is still the Django home page.
 
-### New in the API (all read only, members only)
+### New in the API (all read only; members only, except `public/figures/`)
 
 | Endpoint or parameter | Gives |
 | --- | --- |
+| `public/figures/` (**public**) | offers received and items redistributed this year: two numbers, cached on the server for 10 minutes |
 | `statistics/monthly/?year=` | offers received and items gone, month by month |
 | `statistics/details/?year=&section=&row=` | the list behind one bar, 50 a page |
 | `search/?place=&status=` | two more filters |
@@ -107,12 +108,19 @@ The domain is unchanged; everything is in the two presentation layers.
 
 The queries behind the bars are in `app/statistics_lists.py`: the API may not import the models.
 
+The public figures are the same as those of the dashboard (offers received; departures of the year).
+They hold nothing about a person. The cache is per server process, so a new figure may take up to
+10 minutes to appear.
+
+One service changed: `SearchResults.narrowed(place=, status=)` limits a search to one storage place
+and one status.
+
 ### New modules of the front end
 
 | Module | Role |
 | --- | --- |
-| `pages/home/` | home page; `LiveFigures` is a placeholder that shows nothing |
-| `config/site.ts` | contact details (placeholders) |
+| `pages/home/` | home page; the figures of the year and the contact section show only when they have something |
+| `config/site.ts` | contact details, empty until the real ones are known |
 | `api/usePoll` | reads again every 30 s, not while the tab is hidden |
 | `api/useMarkRead` | optimistic "mark as read", undone on refusal |
 | `components/layout/CommandPalette` | Ctrl+K / Cmd+K and "?" |

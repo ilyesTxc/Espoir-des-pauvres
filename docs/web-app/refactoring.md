@@ -133,4 +133,5 @@ const form = useFields(EMPTY);
 | The menu list was inside the layout, and the command palette needs it too | `components/layout/modules.ts` |
 | A reload button and a message separate on each correction form | one `SaveError` (dialog on 409, banner otherwise) |
 | The API imported a model to list storage places | `storage_places()` in `app/forms.py`; found by the architecture test |
+| The API rebuilt a search result from its private attributes | `SearchResults.narrowed(place=, status=)` |
 | Two pages with their own inline drawing of a history or an empty list | `Timeline`, and `EmptyState` with a required next step |

@@ -129,8 +129,9 @@ of `DEMO_PASSWORD`, `demo-password-1` when it is not set (`seed_demo` prints it)
 
 `/app/` is the public home page of the association; members log in from it and reach the dashboard at
 `/app/dashboard`. In the application, `Ctrl+K` (`Cmd+K`) goes to a page or a reference and `?` lists
-the shortcuts. Open pages read again every 30 s without keeping the session alive. The contact
-details of the home page are placeholders in `Frontend/src/config/site.ts`.
+the shortcuts. Open pages read again every 30 s without keeping the session alive. The home
+page shows the offers received and items redistributed this year, and a contact section once the
+details are filled in `Frontend/src/config/site.ts`.
 
 **Development**, with automatic reload, in two terminals:
 
