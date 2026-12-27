@@ -146,8 +146,9 @@ cd ../Backend && python manage.py collectstatic --noinput
 
 Django answers `/app/...` and `/confirm/<token>` with the built `index.html`; the web server
 serves `/static/` from `Backend/staticfiles` (the application's files are in `static/spa/`).
-To send the confirmation links to the page of the web application, set
-`CONFIRMATION_LINK_BASE_URL=https://<your host>/confirm/` (by default they open the Django page).
+The confirmation links open the page of the web application: set
+`CONFIRMATION_LINK_BASE_URL=https://<your host>/confirm/` in production. The Django page
+(`/confirmations/<token>`) still works, for links already sent.
 
 **Tests of the web application**, in `Frontend/`:
 

@@ -30,7 +30,7 @@ urlpatterns = [
     # The web application: every one of its addresses gets index.html (React Router does the rest)
     path("app/", spa.index, name="spa"),
     path("app/<path:path>", spa.index, name="spa"),
-    path("confirm/<str:token>", spa.index, name="spa_confirm"),
+    path("confirm/<str:token>", spa.confirm, name="spa_confirm"),
     path("login/", auth.login_view, name="login"),
     path("logout/", auth.logout_view, name="logout"),
     path("password/", auth.password_view, name="password"),

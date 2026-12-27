@@ -280,7 +280,8 @@ def test_logout_is_not_possible_with_a_simple_link(logged_in):
 
 def test_the_link_in_the_email_opens_the_confirmation_page(client, member, gateway):
     offer_waiting(member)
-    confirmation, path = link_of(Offer.objects.get())
+    confirmation, _ = link_of(Offer.objects.get())
+    path = reverse("spa_confirm", args=[confirmation.token])  # the default link (Step 19)
     assert confirmation.link.endswith(path)
     assert path in next(body for to, _, body in gateway.sent if to == confirmation.contact)
 

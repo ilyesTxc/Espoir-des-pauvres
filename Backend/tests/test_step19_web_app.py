@@ -4,6 +4,7 @@ import pytest
 from django.core.management import call_command
 
 from app.models import Item
+from tests.factories import MemberFactory, complete_offer
 
 ADDRESSES = ["/app/", "/app/offers/O-2026-001/", "/confirm/some-token"]
 
@@ -26,6 +27,20 @@ def test_a_message_says_the_app_is_not_built(client, settings, tmp_path):
     settings.FRONTEND_DIST = tmp_path
     response = client.get("/app/")
     assert response.status_code == 503 and b"npm run build" in response.content
+
+
+def test_without_a_build_a_confirmation_link_opens_the_django_page(client, settings, tmp_path):
+    settings.FRONTEND_DIST = tmp_path
+    response = client.get("/confirm/some-token")
+    assert response.status_code == 302 and response["Location"] == "/confirmations/some-token"
+
+
+@pytest.mark.django_db
+def test_the_links_sent_open_the_page_of_the_web_application(settings):
+    offer = complete_offer()
+    offer.accept(MemberFactory())
+    link = offer.current_confirmations().first().link
+    assert link.startswith("http://localhost:8000/confirm/")
 
 
 @pytest.mark.django_db

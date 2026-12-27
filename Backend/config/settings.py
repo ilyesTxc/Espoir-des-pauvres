@@ -187,7 +187,7 @@ ASSOCIATION_NAME = os.environ.get("ASSOCIATION_NAME", "L'espoir des Pauvres")
 
 # Confirmation links and notifications (emails only).
 CONFIRMATION_LINK_BASE_URL = os.environ.get(
-    "CONFIRMATION_LINK_BASE_URL", "http://localhost:8000/confirmations/"
+    "CONFIRMATION_LINK_BASE_URL", "http://localhost:8000/confirm/"
 )
 NOTIFICATION_GATEWAY = "app.gateways.DjangoEmailGateway"
 NOTIFICATION_LANGUAGE = os.environ.get("NOTIFICATION_LANGUAGE", "en")  # "en" (default) or "fr"
