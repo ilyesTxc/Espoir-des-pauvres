@@ -1,15 +1,19 @@
 /** Reading (useApi) and writing (useSubmit) through the API, with TanStack Query. */
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { useToast } from "../components/ui/toast";
 import { api, ApiError, newSubmissionKey } from "./client";
+
+const resource = (path: unknown) => String(path).split("?")[0];
 
 export function useApi<T>(path: string, options: { enabled?: boolean } = {}) {
   return useQuery<T, ApiError>({
     queryKey: [path],
     queryFn: () => api<T>(path),
-    placeholderData: keepPreviousData,
+    // The previous page stays while the next page or filter of the same list loads; never the
+    // data of another record.
+    placeholderData: (previous, query) => (query && resource(query.queryKey[0]) === resource(path) ? previous : undefined),
     enabled: options.enabled,
   });
 }
